@@ -66,8 +66,9 @@ export async function download(supabase, capture, log = consoleLog) {
     bytes += data.length;
   }
   const manifest = names.includes(MANIFEST) ? "" : ", no scan.json";
-  log(`${capture.id}: downloaded ${photos.length} photos, ${(bytes / 1e6).toFixed(1)} MB${manifest}, in ${duration(Date.now() - started)}`);
-  return { photos: photos.length, bytes };
+  const ms = Date.now() - started;
+  log(`${capture.id}: downloaded ${photos.length} photos, ${(bytes / 1e6).toFixed(1)} MB${manifest}, in ${duration(ms)}`);
+  return { photos: photos.length, bytes, ms };
 }
 
 /** The PowerShell line that runs RealityScan on a downloaded capture, for running it by hand. */
@@ -80,7 +81,7 @@ export function realityScanCommand(id) {
  * output in runs\<id>.log. A run left by an earlier attempt is cleared first,
  * since the script won't overwrite one. RealityScan only works in the logged-in
  * desktop session, not over SSH. A run past TIMEOUT_MS is stopped. Resolves with
- * whether it made a model, and whether it timed out.
+ * whether it made a model, whether it timed out, and how long it took.
  */
 export function runRealityScan(id, log = consoleLog) {
   fs.rmSync(path.join(RUNS_DIR, id), { recursive: true, force: true });
@@ -109,8 +110,9 @@ export function runRealityScan(id, log = consoleLog) {
       if (timedOut) fs.appendFileSync(logFile, `\nStopped by the worker after ${TIMEOUT_MS / 60000} minutes.\n`);
       const how = ok ? "finished" : timedOut ? "timed out" : "failed";
       const exit = ok || timedOut ? "" : `, exit code ${code ?? "none"}`;
-      (ok ? log : log.warn)(`${id}: RealityScan ${how} after ${duration(Date.now() - started)}${exit}`);
-      resolve({ ok, timedOut, logFile });
+      const ms = Date.now() - started;
+      (ok ? log : log.warn)(`${id}: RealityScan ${how} after ${duration(ms)}${exit}`);
+      resolve({ ok, timedOut, logFile, ms });
     };
     const timer = setTimeout(() => {
       timedOut = true;

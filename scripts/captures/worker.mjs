@@ -5,13 +5,14 @@
 //
 // It has to run in the logged-in desktop session, because RealityScan does
 // nothing when started over SSH or as a service. install-task.ps1 starts it at
-// logon. Logs go to the console and <DATA_DIR>\worker.log (see log.mjs).
+// logon. Logs go to the console and <DATA_DIR>\worker.log (see log.mjs), and
+// what it's doing right now to <DATA_DIR>\status.json (see status.mjs).
 //
 // Usage, from scripts/captures/:  npm run worker
 import fs from "fs";
 import path from "path";
 
-import { admin, DATA_DIR } from "./lib.mjs";
+import { admin, DATA_DIR, must, STATUS_FILE } from "./lib.mjs";
 import { createLog, duration, indent, logCrashes, tail } from "./log.mjs";
 import { claim, download, fail, failureReason, finish, interrupted, madeFrom, runRealityScan, sweep } from "./steps.mjs";
 
@@ -38,8 +39,24 @@ if (fs.existsSync(LOCK_FILE)) {
   }
 }
 fs.writeFileSync(LOCK_FILE, String(process.pid));
+
+/** What status.json says. lastCheckAt moves every minute while the worker is alive. */
+const status = {
+  pid: process.pid,
+  startedAt: now(),
+  state: "starting",
+  capture: null,
+  step: null,
+  stepStartedAt: null,
+  lastCheckAt: null,
+  lastCapture: null,
+  lastError: null,
+};
+setStatus({});
+
 process.on("exit", (code) => {
   fs.rmSync(LOCK_FILE, { force: true });
+  setStatus({ state: "stopped", capture: null, step: null, stoppedAt: now() });
   log(`Worker stopped${code ? ` with exit code ${code}` : ""}.`);
 });
 for (const signal of ["SIGINT", "SIGTERM", "SIGBREAK"]) {
@@ -67,6 +84,7 @@ for (;;) {
     capture = (await interrupted(supabase))[0] ?? (await claim(supabase));
     if (capture) await handle(capture);
     recovered();
+    setStatus({ state: "idle", capture: null, step: null, stepStartedAt: null, lastCheckAt: now(), lastError: null });
     if (capture) {
       lastActive = Date.now();
     } else {
@@ -89,13 +107,16 @@ for (;;) {
 function report(e, capture) {
   const where = capture ? `${capture.id}: ` : "";
   const message = `${where}${e.message}`;
-  if (message === failing.message) {
+  const repeat = message === failing.message;
+  if (repeat) {
     failing.count++;
-    return;
+  } else {
+    recovered();
+    failing = { message, count: 1 };
+    log.error(`${message}. Trying again every minute.`, e);
   }
-  recovered();
-  failing = { message, count: 1 };
-  log.error(`${message}. Trying again every minute.`, e);
+  const since = repeat ? status.lastError.since : now();
+  setStatus({ state: "error", lastCheckAt: now(), lastError: { message, since, checks: failing.count } });
 }
 
 /** After checks that failed, logs how many did. */
@@ -112,34 +133,88 @@ function recovered() {
  */
 async function handle(capture) {
   const attempt = countTry(capture.id);
+  const timings = { tries: attempt };
+  setStatus({ state: "working", capture: capture.id, step: null });
+  let result = "failed";
   if (attempt > MAX_TRIES) {
     await fail(supabase, capture.id, "Something went wrong on the team's computer while making the model.", log);
     log.error(`${capture.id}: gave up after ${MAX_TRIES} tries; see the errors above`);
   } else {
     const started = Date.now();
     log(`${capture.id}: starting${attempt > 1 ? `, try ${attempt} of ${MAX_TRIES}` : ""} (wall ${capture.wall_uuid}, ${capture.photo_count} photos)`);
-    await makeModel(capture);
-    log(`${capture.id}: done in ${duration(Date.now() - started)}`);
+    result = await makeModel(capture, timings);
+    timings.total_s = seconds(Date.now() - started);
+    const steps = ["download_s", "realityscan_s", "finish_s"].filter((k) => k in timings).map((k) => `${k.replace("_s", "")} ${duration(timings[k] * 1000)}`);
+    log(`${capture.id}: ${result} in ${duration(Date.now() - started)}${steps.length ? ` (${steps.join(", ")})` : ""}`);
   }
+  await saveTimings(capture.id, timings);
+  setStatus({ lastCapture: { id: capture.id, result, at: now(), timings } });
   // Only reached without an error: the capture is finished or failed either way.
   clearTries(capture.id);
 }
 
-async function makeModel(capture) {
+/** Runs the steps, adding each one's seconds to `timings`. Resolves "processed" or "failed". */
+async function makeModel(capture, timings) {
+  const id = capture.id;
   // Its model was made before a crash: only the finishing is left.
-  if ((await madeFrom(supabase, capture.id)) != null) {
-    await finish(supabase, capture.id, { log });
-    return;
+  if ((await madeFrom(supabase, id)) != null) {
+    return (await step("finish", timings, () => finish(supabase, id, { log }))) ? "processed" : "failed";
   }
-  if (!(await download(supabase, capture, log))) return;
-  const run = await runRealityScan(capture.id, log);
+  const got = await step("download", timings, () => download(supabase, capture, log));
+  if (!got) return "failed";
+  const run = await step("realityscan", timings, () => runRealityScan(id, log));
   if (!run.ok) {
-    await fail(supabase, capture.id, failureReason(run), log);
+    await fail(supabase, id, failureReason(run), log);
     const last = tail(run.logFile, 15);
-    log.warn(`${capture.id}: RealityScan's output is in ${run.logFile}${last ? `; it ended with:\n${indent(last)}` : ""}`);
-    return;
+    log.warn(`${id}: RealityScan's output is in ${run.logFile}${last ? `; it ended with:\n${indent(last)}` : ""}`);
+    return "failed";
   }
-  await finish(supabase, capture.id, { log });
+  return (await step("finish", timings, () => finish(supabase, id, { log }))) ? "processed" : "failed";
+}
+
+/** Runs one step, shown in status.json while it runs, and records its seconds as timings.<name>_s. */
+async function step(name, timings, run) {
+  const started = Date.now();
+  setStatus({ step: name, stepStartedAt: now() });
+  try {
+    return await run();
+  } finally {
+    timings[`${name}_s`] = seconds(Date.now() - started);
+  }
+}
+
+/**
+ * Saves the capture's timings to its row. Only logged if it can't, like before
+ * the timings migration is applied: the capture itself is done either way.
+ */
+async function saveTimings(id, timings) {
+  try {
+    must("save the timings", await supabase.from("captures").update({ timings }).eq("id", id));
+  } catch (e) {
+    log.warn(`${id}: couldn't save its timings: ${e.message}`);
+  }
+}
+
+/**
+ * Updates status.json, written whole to a temporary file and renamed, so a
+ * reader never sees half of it.
+ */
+function setStatus(patch) {
+  Object.assign(status, patch);
+  try {
+    fs.writeFileSync(STATUS_FILE + ".tmp", JSON.stringify(status, null, 2));
+    fs.renameSync(STATUS_FILE + ".tmp", STATUS_FILE);
+  } catch (e) {
+    console.error(`Couldn't write ${STATUS_FILE}: ${e.message}`);
+  }
+}
+
+function now() {
+  return new Date().toISOString();
+}
+
+function seconds(ms) {
+  return Math.round(ms / 1000);
 }
 
 /** Adds a try for the capture and returns how many it has had. */

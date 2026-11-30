@@ -17,6 +17,8 @@ export function env(name) {
 export const DATA_DIR = process.env.DATA_DIR || "C:\\Users\\Garage\\ClimbingData";
 export const RUNS_DIR = path.join(DATA_DIR, "runs");
 export const captureDir = (id) => path.join(DATA_DIR, "captures", id);
+/** What the worker is doing right now, written by worker.mjs and read by status.mjs. */
+export const STATUS_FILE = path.join(DATA_DIR, "status.json");
 
 /** The manifest the app uploads last. It stays after the photos are deleted. */
 export const MANIFEST = "scan.json";
