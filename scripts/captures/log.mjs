@@ -79,7 +79,14 @@ function stamp(d = new Date()) {
 function append(file, text) {
   try {
     fs.mkdirSync(path.dirname(file), { recursive: true });
-    if (fs.existsSync(file) && fs.statSync(file).size > MAX_BYTES) fs.renameSync(file, file + ".1");
+    if (fs.existsSync(file) && fs.statSync(file).size > MAX_BYTES) {
+      try {
+        fs.renameSync(file, file + ".1");
+      } catch {
+        // Windows won't rename a file someone has open, like with Get-Content -Wait. Keep
+        // writing to it and move it on a later line.
+      }
+    }
     fs.appendFileSync(file, text);
   } catch (e) {
     // A full disk or a locked file shouldn't stop the pipeline; the console still has the line.
