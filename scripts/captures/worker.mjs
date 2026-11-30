@@ -20,7 +20,7 @@ const POLL_MS = 60 * 1000;
 const SWEEP_MS = 24 * 60 * 60 * 1000;
 /** Unexpected errors on one capture, like a dropped connection, before it's failed for good. */
 const MAX_TRIES = 3;
-/** With nothing to do, a line this often shows the worker is still running. */
+/** With nothing to do, or while every check fails the same way, a line this often shows the worker is still running. */
 const IDLE_LOG_MS = 60 * 60 * 1000;
 
 fs.mkdirSync(DATA_DIR, { recursive: true });
@@ -69,8 +69,8 @@ for (const signal of ["SIGINT", "SIGTERM", "SIGBREAK"]) {
 const supabase = admin();
 let lastSweep = 0;
 let lastActive = Date.now();
-/** The error the last check failed with, and how many checks in a row failed with it. */
-let failing = { message: null, count: 0 };
+/** The error the last check failed with, how many checks in a row failed with it, since when, and when that was last logged. */
+let failing = { message: null, count: 0, since: 0, loggedAt: 0 };
 log(`Worker started (process ${process.pid}, Node ${process.version}). Data in ${DATA_DIR}. Checking for uploaded captures every ${POLL_MS / 1000} s.`);
 
 for (;;) {
@@ -102,28 +102,37 @@ for (;;) {
 
 /**
  * Logs an error from a check, with its stack. While Supabase is down every check
- * fails the same way, so a repeat is only counted, not logged again.
+ * fails the same way, so a repeat is only counted, with a line every hour to
+ * show it's still failing.
  */
 function report(e, capture) {
   const where = capture ? `${capture.id}: ` : "";
   const message = `${where}${e.message}`;
-  const repeat = message === failing.message;
-  if (repeat) {
+  if (message === failing.message) {
     failing.count++;
+    if (Date.now() - failing.loggedAt > IDLE_LOG_MS) {
+      log.warn(`Still failing with the error above: ${failing.count} checks in ${duration(Date.now() - failing.since)}.`);
+      failing.loggedAt = Date.now();
+    }
   } else {
-    recovered();
-    failing = { message, count: 1 };
+    endStreak();
+    failing = { message, count: 1, since: Date.now(), loggedAt: Date.now() };
     log.error(`${message}. Trying again every minute.`, e);
   }
-  const since = repeat ? status.lastError.since : now();
-  setStatus({ state: "error", lastCheckAt: now(), lastError: { message, since, checks: failing.count } });
+  setStatus({ state: "error", lastCheckAt: now(), lastError: { message, since: new Date(failing.since).toISOString(), checks: failing.count } });
 }
 
-/** After checks that failed, logs how many did. */
+/** After a check that worked, says the errors before it are over. */
 function recovered() {
-  if (failing.count > 1) log(`The last error repeated for ${failing.count} checks in a row.`);
-  else if (failing.count === 1) log("Working again after the error above.");
-  failing = { message: null, count: 0 };
+  if (!failing.count) return;
+  endStreak();
+  log("Working again after the error above.");
+  failing = { message: null, count: 0, since: 0, loggedAt: 0 };
+}
+
+/** Ends a run of the same error, saying how long it went on if it repeated. */
+function endStreak() {
+  if (failing.count > 1) log(`The error above repeated for ${failing.count} checks over ${duration(Date.now() - failing.since)}.`);
 }
 
 /**

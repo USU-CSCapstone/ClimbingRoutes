@@ -22,7 +22,7 @@ const MAX_BYTES = 5 * 1024 * 1024;
 export function createLog(source, { file = LOG_FILE } = {}) {
   const write = (level, message, error) => {
     let text = `${stamp()}  ${level.padEnd(5)}  ${source.padEnd(6)}  ${message}`;
-    if (error) text += "\n" + indent(error.stack ?? String(error));
+    if (error) text += "\n" + indent(describe(error));
     (level === "INFO" ? console.log : console.error)(text);
     if (file) append(file, text + "\n");
   };
@@ -61,6 +61,23 @@ export function tail(file, count) {
   if (!fs.existsSync(file)) return "";
   const lines = fs.readFileSync(file, "utf8").split(/\r?\n/).filter((l) => l.trim());
   return lines.slice(-count).join("\n");
+}
+
+/**
+ * An error's stack, then what caused it, down the chain. Supabase's errors also
+ * carry details, a hint and a code, which hold the real reason for a failed call.
+ */
+function describe(error, depth = 0) {
+  let text = error?.stack ?? (error?.message != null ? String(error.message) : String(error));
+  // The database's errors repeat their message at the start of details.
+  if (!error?.stack && typeof error?.details === "string" && error.details.startsWith(text)) text = error.details;
+  for (const [key, label] of [["details", "Details"], ["hint", "Hint"], ["code", "Code"]]) {
+    const value = error?.[key];
+    if (value && !text.includes(value)) text += `\n${label}: ${value}`;
+  }
+  const cause = error?.cause ?? error?.originalError;
+  if (cause && depth < 5) text += "\nCaused by: " + describe(cause, depth + 1);
+  return text;
 }
 
 export function indent(text) {

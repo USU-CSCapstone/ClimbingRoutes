@@ -4,11 +4,13 @@
 // Usage, from scripts/captures/:  npm run status
 import fs from "fs";
 
-import { STATUS_FILE } from "./lib.mjs";
+import { REALITYSCAN_TIMEOUT_MS, STATUS_FILE } from "./lib.mjs";
 import { duration } from "./log.mjs";
 
 /** An idle worker checks every minute, so a check this old means it's stuck. */
 const STUCK_MS = 5 * 60 * 1000;
+/** No step should take longer than a RealityScan run, which the worker stops at its timeout. */
+const STEP_STUCK_MS = REALITYSCAN_TIMEOUT_MS + STUCK_MS;
 
 if (!fs.existsSync(STATUS_FILE)) {
   console.log(`No ${STATUS_FILE}: the worker hasn't run on this PC since status.json was added.`);
@@ -29,9 +31,22 @@ if (!alive) {
 } else {
   console.log(`Worker: ${s.state}`);
 }
-if (alive && s.state !== "working" && s.lastCheckAt && Date.now() - Date.parse(s.lastCheckAt) > STUCK_MS) {
-  console.log(`  Looks stuck: it hasn't checked for captures in ${ago(s.lastCheckAt).replace(" ago", "")}.`);
+const since = (iso) => Date.now() - Date.parse(iso);
+let stuck = null;
+if (alive && s.state === "working") {
+  if (s.stepStartedAt && since(s.stepStartedAt) > STEP_STUCK_MS) {
+    stuck = `${s.step} has run for ${duration(since(s.stepStartedAt))}, past the RealityScan timeout of ${duration(REALITYSCAN_TIMEOUT_MS)}.`;
+  }
+} else if (alive) {
+  // Before its first check, the worker counts from when it started.
+  const last = s.lastCheckAt ?? s.startedAt;
+  if (since(last) > STUCK_MS) {
+    stuck = s.lastCheckAt
+      ? `it hasn't checked for captures in ${duration(since(last))}.`
+      : `it started ${duration(since(last))} ago and hasn't checked for captures yet.`;
+  }
 }
+if (stuck) console.log(`  LOOKS STUCK: ${stuck} Restart it, and look at the end of the log.`);
 console.log(`  Process ${s.pid}, started ${ago(s.startedAt)}, last checked ${ago(s.lastCheckAt)}`);
 
 if (s.lastCapture) {
@@ -42,7 +57,7 @@ if (s.lastCapture) {
   console.log(`  Last capture: ${c.id} ${c.result} ${ago(c.at)}${t.length ? ` (${t.join(", ")})` : ""}`);
 }
 console.log(`\nThe log: npm run logs`);
-if (!alive) process.exitCode = 1;
+if (!alive || stuck) process.exitCode = 1;
 
 function isRunning(pid) {
   try {

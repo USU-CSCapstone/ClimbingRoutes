@@ -21,7 +21,7 @@ Everything goes in `C:\Users\Garage\ClimbingData` (`DATA_DIR` in `.env`):
 
 From `scripts/captures/` on the team PC, or over SSH:
 
-- `npm run status`: whether the worker is running, what it's on, and how long its last capture took. Says so if it's stopped or hasn't checked in 5 minutes
+- `npm run status`: whether the worker is running, what it's on, and how long its last capture took. Says so, and exits with an error, if it's stopped, hasn't checked in 5 minutes, or has been on one step past the RealityScan timeout
 - `npm run logs`: the last 50 lines of `worker.log`, then new ones as they come, until Ctrl+C. `npm run logs -- <capture id>` shows one capture, `npm run logs -- WARN` its failures, and `--all` the whole log
 
 Each capture's step times are also saved on its row in Supabase, in `captures.timings`.

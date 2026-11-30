@@ -17,6 +17,7 @@ import {
   MANIFEST,
   MAX_MODEL_BYTES,
   must,
+  REALITYSCAN_TIMEOUT_MS,
   remoteFolder,
   ROW_FILE,
   RUNS_DIR,
@@ -27,8 +28,6 @@ import { consoleLog, duration } from "./log.mjs";
 const MIN_ALIGNED = 0.8;
 export const SWEEP_DAYS = 14;
 const SCRIPT = fileURLToPath(new URL("../realityscan/run.reproject.ps1", import.meta.url));
-/** A RealityScan run taking longer than this has hung. 16 photos take about 4 minutes, 50 about 20. */
-const TIMEOUT_MS = (Number(process.env.REALITYSCAN_TIMEOUT_MINUTES) || 60) * 60 * 1000;
 
 /** Takes the oldest uploaded capture and marks it processing, or returns null if none is waiting. */
 export async function claim(supabase) {
@@ -80,7 +79,7 @@ export function realityScanCommand(id) {
  * Runs RealityScan on a downloaded capture through run.reproject.ps1, with its
  * output in runs\<id>.log. A run left by an earlier attempt is cleared first,
  * since the script won't overwrite one. RealityScan only works in the logged-in
- * desktop session, not over SSH. A run past TIMEOUT_MS is stopped. Resolves with
+ * desktop session, not over SSH. A run past REALITYSCAN_TIMEOUT_MS is stopped. Resolves with
  * whether it made a model, whether it timed out, and how long it took.
  */
 export function runRealityScan(id, log = consoleLog) {
@@ -107,7 +106,7 @@ export function runRealityScan(id, log = consoleLog) {
       settled = true;
       clearTimeout(timer);
       fs.closeSync(out);
-      if (timedOut) fs.appendFileSync(logFile, `\nStopped by the worker after ${TIMEOUT_MS / 60000} minutes.\n`);
+      if (timedOut) fs.appendFileSync(logFile, `\nStopped by the worker after ${REALITYSCAN_TIMEOUT_MS / 60000} minutes.\n`);
       const how = ok ? "finished" : timedOut ? "timed out" : "failed";
       const exit = ok || timedOut ? "" : `, exit code ${code ?? "none"}`;
       const ms = Date.now() - started;
@@ -119,7 +118,7 @@ export function runRealityScan(id, log = consoleLog) {
       // The whole tree: the script starts RealityScan as its own process.
       if (process.platform === "win32") spawn("taskkill", ["/PID", String(child.pid), "/T", "/F"], { windowsHide: true });
       else child.kill("SIGKILL");
-    }, TIMEOUT_MS);
+    }, REALITYSCAN_TIMEOUT_MS);
     child.on("error", (e) => {
       fs.appendFileSync(logFile, `\n${e.stack ?? e}\n`);
       done(false);
