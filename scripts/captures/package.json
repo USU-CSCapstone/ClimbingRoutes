@@ -6,7 +6,9 @@
   "scripts": {
     "pull": "node --env-file=.env pull.mjs",
     "finish": "node --env-file=.env finish.mjs",
-    "worker": "node --env-file=.env worker.mjs"
+    "worker": "node --env-file=.env worker.mjs",
+    "status": "node --env-file=.env status.mjs",
+    "logs": "node --env-file=.env logs.mjs"
   },
   "engines": {
     "node": ">=22"
