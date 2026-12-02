@@ -33,7 +33,7 @@ npx expo start
 
 1. **Search:** type `Hooked` or `Logan Canyon`
 2. **Browse:** Explore → Utah → down to Logan Canyon → Date Wall. Routes are numbered left to right
-3. **3D wall:** on Date Wall, tap **View in 3D**. Three routes are drawn on the rock. Tap one in the list to fly to it. The first open downloads a 36 MB model; later opens load it from the device
+3. **3D wall:** open Date Wall from Explore, the map or search. It opens straight into the 3D model. Three routes are drawn on the rock. Tap one in the list to fly to it. The first open downloads a 36 MB model; later opens load it from the device
 4. **Map:** zoom into northern Utah. Walls with a 3D model show **3D**
 5. **Sign in:** Profile tab. Accounts are made by the team; ask for a test account. Signing in as the moderator account adds **Moderator tools**
 

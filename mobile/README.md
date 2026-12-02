@@ -56,7 +56,7 @@ Then open http://localhost:8081/author. Pick a route, click **Draw**, and click 
 
 ## Layout
 
-- `src/app/` screens and navigation (Expo Router). Explore, Map and Search share the area and route pages through the `(explore,map,search)` group. `walls/` is the 3D wall page, `scan/` the full-screen scan flow for a wall without a model, and `moderate/` the moderator section
+- `src/app/` screens and navigation (Expo Router). Explore, Map and Search share the area and route pages through the `(explore,map,search)` group. Walls skip the area page and open `walls/`, the wall page, with the 3D model or a scan prompt if there is none yet. `useHrefs()` in `src/ui/nav.ts` picks where a link goes. `scan/` is the full-screen scan flow for a wall without a model, and `moderate/` is the moderator section
 - `src/core/` types, OpenBeta client, search, grades. No React imports, so Node scripts can reuse it (enforced by lint)
 - `src/data/` React Query hooks and caching, and the Supabase client (`supabase.ts`) and sign-in (`auth.ts`)
 - `src/ui/` shared components
@@ -66,7 +66,7 @@ Then open http://localhost:8081/author. Pick a route, click **Draw**, and click 
 ## Data
 
 - **Area and route pages:** OpenBeta GraphQL at `api.openbeta.io`, looked up by uuid
-- **Wall models and route lines:** from Supabase (`src/data/models.ts`). A wall gets "View in 3D" once it has a published model, and the Wall page shows its newest version with that version's route lines. New versions and redrawn lines show within 5 minutes. Model files download through `modelUrl()` in `src/core/models.ts`, the one place their location is set. The `/author` tool still uses the local `data/` folder
+- **Wall models and route lines:** from Supabase (`src/data/models.ts`). The Wall page shows a wall's newest published version with that version's route lines. New versions and redrawn lines show within 5 minutes. Model files download through `modelUrl()` in `src/core/models.ts`, the one place their location is set. The `/author` tool still uses the local `data/` folder
 - **Map:** starts with one dot per state. Zooming in splits an area into its children once they have room on screen, down to single walls (`src/core/map.ts`). Each area loads by uuid the first time the view reaches it. Drawn with MapLibre on OpenFreeMap tiles. The map is a DOM component (`src/ui/wall-map.tsx`), so it runs in a WebView on phones and works in Expo Go
 - **Search:** openbeta.io's Typesense server, using the read-only key from their public website code. It isn't a documented API and the key could change. If it fails, search falls back to GraphQL area search, which can't find routes
 - **Scans:** the camera saves each photo straight into a folder on the phone with a `scan.json` manifest (`src/data/scans.ts`), so nothing is lost offline. A wall's scan card resumes, uploads or deletes it. The upload queue (`src/data/uploads.ts`) runs while the app is open: it waits for sign-in and Wi-Fi (cellular can be allowed on the Profile tab), uploads one photo at a time with retries, picks up after a restart, then marks the capture uploaded for the team PC and deletes the phone's copy. Profile lists each scan's status

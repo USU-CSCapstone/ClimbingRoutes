@@ -6,7 +6,7 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { Spacing, TapTarget } from '@/constants/theme';
 import type { Crumb, Discipline, Grade, Uuid } from '@/core/types';
 import { useTheme } from '@/hooks/use-theme';
-import { useHrefs } from '@/ui/nav';
+import { useHrefs, wallHref } from '@/ui/nav';
 import { AppText } from '@/ui/text';
 
 /** A full-width tappable list row. */
@@ -98,8 +98,8 @@ export function disciplineLabel(discipline: Discipline): string {
   return DISCIPLINE_LABELS[discipline];
 }
 
-/** Tappable path back up the area hierarchy. */
-export function Breadcrumb({ path }: { path: Crumb[] }) {
+/** Tappable path back up the area hierarchy. `endsAtWall` when the last crumb is a wall, as on a climb's page. */
+export function Breadcrumb({ path, endsAtWall }: { path: Crumb[]; endsAtWall?: boolean }) {
   const hrefs = useHrefs();
   const theme = useTheme();
   return (
@@ -107,7 +107,7 @@ export function Breadcrumb({ path }: { path: Crumb[] }) {
       {path.map((c, i) => (
         <View key={c.uuid} style={styles.crumb}>
           {i > 0 ? <AppText color="textSecondary"> › </AppText> : null}
-          <Link href={hrefs.area(c.uuid)} asChild>
+          <Link href={hrefs.area(c.uuid, endsAtWall && i === path.length - 1)} asChild>
             <Pressable hitSlop={8}>
               <AppText style={[styles.crumbText, { color: theme.accent }]}>{c.name}</AppText>
             </Pressable>
@@ -121,7 +121,7 @@ export function Breadcrumb({ path }: { path: Crumb[] }) {
 /** Opens a wall's 3D model, with one of its routes selected if given. */
 export function WallLink({ wallUuid, route, label }: { wallUuid: Uuid; route?: Uuid; label: string }) {
   const theme = useTheme();
-  const href = (route ? `/walls/${wallUuid}?route=${route}` : `/walls/${wallUuid}`) as Href;
+  const href = wallHref(wallUuid, route);
   return (
     <Pressable
       role="link"

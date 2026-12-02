@@ -1,10 +1,10 @@
 import { type Href, router, Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { SerifFont, Spacing } from '@/constants/theme';
+import { MaxContentWidth, SerifFont, Spacing } from '@/constants/theme';
 import { hasFilters, matchesClimb } from '@/core/filters';
 import { modelUrl, type PublishedModel } from '@/core/models';
 import type { Uuid } from '@/core/types';
@@ -14,6 +14,7 @@ import { useRouteLines } from '@/data/models';
 import { useArea } from '@/data/queries';
 import { useTheme } from '@/hooks/use-theme';
 import { FilterBar, openFilters } from '@/ui/filters';
+import { ScanCard } from '@/ui/scan/scan-card';
 import { AppText } from '@/ui/text';
 import { ModelLayer, type ModelStatus, VIEWER_BACKGROUND } from '@/ui/wall/model-layer';
 import {
@@ -45,7 +46,8 @@ const EDGE = Spacing.three;
  * A wall's 3D model filling the screen, with its routes drawn on the rock in
  * their difficulty's color. On a phone the routes run along the bottom as
  * pills, then as swipeable cards once one is picked; wider screens list them
- * in a panel beside the model.
+ * in a panel beside the model. A wall with no model yet gets the same page,
+ * with a prompt to scan it where the model would be.
  */
 export function WallView({
   wall,
@@ -54,7 +56,7 @@ export function WallView({
   onSelect,
 }: {
   wall: WallInfo;
-  model: PublishedModel;
+  model: PublishedModel | null;
   selected: Uuid | null;
   onSelect: (uuid: Uuid | null) => void;
 }) {
@@ -63,7 +65,7 @@ export function WallView({
   const safe = useSafeAreaInsets();
   const wide = width >= WIDE;
   const area = useArea(wall.uuid);
-  const saved = useRouteLines(model.id);
+  const saved = useRouteLines(model?.id);
   const [status, setStatus] = useState<ModelStatus>({ attempt: 0, percent: null, info: null, error: null });
   const [wholeWall, setWholeWall] = useState(0);
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -151,23 +153,43 @@ export function WallView({
   return (
     <View style={styles.page}>
       {/* No swipe back: dragging to turn the model kept starting iOS's back gesture. The Back button leaves. */}
-      <Stack.Screen options={{ title: wall.name, gestureEnabled: false }} />
+      <Stack.Screen options={{ title: wall.name, gestureEnabled: !model }} />
       <StatusBar style="light" />
-      <ModelLayer
-        url={modelUrl(model.glbPath)}
-        cache={{ key: model.glbPath, group: model.wallUuid }}
-        lines={lines}
-        highlighted={selectedRoute?.line ? selectedRoute.uuid : null}
-        insets={insets}
-        showWholeWall={wholeWall}
-        status={status}
-        onProgress={(percent) => setStatus((s) => (s.percent === percent ? s : { ...s, percent }))}
-        onLoad={(info) => setStatus((s) => ({ ...s, info }))}
-        onError={(error) => setStatus((s) => ({ ...s, error }))}
-        onRetry={retry}
-        onRouteTap={toggle}
-        onEmptyTap={() => onSelect(null)}
-      />
+      {model ? (
+        <ModelLayer
+          url={modelUrl(model.glbPath)}
+          cache={{ key: model.glbPath, group: model.wallUuid }}
+          lines={lines}
+          highlighted={selectedRoute?.line ? selectedRoute.uuid : null}
+          insets={insets}
+          showWholeWall={wholeWall}
+          status={status}
+          onProgress={(percent) => setStatus((s) => (s.percent === percent ? s : { ...s, percent }))}
+          onLoad={(info) => setStatus((s) => ({ ...s, info }))}
+          onError={(error) => setStatus((s) => ({ ...s, error }))}
+          onRetry={retry}
+          onRouteTap={toggle}
+          onEmptyTap={() => onSelect(null)}
+        />
+      ) : (
+        <ScrollView
+          style={StyleSheet.absoluteFill}
+          contentContainerStyle={[
+            styles.noModel,
+            { paddingTop: insets.top + EDGE, paddingRight: insets.right + EDGE, paddingBottom: insets.bottom + EDGE, paddingLeft: insets.left + EDGE },
+          ]}>
+          <View style={styles.noModelCard}>
+            {area.data?.isBoulder ? (
+              <View style={[styles.boulderCard, { backgroundColor: theme.backgroundElement }]}>
+                <AppText type="heading">No 3D model yet</AppText>
+                <AppText color="textSecondary">This boulder hasn&apos;t been modeled yet.</AppText>
+              </View>
+            ) : (
+              <ScanCard wallUuid={wall.uuid} />
+            )}
+          </View>
+        </ScrollView>
+      )}
 
       {wide ? (
         <>
@@ -199,7 +221,7 @@ export function WallView({
           </View>
           <View style={styles.wideTools}>
             <GlassButton icon="options-outline" label={filterLabel} onPress={openFilters} />
-            <GlassButton icon="scan-outline" label="Whole wall" onPress={showWholeWall} />
+            {model ? <GlassButton icon="scan-outline" label="Whole wall" onPress={showWholeWall} /> : null}
           </View>
           {noticeChip ? (
             <View style={[styles.wideNotice, { bottom: EDGE + (selectedRoute ? CARD_HEIGHT + MARGIN : 0) }]}>
@@ -237,7 +259,7 @@ export function WallView({
                 </AppText>
               ) : null}
             </View>
-            <RoundButton icon="scan-outline" label="Show the whole wall" onPress={showWholeWall} onModel />
+            {model ? <RoundButton icon="scan-outline" label="Show the whole wall" onPress={showWholeWall} onModel /> : null}
           </View>
           <View style={[styles.phoneBottom, { bottom: safe.bottom + MARGIN }]}>
             <View style={[styles.buttonRow, { paddingLeft: safe.left + MARGIN, paddingRight: safe.right + MARGIN }]}>
@@ -320,5 +342,8 @@ const styles = StyleSheet.create({
   listLabel: { marginTop: Spacing.one },
   wideTools: { position: 'absolute', top: EDGE, right: EDGE, flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   wideNotice: { position: 'absolute', right: EDGE, maxWidth: PANEL_WIDTH },
+  noModel: { flexGrow: 1, justifyContent: 'center' },
+  noModelCard: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center' },
+  boulderCard: { gap: Spacing.two, padding: Spacing.three, borderRadius: 12 },
   wideCard: { position: 'absolute', right: EDGE, bottom: EDGE, width: PANEL_WIDTH },
 });

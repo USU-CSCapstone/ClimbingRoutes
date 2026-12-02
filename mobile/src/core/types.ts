@@ -110,6 +110,7 @@ export type SearchResult =
       uuid: Uuid;
       name: string;
       totalClimbs: number;
+      isLeaf: boolean;
       /** Area names from the country down to the parent. */
       path: string[];
     };

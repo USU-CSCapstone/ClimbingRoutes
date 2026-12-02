@@ -1,12 +1,11 @@
-import { Stack } from 'expo-router';
+import { Redirect, Stack } from 'expo-router';
 import { FlatList, StyleSheet, View } from 'react-native';
 
 import { MaxContentWidth, Spacing } from '@/constants/theme';
-import { hasFilters, matchesClimb, withinDistance } from '@/core/filters';
+import { hasFilters, matchesClimb } from '@/core/filters';
 import type { Area, AreaSummary, ClimbSummary, Uuid } from '@/core/types';
 import { useFilters } from '@/data/filters';
 import { useUserLocation } from '@/data/location';
-import { useHasModel } from '@/data/models';
 import { shownArea, useArea, useChildStats } from '@/data/queries';
 import {
   Breadcrumb,
@@ -17,11 +16,9 @@ import {
   Loading,
   Message,
   TopoNumber,
-  WallLink,
 } from '@/ui/components';
 import { FilterBar } from '@/ui/filters';
-import { useHrefs } from '@/ui/nav';
-import { ScanCard, useNeedsScan } from '@/ui/scan/scan-card';
+import { useHrefs, wallHref } from '@/ui/nav';
 import { AppText } from '@/ui/text';
 
 type Item =
@@ -29,8 +26,8 @@ type Item =
   | { kind: 'climb'; climb: ClimbSummary; number: number };
 
 /**
- * One page for every level of the hierarchy. Shows sub-areas, or at a wall,
- * its routes numbered left to right like a guidebook topo.
+ * One page for every level of the hierarchy above the walls, listing what's in
+ * it. A wall has its own page, so an area link that turns out to be a wall goes there.
  */
 export function AreaView({ uuid }: { uuid: Uuid }) {
   const { data: area, isPending, error, refetch, isRefetching } = useArea(uuid);
@@ -42,16 +39,16 @@ export function AreaView({ uuid }: { uuid: Uuid }) {
   if (isPending) return <Loading />;
   if (error) return <Message title="Couldn't load this area" detail={error.message} />;
   if (!area) return <Message title="Area not found" />;
+  if (area.isLeaf) return <Redirect href={wallHref(area.uuid)} />;
 
-  // Routes keep their topo number when others are filtered out. A wall out of range hides all its routes.
-  const wallInRange = withinDistance(location, area.location, filters);
+  // Routes keep their topo number when others are filtered out.
   const items: Item[] = [
     ...area.children
       .filter((a) => shownArea(a, stats?.[a.uuid] ?? null, filters, location))
       .map((a) => ({ kind: 'area' as const, area: a })),
     ...area.climbs
       .map((c, i) => ({ kind: 'climb' as const, climb: c, number: i + 1 }))
-      .filter((item) => (area.isLeaf ? wallInRange : true) && matchesClimb(item.climb, filters)),
+      .filter((item) => matchesClimb(item.climb, filters)),
   ];
   const hidden = area.children.length + area.climbs.length - items.length;
 
@@ -75,7 +72,7 @@ export function AreaView({ uuid }: { uuid: Uuid }) {
         renderItem={({ item }) =>
           item.kind === 'area' ? (
             <LinkRow
-              href={hrefs.area(item.area.uuid)}
+              href={hrefs.area(item.area.uuid, item.area.isLeaf)}
               title={item.area.name}
               subtitle={climbCount(item.area.totalClimbs)}
             />
@@ -97,8 +94,6 @@ export function AreaView({ uuid }: { uuid: Uuid }) {
 function AreaHeader({ area, hidden }: { area: Area; hidden: number }) {
   const filtered = hasFilters(useFilters());
   const hasOrder = area.climbs.some((c) => c.leftRightIndex != null);
-  const hasModel = useHasModel(area.uuid);
-  const needsScan = useNeedsScan(area);
   return (
     <View style={styles.header}>
       <FilterBar style={styles.filters} />
@@ -106,16 +101,6 @@ function AreaHeader({ area, hidden }: { area: Area; hidden: number }) {
       <AppText type="title">{area.name}</AppText>
       <AppText color="textSecondary">{climbCount(area.totalClimbs)}</AppText>
       {area.description ? <AppText numberOfLines={6}>{area.description}</AppText> : null}
-      {hasModel ? (
-        <View style={styles.wallLink}>
-          <WallLink wallUuid={area.uuid} label="View in 3D" />
-        </View>
-      ) : null}
-      {needsScan ? (
-        <View style={styles.wallLink}>
-          <ScanCard wallUuid={area.uuid} />
-        </View>
-      ) : null}
       {filtered && hidden > 0 ? (
         <AppText type="small" color="textSecondary">
           {hidden === 1 ? '1 hidden by filters' : `${hidden} hidden by filters`}
@@ -136,5 +121,4 @@ const styles = StyleSheet.create({
   // The bar's chips scroll edge to edge, past the header's padding.
   filters: { marginHorizontal: -Spacing.three, marginBottom: Spacing.one },
   listLabel: { marginTop: Spacing.two },
-  wallLink: { marginTop: Spacing.two },
 });

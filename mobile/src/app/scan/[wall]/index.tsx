@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { type Href, router, Stack, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import type { ComponentProps } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
@@ -7,6 +7,7 @@ import { MaxContentWidth, SerifFont, Spacing, TapTarget } from '@/constants/them
 import { useArea } from '@/data/queries';
 import { useTheme } from '@/hooks/use-theme';
 import { Loading, Message } from '@/ui/components';
+import { wallHref } from '@/ui/nav';
 import { scanHref } from '@/ui/scan/controls';
 import { AppText } from '@/ui/text';
 
@@ -24,7 +25,7 @@ export default function ScanStartScreen() {
   const web = Platform.OS === 'web';
 
   const close = () =>
-    router.canGoBack() ? router.back() : router.replace(`/(tabs)/(explore)/area/${wall}` as Href);
+    router.canGoBack() ? router.back() : router.replace(wallHref(wall));
   const header = (
     <Stack.Screen
       options={{

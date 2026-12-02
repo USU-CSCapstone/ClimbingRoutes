@@ -44,7 +44,7 @@ export default function MapScreen() {
       {/* The selected dot shows in a card at the bottom, within thumb reach, above the map credits. */}
       {dot ? (
         <View style={[styles.card, { backgroundColor: theme.background, borderColor: theme.border }]}>
-          <LinkRow href={hrefs.area(dot.uuid)} title={dot.name} subtitle={details.filter(Boolean).join(' · ')} />
+          <LinkRow href={hrefs.area(dot.uuid, dot.isLeaf)} title={dot.name} subtitle={details.filter(Boolean).join(' · ')} />
         </View>
       ) : null}
     </View>

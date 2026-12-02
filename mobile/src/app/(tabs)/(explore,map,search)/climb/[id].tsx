@@ -33,7 +33,7 @@ export default function ClimbScreen() {
     <>
       <Stack.Screen options={{ title: climb.name }} />
       <ScrollView contentContainerStyle={styles.content}>
-        <Breadcrumb path={climb.path} />
+        <Breadcrumb path={climb.path} endsAtWall />
         <View style={styles.titleRow}>
           <AppText type="title" style={styles.title}>
             {climb.name}

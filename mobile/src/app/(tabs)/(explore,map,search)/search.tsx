@@ -107,7 +107,7 @@ export default function SearchScreen() {
             />
           ) : (
             <LinkRow
-              href={hrefs.area(item.uuid)}
+              href={hrefs.area(item.uuid, item.isLeaf)}
               title={item.name}
               subtitle={`${climbCount(item.totalClimbs)} · ${shortPath(item.path)}`}
             />

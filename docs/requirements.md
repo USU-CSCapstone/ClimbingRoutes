@@ -31,19 +31,19 @@ Outdoor climbers, starting with single-pitch sport climbers. Boulderers come lat
 
 ## Part 2: 3D walls
 
-- A wall with a model can be opened fullscreen from its wall page or any of its route pages
+- Tapping a wall in Explore, the map or search opens its wall page, with the model fullscreen once it has one. A route page links to the route on the model (#85)
 - Routes are drawn as lines on the rock, numbered to match the route list
 - Tapping a route in the list moves the camera to it. Tapping a line selects that route
 - The camera stays within a front arc of the wall, because the model has no back side
 - Models download with their area for offline use
 - **Made by the team for now.** We photograph a wall, process it on the team PC with RealityScan ([ADR 0001](adr/0001-photogrammetry.md)), draw its routes, and publish it to the backend ([ADR 0006](adr/0006-supabase-backend.md)). Capture steps are in the [capture checklist](capture-checklist.md)
-- **Captured in the app.** Photos taken in the app upload for the team PC to process. The moderator account reviews each model, draws its routes and publishes or rejects it. A wall's page offers "View in 3D" once it has a published model
+- **Captured in the app.** Photos taken in the app upload for the team PC to process. The moderator account reviews each model, draws its routes and publishes or rejects it. A wall's page shows its 3D model once one is published
 
 ### Photo capture and upload (Milestone 2, in progress)
 
 Climbers scan a wall themselves in the app, and the photos go to the team to be made into a model. Milestone 2 covers capturing and uploading; making the model stays a manual step on the team PC for now.
 
-- **Scan this wall:** a wall page with no model offers a scan, and an unfinished scan can be picked up again (#49). The scan starts by asking whether to take the photos in the app or upload photos already taken. Only uploading works on the web
+- **Scan this wall:** a wall page with no model has the same layout, with a scan prompt where the model would be, and an unfinished scan can be picked up again (#49). The scan starts by asking whether to take the photos in the app or upload photos already taken. Only uploading works on the web
 - **Guide:** before the in-app camera, three swipeable cards from the capture checklist and a photo target from the wall's size (#50). Advice for photos taken outside the app, light included, goes on a landing page in a later milestone
 - **Guided camera:** the back 1x lens, a photo count with a bar that turns from red through yellow to green as it nears the target, and "step right" prompts, with each photo saved as it's taken (#51)
 - **Upload and review:** uploads go straight to picking photos from the phone's library or the computer, several at once, with a pointer to the landing page's photo tips. Picked photos are kept as they are, HEIC and EXIF included. Both ways then share a review: a grid of the photos, each opening full screen to look at or delete, and more photos from the same place, "Take more" with the camera or "Add more" from the picker, so a scan never mixes the two. Upload needs at least 7, 10 or 16 photos for a small, medium or large wall, and 10 for uploads, which don't ask the size (#52)
