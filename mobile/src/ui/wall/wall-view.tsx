@@ -127,7 +127,11 @@ export function WallView({
 
   function back() {
     if (router.canGoBack()) router.back();
-    else router.replace(`/(tabs)/(explore)/area/${wall.uuid}` as Href);
+    else {
+      // Opened from a link: go up to the wall's area, not back to a page that links here.
+      const parent = area.data?.path.at(-1);
+      router.replace((parent ? `/(tabs)/(explore)/area/${parent.uuid}` : '/(tabs)/(explore)/explore') as Href);
+    }
   }
 
   function retry() {

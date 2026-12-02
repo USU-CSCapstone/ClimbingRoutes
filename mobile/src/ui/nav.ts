@@ -1,6 +1,7 @@
 import { type Href, useSegments } from 'expo-router';
 
 import type { Uuid } from '@/core/types';
+import { usePublishedWalls } from '@/data/models';
 
 /**
  * Area and climb pages are shared by the Explore, Map and Search tabs. Links must
@@ -8,9 +9,12 @@ import type { Uuid } from '@/core/types';
  */
 export function useHrefs() {
   const segments = useSegments() as string[];
+  const { data: published } = usePublishedWalls();
   const group = segments.find((s) => s === '(search)' || s === '(map)') ?? '(explore)';
   return {
-    area: (uuid: Uuid) => `/(tabs)/${group}/area/${uuid}` as Href,
+    // A wall with a 3D model opens straight in the 3D view (#85).
+    area: (uuid: Uuid) =>
+      (published?.has(uuid) ? `/walls/${uuid}` : `/(tabs)/${group}/area/${uuid}`) as Href,
     climb: (uuid: Uuid) => `/(tabs)/${group}/climb/${uuid}` as Href,
   };
 }
