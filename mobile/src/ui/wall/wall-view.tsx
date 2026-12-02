@@ -1,37 +1,30 @@
-import { type Href, router, Stack } from 'expo-router';
+import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { MaxContentWidth, SerifFont, Spacing } from '@/constants/theme';
-import { hasFilters, matchesClimb } from '@/core/filters';
+import { SerifFont, Spacing } from '@/constants/theme';
 import { modelUrl, type PublishedModel } from '@/core/models';
 import type { Uuid } from '@/core/types';
-import { wallRoutes } from '@/core/walls';
-import { useFilters } from '@/data/filters';
-import { useRouteLines } from '@/data/models';
-import { useArea } from '@/data/queries';
 import { useTheme } from '@/hooks/use-theme';
 import { FilterBar, openFilters } from '@/ui/filters';
-import { ScanCard } from '@/ui/scan/scan-card';
 import { AppText } from '@/ui/text';
 import { ModelLayer, type ModelStatus, VIEWER_BACKGROUND } from '@/ui/wall/model-layer';
 import {
   FactChips,
   GlassButton,
   GradeSpread,
-  lineColor,
   OnModel,
-  placeName,
   RoundButton,
   RouteList,
-  wallFacts,
 } from '@/ui/wall/parts';
 import { CARD_HEIGHT, RouteCard } from '@/ui/wall/route-card';
+import { RouteDetailsSheet } from '@/ui/wall/route-details';
 import { RouteStrip, stripHeight } from '@/ui/wall/route-strip';
 import { RoutesSheet } from '@/ui/wall/routes-sheet';
 import type { ShownRoute, WallInfo } from '@/ui/wall/types';
+import { useWall } from '@/ui/wall/use-wall';
 import type { Insets, ViewerRoute } from '@/viewer/types';
 
 /** From this width the routes sit in a panel beside the model instead of along the bottom. */
@@ -46,8 +39,7 @@ const EDGE = Spacing.three;
  * A wall's 3D model filling the screen, with its routes drawn on the rock in
  * their difficulty's color. On a phone the routes run along the bottom as
  * pills, then as swipeable cards once one is picked; wider screens list them
- * in a panel beside the model. A wall with no model yet gets the same page,
- * with a prompt to scan it where the model would be.
+ * in a panel beside the model. Walls with no model get `WallListView` instead.
  */
 export function WallView({
   wall,
@@ -56,7 +48,7 @@ export function WallView({
   onSelect,
 }: {
   wall: WallInfo;
-  model: PublishedModel | null;
+  model: PublishedModel;
   selected: Uuid | null;
   onSelect: (uuid: Uuid | null) => void;
 }) {
@@ -64,27 +56,13 @@ export function WallView({
   const { width } = useWindowDimensions();
   const safe = useSafeAreaInsets();
   const wide = width >= WIDE;
-  const area = useArea(wall.uuid);
-  const saved = useRouteLines(model?.id);
+  const { saved, routes, linesKnown, index, selectedRoute, facts, place, filterLabel, routesMessage, back } =
+    useWall(wall.uuid, model.id, selected);
   const [status, setStatus] = useState<ModelStatus>({ attempt: 0, percent: null, info: null, error: null });
   const [wholeWall, setWholeWall] = useState(0);
   const [sheetOpen, setSheetOpen] = useState(false);
-  const filters = useFilters();
-  const filtered = hasFilters(filters);
+  const [details, setDetails] = useState<ShownRoute | null>(null);
 
-  // A copy saved on the device counts, so a wall that has loaded once works offline.
-  const linesKnown = saved.data !== undefined;
-  // Wait for OpenBeta's order so each route keeps its number.
-  const routes: ShownRoute[] = area.data
-    ? wallRoutes(area.data.climbs, saved.data ?? []).map((r) => ({
-        ...r,
-        color: lineColor(r.grade),
-        // Distance doesn't apply here: this wall was picked already.
-        dimmed: filtered && !matchesClimb(r, filters),
-      }))
-    : [];
-  const matching = routes.filter((r) => !r.dimmed).length;
-  const filterLabel = filtered ? `${matching} of ${routes.length} match` : 'Filters';
   const lines: ViewerRoute[] = routes.flatMap((r) =>
     r.line
       ? [
@@ -100,18 +78,7 @@ export function WallView({
         ]
       : [],
   );
-  const index = routes.findIndex((r) => r.uuid === selected);
-  const selectedRoute = routes[index] ?? null;
-  const facts = wallFacts(routes, linesKnown);
-  const place = placeName(area.data);
   const notice = selectedRoute && !selectedRoute.line && linesKnown ? `${selectedRoute.name} isn't drawn yet` : null;
-  const routesMessage = area.isPending
-    ? 'Loading routes…'
-    : area.error
-      ? `Couldn't load the routes: ${area.error.message}`
-      : routes.length === 0
-        ? 'OpenBeta lists no routes on this wall'
-        : null;
 
   const insets: Insets = wide
     ? { top: 0, right: 0, bottom: selectedRoute ? CARD_HEIGHT + 2 * EDGE : 0, left: PANEL_WIDTH + 2 * EDGE }
@@ -125,15 +92,6 @@ export function WallView({
   /** Tapping the selected route again clears the selection. */
   function toggle(uuid: Uuid) {
     onSelect(uuid === selectedRoute?.uuid ? null : uuid);
-  }
-
-  function back() {
-    if (router.canGoBack()) router.back();
-    else {
-      // Opened from a link: go up to the wall's area, not back to a page that links here.
-      const parent = area.data?.path.at(-1);
-      router.replace((parent ? `/(tabs)/(explore)/area/${parent.uuid}` : '/(tabs)/(explore)/explore') as Href);
-    }
   }
 
   function retry() {
@@ -153,43 +111,23 @@ export function WallView({
   return (
     <View style={styles.page}>
       {/* No swipe back: dragging to turn the model kept starting iOS's back gesture. The Back button leaves. */}
-      <Stack.Screen options={{ title: wall.name, gestureEnabled: !model }} />
+      <Stack.Screen options={{ title: wall.name, gestureEnabled: false }} />
       <StatusBar style="light" />
-      {model ? (
-        <ModelLayer
-          url={modelUrl(model.glbPath)}
-          cache={{ key: model.glbPath, group: model.wallUuid }}
-          lines={lines}
-          highlighted={selectedRoute?.line ? selectedRoute.uuid : null}
-          insets={insets}
-          showWholeWall={wholeWall}
-          status={status}
-          onProgress={(percent) => setStatus((s) => (s.percent === percent ? s : { ...s, percent }))}
-          onLoad={(info) => setStatus((s) => ({ ...s, info }))}
-          onError={(error) => setStatus((s) => ({ ...s, error }))}
-          onRetry={retry}
-          onRouteTap={toggle}
-          onEmptyTap={() => onSelect(null)}
-        />
-      ) : (
-        <ScrollView
-          style={StyleSheet.absoluteFill}
-          contentContainerStyle={[
-            styles.noModel,
-            { paddingTop: insets.top + EDGE, paddingRight: insets.right + EDGE, paddingBottom: insets.bottom + EDGE, paddingLeft: insets.left + EDGE },
-          ]}>
-          <View style={styles.noModelCard}>
-            {area.data?.isBoulder ? (
-              <View style={[styles.boulderCard, { backgroundColor: theme.backgroundElement }]}>
-                <AppText type="heading">No 3D model yet</AppText>
-                <AppText color="textSecondary">This boulder hasn&apos;t been modeled yet.</AppText>
-              </View>
-            ) : (
-              <ScanCard wallUuid={wall.uuid} />
-            )}
-          </View>
-        </ScrollView>
-      )}
+      <ModelLayer
+        url={modelUrl(model.glbPath)}
+        cache={{ key: model.glbPath, group: model.wallUuid }}
+        lines={lines}
+        highlighted={selectedRoute?.line ? selectedRoute.uuid : null}
+        insets={insets}
+        showWholeWall={wholeWall}
+        status={status}
+        onProgress={(percent) => setStatus((s) => (s.percent === percent ? s : { ...s, percent }))}
+        onLoad={(info) => setStatus((s) => ({ ...s, info }))}
+        onError={(error) => setStatus((s) => ({ ...s, error }))}
+        onRetry={retry}
+        onRouteTap={toggle}
+        onEmptyTap={() => onSelect(null)}
+      />
 
       {wide ? (
         <>
@@ -221,7 +159,7 @@ export function WallView({
           </View>
           <View style={styles.wideTools}>
             <GlassButton icon="options-outline" label={filterLabel} onPress={openFilters} />
-            {model ? <GlassButton icon="scan-outline" label="Whole wall" onPress={showWholeWall} /> : null}
+            <GlassButton icon="scan-outline" label="Whole wall" onPress={showWholeWall} />
           </View>
           {noticeChip ? (
             <View style={[styles.wideNotice, { bottom: EDGE + (selectedRoute ? CARD_HEIGHT + MARGIN : 0) }]}>
@@ -237,6 +175,7 @@ export function WallView({
               onPrevious={() => onSelect(routes[index - 1]?.uuid ?? selectedRoute.uuid)}
               onNext={() => onSelect(routes[index + 1]?.uuid ?? selectedRoute.uuid)}
               onClose={() => onSelect(null)}
+              onMore={() => setDetails(selectedRoute)}
               style={styles.wideCard}
             />
           ) : null}
@@ -259,7 +198,7 @@ export function WallView({
                 </AppText>
               ) : null}
             </View>
-            {model ? <RoundButton icon="scan-outline" label="Show the whole wall" onPress={showWholeWall} onModel /> : null}
+            <RoundButton icon="scan-outline" label="Show the whole wall" onPress={showWholeWall} onModel />
           </View>
           <View style={[styles.phoneBottom, { bottom: safe.bottom + MARGIN }]}>
             <View style={[styles.buttonRow, { paddingLeft: safe.left + MARGIN, paddingRight: safe.right + MARGIN }]}>
@@ -277,7 +216,7 @@ export function WallView({
               )}
               {noticeChip}
             </View>
-            <RouteStrip routes={routes} index={index} linesKnown={linesKnown} onSelect={onSelect} />
+            <RouteStrip routes={routes} index={index} linesKnown={linesKnown} onSelect={onSelect} onMore={setDetails} />
           </View>
           {sheetOpen ? (
             <RoutesSheet
@@ -293,6 +232,9 @@ export function WallView({
           ) : null}
         </>
       )}
+      {details ? (
+        <RouteDetailsSheet route={details} linesKnown={linesKnown} onClose={() => setDetails(null)} />
+      ) : null}
     </View>
   );
 }
@@ -342,8 +284,5 @@ const styles = StyleSheet.create({
   listLabel: { marginTop: Spacing.one },
   wideTools: { position: 'absolute', top: EDGE, right: EDGE, flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   wideNotice: { position: 'absolute', right: EDGE, maxWidth: PANEL_WIDTH },
-  noModel: { flexGrow: 1, justifyContent: 'center' },
-  noModelCard: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center' },
-  boulderCard: { gap: Spacing.two, padding: Spacing.three, borderRadius: 12 },
   wideCard: { position: 'absolute', right: EDGE, bottom: EDGE, width: PANEL_WIDTH },
 });

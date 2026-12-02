@@ -1,6 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { type Href, router } from 'expo-router';
-import { Alert, StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
 import { Spacing } from '@/constants/theme';
 import { minimumPhotos } from '@/core/scan-plan';
@@ -30,9 +31,11 @@ export function useNeedsScan(area: Pick<AreaSummary, 'uuid' | 'isLeaf' | 'isBoul
  * scan of the wall still on the phone, it offers to resume, upload or delete it,
  * and once it's uploading, shows how far it's got. The phone's copy is deleted
  * once it's uploaded, so after that it shows where the uploaded scan is (#77).
+ * `collapsible` starts it as one line that opens on tap, so it doesn't crowd a page.
  */
-export function ScanCard({ wallUuid }: { wallUuid: Uuid }) {
+export function ScanCard({ wallUuid, collapsible }: { wallUuid: Uuid; collapsible?: boolean }) {
   const theme = useTheme();
+  const [open, setOpen] = useState(!collapsible);
   const scan = useScans().find((s) => s.wallUuid === wallUuid) ?? null;
   const progress = useUploadProgress(scan?.id);
   const { session } = useSession();
@@ -105,19 +108,39 @@ export function ScanCard({ wallUuid }: { wallUuid: Uuid }) {
     );
   }
 
+  const icon = scan?.status === 'uploading' ? 'cloud-upload-outline' : withTeam ? 'cloud-done-outline' : 'cube-outline';
+  const title = scan?.status === 'uploading' ? 'Uploading your scan' : withTeam ? 'Scan uploaded' : 'No 3D model yet';
+  const heading = (
+    <>
+      <Ionicons name={icon} size={22} color={theme.text} />
+      <AppText type="heading" style={styles.title}>
+        {title}
+      </AppText>
+    </>
+  );
+
   return (
     <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
-      <View style={styles.heading}>
-        <Ionicons
-          name={scan?.status === 'uploading' ? 'cloud-upload-outline' : withTeam ? 'cloud-done-outline' : 'cube-outline'}
-          size={22}
-          color={theme.text}
-        />
-        <AppText type="heading">
-          {scan?.status === 'uploading' ? 'Uploading your scan' : withTeam ? 'Scan uploaded' : 'No 3D model yet'}
-        </AppText>
-      </View>
-      {body}
+      {collapsible ? (
+        <Pressable
+          role="button"
+          accessibilityLabel={`${title}. ${open ? 'Hide' : 'Show'} scan options`}
+          accessibilityState={{ expanded: open }}
+          onPress={() => setOpen((o) => !o)}
+          hitSlop={6}
+          style={styles.heading}>
+          {heading}
+          {open ? null : (
+            <AppText type="small" color="textSecondary">
+              {scan || withTeam ? 'Details' : 'Scan it'}
+            </AppText>
+          )}
+          <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={18} color={theme.textSecondary} />
+        </Pressable>
+      ) : (
+        <View style={styles.heading}>{heading}</View>
+      )}
+      {open ? body : null}
     </View>
   );
 }
@@ -132,4 +155,5 @@ function confirmDelete(id: string, count: number) {
 const styles = StyleSheet.create({
   card: { gap: Spacing.two, padding: Spacing.three, borderRadius: 12 },
   heading: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+  title: { flex: 1 },
 });

@@ -56,7 +56,7 @@ Then open http://localhost:8081/author. Pick a route, click **Draw**, and click 
 
 ## Layout
 
-- `src/app/` screens and navigation (Expo Router). Explore, Map and Search share the area and route pages through the `(explore,map,search)` group. Walls skip the area page and open `walls/`, the wall page, with the 3D model or a scan prompt if there is none yet. `useHrefs()` in `src/ui/nav.ts` picks where a link goes. `scan/` is the full-screen scan flow for a wall without a model, and `moderate/` is the moderator section
+- `src/app/` screens and navigation (Expo Router). Explore, Map and Search share the area and route pages through the `(explore,map,search)` group. Walls skip the area page and open `walls/`, the wall page: the 3D model (`WallView`), or for a wall with none yet, its route list with an offer to scan (`WallListView`). Both share `useWall()` and the route card. `useHrefs()` in `src/ui/nav.ts` picks where a link goes. `scan/` is the full-screen scan flow for a wall without a model, and `moderate/` is the moderator section
 - `src/core/` types, OpenBeta client, search, grades. No React imports, so Node scripts can reuse it (enforced by lint)
 - `src/data/` React Query hooks and caching, and the Supabase client (`supabase.ts`) and sign-in (`auth.ts`)
 - `src/ui/` shared components

@@ -16,8 +16,8 @@ Outdoor climbers, starting with single-pitch sport climbers. Boulderers come lat
 ### Must have
 
 - **Search:** find any route or area by name. Results show name, grade, type and where it is
-- **Browse:** move from a region down through areas and crags to a single wall. Every area uses the same page, which lists its sub-areas or, at a wall, its routes
-- **Wall page:** routes numbered left to right, like a guidebook topo, when OpenBeta provides the order
+- **Browse:** move from a region down through areas and crags to a single wall. Areas above the walls share one page listing their sub-areas; a wall opens its wall page
+- **Wall page:** routes numbered left to right, like a guidebook topo, when OpenBeta provides the order. A wall with no model shows this list first. Picking a route shows a card with its type and the start of its description; More opens everything else from the route page
 - **Route page:** name, grade, type, length, bolts, description and first ascent when OpenBeta has them, with a breadcrumb back up to the wall. OpenBeta is credited
 - **Platforms:** iOS, Android and web from one codebase. Coverage starts with the USA
 - **Usable at the crag:** works one-handed, keeps controls at the bottom, stays readable in direct sun
@@ -43,7 +43,7 @@ Outdoor climbers, starting with single-pitch sport climbers. Boulderers come lat
 
 Climbers scan a wall themselves in the app, and the photos go to the team to be made into a model. Milestone 2 covers capturing and uploading; making the model stays a manual step on the team PC for now.
 
-- **Scan this wall:** a wall page with no model has the same layout, with a scan prompt where the model would be, and an unfinished scan can be picked up again (#49). The scan starts by asking whether to take the photos in the app or upload photos already taken. Only uploading works on the web
+- **Scan this wall:** a wall page with no model offers a scan in a one-line card above its routes that opens on tap, and an unfinished scan can be picked up again (#49). The scan starts by asking whether to take the photos in the app or upload photos already taken. Only uploading works on the web
 - **Guide:** before the in-app camera, three swipeable cards from the capture checklist and a photo target from the wall's size (#50). Advice for photos taken outside the app, light included, goes on a landing page in a later milestone
 - **Guided camera:** the back 1x lens, a photo count with a bar that turns from red through yellow to green as it nears the target, and "step right" prompts, with each photo saved as it's taken (#51)
 - **Upload and review:** uploads go straight to picking photos from the phone's library or the computer, several at once, with a pointer to the landing page's photo tips. Picked photos are kept as they are, HEIC and EXIF included. Both ways then share a review: a grid of the photos, each opening full screen to look at or delete, and more photos from the same place, "Take more" with the camera or "Add more" from the picker, so a scan never mixes the two. Upload needs at least 7, 10 or 16 photos for a small, medium or large wall, and 10 for uploads, which don't ask the size (#52)

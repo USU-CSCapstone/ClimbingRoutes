@@ -28,10 +28,11 @@ export function useArea(uuid: Uuid) {
   });
 }
 
-export function useClimb(uuid: Uuid) {
+export function useClimb(uuid: Uuid, enabled = true) {
   return useQuery({
     queryKey: ['climb', uuid],
     queryFn: ({ signal }) => fetchClimb(uuid, signal),
+    enabled,
   });
 }
 

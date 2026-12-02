@@ -41,15 +41,17 @@ export function RouteStrip({
   index,
   linesKnown,
   onSelect,
+  onMore,
 }: {
   routes: ShownRoute[];
   /** The selected route's place in `routes`, or -1. */
   index: number;
   linesKnown: boolean;
   onSelect: (uuid: Uuid | null) => void;
+  onMore: (route: ShownRoute) => void;
 }) {
   if (index < 0) return <RoutePills routes={routes} linesKnown={linesKnown} onSelect={onSelect} />;
-  return <RouteCards routes={routes} index={index} linesKnown={linesKnown} onSelect={onSelect} />;
+  return <RouteCards routes={routes} index={index} linesKnown={linesKnown} onSelect={onSelect} onMore={onMore} />;
 }
 
 function RoutePills({
@@ -92,11 +94,13 @@ function RouteCards({
   index,
   linesKnown,
   onSelect,
+  onMore,
 }: {
   routes: ShownRoute[];
   index: number;
   linesKnown: boolean;
   onSelect: (uuid: Uuid | null) => void;
+  onMore: (route: ShownRoute) => void;
 }) {
   const { width } = useWindowDimensions();
   const cardWidth = Math.min(width - 2 * SIDE - PEEK, 420);
@@ -169,6 +173,8 @@ function RouteCards({
       scrollEventThrottle={32}
       style={{ height: stripHeight(true) }}
       contentContainerStyle={{ paddingLeft: SIDE, paddingRight: width - SIDE - cardWidth }}
+      // The card in view loads its description, so the cards redraw when it changes.
+      extraData={index}
       renderItem={({ item, index: i }) => (
         <View style={{ width: interval }}>
           <RouteCard
@@ -176,9 +182,11 @@ function RouteCards({
             index={i}
             total={routes.length}
             linesKnown={linesKnown}
+            active={i === index}
             onPrevious={() => onSelect(routes[i - 1]?.uuid ?? item.uuid)}
             onNext={() => onSelect(routes[i + 1]?.uuid ?? item.uuid)}
             onClose={() => onSelect(null)}
+            onMore={() => onMore(item)}
             style={{ width: cardWidth }}
           />
         </View>
