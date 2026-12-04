@@ -2,6 +2,7 @@
 // route types and distance from the user.
 import { gradeFromText, gradeSpan, V_STEPS, YDS_STEPS } from './grades';
 import type { Discipline, Grade, LatLng } from './types';
+import { distanceText, type Units } from './units';
 
 /** Inclusive, in the values of YDS_STEPS or V_STEPS. */
 export interface GradeRange {
@@ -116,6 +117,7 @@ export function rangeText(steps: { label: string; value: number }[], range: Grad
 export function filterChips(
   f: RouteFilters,
   typeLabel: (d: Discipline) => string,
+  units: Units = 'feet',
 ): { key: string; label: string; without: RouteFilters }[] {
   const chips = [];
   const ranges = rangesInUse(f);
@@ -127,7 +129,7 @@ export function filterChips(
     chips.push({ key: 'vscale', label: rangeText(V_STEPS, ranges.vscale), without: { ...f, vscale: null } });
   }
   if (f.withinMiles != null) {
-    chips.push({ key: 'distance', label: `Within ${f.withinMiles} mi`, without: { ...f, withinMiles: null } });
+    chips.push({ key: 'distance', label: `Within ${distanceText(f.withinMiles, units)}`, without: { ...f, withinMiles: null } });
   }
   return chips;
 }

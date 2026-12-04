@@ -1,12 +1,20 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
-import { useColorScheme } from 'react-native';
+import { useEffect } from 'react';
+import { Appearance, Platform } from 'react-native';
 
+import { usePreferences } from '@/data/preferences';
 import { queryClient } from '@/data/queries';
 import { useUploadQueue } from '@/data/uploads';
+import { useColorScheme } from '@/hooks/use-color-scheme';
 
 export default function RootLayout() {
   const scheme = useColorScheme();
+  const { appearance } = usePreferences();
+  // The phone's own parts, like the keyboard and the status bar, follow the choice in Settings too.
+  useEffect(() => {
+    if (Platform.OS !== 'web') Appearance.setColorScheme(appearance);
+  }, [appearance]);
   return (
     <QueryClientProvider client={queryClient}>
       <UploadQueue />
@@ -16,8 +24,6 @@ export default function RootLayout() {
           <Stack.Screen name="scan" options={{ presentation: 'fullScreenModal' }} />
           {/* One Filters sheet for every tab and the 3D viewer, so they all share the same filters. */}
           <Stack.Screen name="filters" options={{ presentation: 'modal', headerShown: true }} />
-          {/* Opened by the gear on Profile. Outside the tabs, so it has its own header and way back. */}
-          <Stack.Screen name="account" options={{ headerShown: true, title: 'Account' }} />
         </Stack>
       </ThemeProvider>
     </QueryClientProvider>

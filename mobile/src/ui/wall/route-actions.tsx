@@ -1,8 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, View } from 'react-native';
 
 import { Difficulty, Spacing } from '@/constants/theme';
 import { dayLabel, dayName, shiftDay, today } from '@/core/days';
@@ -10,16 +9,13 @@ import { useUserId } from '@/data/auth';
 import { type RouteRef, useClimbedRoutes, useRemoveClimbed, useSavedRoutes, useSetClimbed, useSetSaved } from '@/data/logbook';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
+import { tap } from '@/ui/haptics';
 import { ActionButton } from '@/ui/scan/controls';
 import { AppText } from '@/ui/text';
 import { RoundButton } from '@/ui/wall/parts';
 import type { ShownRoute, WallInfo } from '@/ui/wall/types';
 
 const HEIGHT = 38;
-
-function tap() {
-  if (Platform.OS !== 'web') Haptics.selectionAsync().catch(() => {});
-}
 
 /**
  * A route's two buttons for the signed-in climber: a bookmark that saves it,

@@ -1,14 +1,14 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
-import * as Haptics from 'expo-haptics';
 import { type Href, router, useIsFocused } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Animated, Easing, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Polyline } from 'react-native-svg';
 
 import { Spacing } from '@/constants/theme';
 import { useHasModel } from '@/data/models';
 import { useArea } from '@/data/queries';
+import { tap } from '@/ui/haptics';
 import { FEATURED_ROUTES, FEATURED_WALL, type FeaturedRoute } from '@/ui/home/featured-wall';
 import { EASE_OUT, INK, NATIVE_DRIVER, NO_CLICK_FOCUS, Pressy, useReduceMotion } from '@/ui/home/kit';
 import { AppText } from '@/ui/text';
@@ -78,7 +78,7 @@ export function WallStage({ width, height, focusX = 0.5 }: { width: number; heig
   function choose(index: number | null) {
     setHands(true);
     if (index != null && index === picked) return openRoute(FEATURED_ROUTES[index]);
-    if (index != null && Platform.OS !== 'web') Haptics.selectionAsync();
+    if (index != null) tap();
     setPicked(index);
   }
 

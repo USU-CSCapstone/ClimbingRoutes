@@ -1,5 +1,5 @@
 import type { Session } from '@supabase/supabase-js';
-import { router, useIsFocused } from 'expo-router';
+import { type Href, router, useIsFocused } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -97,10 +97,11 @@ function SignedIn({ session, width, wide }: { session: Session; width: number; w
       <ProfileTop
         width={width}
         wide={wide}
+        profile={profile}
         name={name}
         joined={profile ? monthAndYear(profile.created_at) : null}
         prompt={profile && !profile.username ? 'Pick a username' : undefined}
-        onAccount={() => router.push('/account')}
+        onAccount={() => router.push('/settings' as Href)}
       />
       {wide ? (
         <View style={[styles.wideBody, { backgroundColor: theme.background }]}>

@@ -8,7 +8,8 @@ import { Animated, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { Spacing } from '@/constants/theme';
-import { UNKNOWN_SIZE_MINIMUM, WALL_SIZES, type WallSize } from '@/core/scan-plan';
+import { UNKNOWN_SIZE_MINIMUM, WALL_SIZES, type WallSize, wallSizeNote } from '@/core/scan-plan';
+import { usePreferences } from '@/data/preferences';
 import { useTheme } from '@/hooks/use-theme';
 import { Display, EASE_OUT, NATIVE_DRIVER, useReduceMotion } from '@/ui/home/kit';
 import { AppText } from '@/ui/text';
@@ -76,15 +77,6 @@ export function ShadeCard({ width, height = 280, inView }: { width: number; heig
   );
 }
 
-/**
- * Each wall size in a few words. The scan flow's own wording is longer, for
- * picking one, and in meters: these are its 10 m and 20 m, rounded to feet.
- */
-const SIZE_NOTE: Record<WallSize, string> = {
-  small: 'up to 30 ft wide',
-  medium: '30 to 65 ft wide',
-  large: 'wider, or very tall',
-};
 const SIZES: SegOption<WallSize>[] = WALL_SIZES.map((size) => ({ value: size.size, label: size.label }));
 /** One tick per photo of the biggest wall's count. */
 const TICKS = Array.from({ length: Math.max(...WALL_SIZES.map((size) => size.photos)) }, (_, i) => i);
@@ -98,6 +90,7 @@ const START: WallSize = 'medium';
 export function CountCard() {
   const theme = useTheme();
   const reduce = useReduceMotion();
+  const { units } = usePreferences();
   const [size, setSize] = useState<WallSize>(START);
   const picked = WALL_SIZES.find((s) => s.size === size) ?? WALL_SIZES[1];
   const [count] = useState(() => new Animated.Value(picked.photos));
@@ -117,7 +110,7 @@ export function CountCard() {
         <View style={styles.size}>
           <AppText style={styles.sizeName}>{picked.label}</AppText>
           <AppText color="textSecondary" style={styles.sizeNote}>
-            {SIZE_NOTE[size]}
+            {wallSizeNote(size, units)}
           </AppText>
         </View>
       </View>

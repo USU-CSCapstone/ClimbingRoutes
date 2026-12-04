@@ -10,10 +10,19 @@ export type Database = {
   public: {
     Tables: {
       profiles: {
-        Row: { id: string; is_moderator: boolean; created_at: string; username: string | null };
+        Row: {
+          id: string;
+          is_moderator: boolean;
+          created_at: string;
+          username: string | null;
+          /** The profile photo's path in the avatars bucket, inside the account's own folder. */
+          avatar_path: string | null;
+          /** The color behind the username's first letter when there's no photo, as #rrggbb. */
+          avatar_color: string | null;
+        };
         Insert: never;
-        /** The username is the only thing an account can change about itself. */
-        Update: { username?: string };
+        /** What an account can change about itself. */
+        Update: { username?: string; avatar_path?: string | null; avatar_color?: string | null };
         Relationships: [];
       };
       saved_routes: {
@@ -143,6 +152,7 @@ export type Database = {
     Functions: {
       is_moderator: { Args: Record<PropertyKey, never>; Returns: boolean };
       username_available: { Args: { name: string }; Returns: boolean };
+      delete_account: { Args: Record<PropertyKey, never>; Returns: undefined };
     };
     Enums: {
       capture_status: 'uploading' | 'uploaded' | 'processing' | 'processed' | 'failed';

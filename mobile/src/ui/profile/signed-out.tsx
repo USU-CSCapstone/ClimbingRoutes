@@ -2,6 +2,7 @@
 // ways in. All three pages keep the dark top the signed-in profile has.
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
+import { type Href, router } from 'expo-router';
 import { type ReactNode, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -211,6 +212,17 @@ function CreateAccount({ width, wide, onBack, onSignIn }: { width: number; wide:
       <View style={styles.submit}>
         <ActionButton label={signUp.isPending ? 'Creating…' : 'Create account'} onPress={submit} disabled={!ready} primary />
       </View>
+      <AppText type="small" color="textSecondary" style={styles.center}>
+        By creating an account you agree to the{' '}
+        <AppText type="small" role="link" onPress={() => router.push('/terms' as Href)} style={styles.inlineLink}>
+          Terms
+        </AppText>{' '}
+        and the{' '}
+        <AppText type="small" role="link" onPress={() => router.push('/privacy-policy' as Href)} style={styles.inlineLink}>
+          Privacy policy
+        </AppText>
+        .
+      </AppText>
       <Switch question="Already have one?" action="Sign in" onPress={onSignIn} />
     </FormPage>
   );
@@ -317,6 +329,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   bold: { fontWeight: '700' },
   center: { textAlign: 'center' },
+  inlineLink: { fontWeight: '700', textDecorationLine: 'underline' },
   pressed: { opacity: 0.7 },
   band: { backgroundColor: VIEWER_BACKGROUND, overflow: CLIP },
   hero: { backgroundColor: VIEWER_BACKGROUND, overflow: CLIP },
