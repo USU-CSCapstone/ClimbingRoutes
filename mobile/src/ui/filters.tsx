@@ -5,6 +5,7 @@ import { Pressable, ScrollView, type StyleProp, StyleSheet, View, type ViewStyle
 import { Spacing } from '@/constants/theme';
 import { filterChips } from '@/core/filters';
 import { clearFilters, setFilters, useFilters } from '@/data/filters';
+import { usePreferences } from '@/data/preferences';
 import { useUserLocation } from '@/data/location';
 import { useTheme } from '@/hooks/use-theme';
 import { disciplineLabel } from '@/ui/components';
@@ -22,7 +23,8 @@ export function FilterBar({ style }: { style?: StyleProp<ViewStyle> }) {
   const theme = useTheme();
   const filters = useFilters();
   const { problem } = useUserLocation();
-  const chips = filterChips(filters, disciplineLabel);
+  const { units } = usePreferences();
+  const chips = filterChips(filters, disciplineLabel, units);
   const on = chips.length > 0;
 
   return (

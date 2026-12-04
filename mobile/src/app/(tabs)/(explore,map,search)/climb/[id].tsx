@@ -3,7 +3,9 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import type { Climb, GradeSystem } from '@/core/types';
+import { lengthText } from '@/core/units';
 import { useHasModel } from '@/data/models';
+import { usePreferences } from '@/data/preferences';
 import { useClimb } from '@/data/queries';
 import { Breadcrumb, disciplineText, GradeBadge, Loading, Message, Section, WallLink } from '@/ui/components';
 import { AppText } from '@/ui/text';
@@ -66,13 +68,14 @@ export default function ClimbScreen() {
 }
 
 function Facts({ climb }: { climb: Climb }) {
+  const { units } = usePreferences();
   const otherGrades = Object.entries(climb.allGrades)
     .filter(([system]) => system !== climb.grade?.system)
     .map(([system, text]) => `${GRADE_LABELS[system as GradeSystem]} ${text}`)
     .join(' · ');
   const facts: [string, string | null][] = [
     ['Type', disciplineText(climb.disciplines) || null],
-    ['Length', climb.lengthMeters ? formatLength(climb.lengthMeters) : null],
+    ['Length', climb.lengthMeters ? lengthText(climb.lengthMeters, units) : null],
     ['Bolts', climb.bolts ? String(climb.bolts) : null],
     ['First ascent', climb.fa],
     ['Other grades', otherGrades || null],
@@ -91,10 +94,6 @@ function Facts({ climb }: { climb: Climb }) {
       ))}
     </View>
   );
-}
-
-function formatLength(meters: number): string {
-  return `${Math.round(meters * 3.281)} ft (${Math.round(meters)} m)`;
 }
 
 const styles = StyleSheet.create({

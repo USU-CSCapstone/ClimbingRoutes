@@ -11,7 +11,7 @@ const POINTS = [
   'Once they’re uploaded, the scan is deleted from this phone, so look through it before you upload. Photos you picked from your library stay there.',
   'Where you stood is saved with each photo, so the team can find the wall.',
   'The finished model, with its routes drawn on, is shown to everyone in the app.',
-  'Uploads wait for Wi-Fi unless you allow cellular on the Profile tab.',
+  'Uploads wait for Wi-Fi unless you allow cellular in Settings.',
 ];
 
 /** /scan/consent?scan=<id>: shown once, before a phone's first upload (#45). */

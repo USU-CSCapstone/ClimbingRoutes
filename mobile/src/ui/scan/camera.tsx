@@ -1,6 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { CameraView, useCameraPermissions } from 'expo-camera';
-import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import * as Location from 'expo-location';
 import { DeviceMotion } from 'expo-sensors';
@@ -13,7 +12,9 @@ import { Colors, Spacing, TapTarget } from '@/constants/theme';
 import { angleFromGravity, type PhotoAngle, type PhotoLocation, type Scan, type ScanPlan } from '@/core/capture';
 import type { Uuid } from '@/core/types';
 import { overlapGuideOn, setOverlapGuideOn } from '@/data/overlap-guide';
+import { usePreferences } from '@/data/preferences';
 import { createScan, photoUri, savePhoto } from '@/data/scans';
+import { buzz, thud } from '@/ui/haptics';
 import { AppText } from '@/ui/text';
 
 /** JPEG quality. 1 made 6 MB photos in the camera test (#48), and 0.9 is much smaller to upload. */
@@ -53,6 +54,8 @@ export function GuidedCamera({
 }) {
   const [camera, requestCamera] = useCameraPermissions();
   const [location, requestLocation] = Location.useForegroundPermissions();
+  // Settings, Privacy can turn this off even with location access allowed.
+  const { scanLocation } = usePreferences();
   if (!camera || !location) return <View style={styles.page} />;
 
   // Location is asked for once, alongside the camera, and the camera opens
@@ -75,7 +78,7 @@ export function GuidedCamera({
       wallUuid={wallUuid}
       plan={plan}
       resume={resume}
-      withLocation={location.granted}
+      withLocation={location.granted && scanLocation}
       onClose={onClose}
       onDone={onDone}
     />
@@ -164,10 +167,10 @@ function Camera({
       saved.current ??= createScan(wallUuid, 'camera', plan);
       saved.current = await savePhoto(saved.current, photo, details);
       setScan(saved.current);
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+      thud();
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
+      buzz();
     } finally {
       shooting.current = false;
       setBusy(false);
