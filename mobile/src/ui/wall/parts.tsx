@@ -165,7 +165,7 @@ export function GradeSpread({ routes }: { routes: ShownRoute[] }) {
 }
 
 /** Where the wall is, like "Logan Canyon, Utah". */
-export function placeName(area: Area | null | undefined): string | null {
+export function placeName(area: Pick<Area, 'path'> | null | undefined): string | null {
   const parent = area?.path.at(-1)?.name;
   if (!area || !parent) return null;
   const state = area.path[1]?.name;
