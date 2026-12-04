@@ -18,9 +18,9 @@ USU Computer Science capstone project.
 
 - Search routes and areas by name
 - Browse the USA from state to area to wall
-- Map of the USA that groups walls into their areas when zoomed out, with walls that have a 3D model marked
+- Map of the USA that groups walls into their areas when zoomed out, with walls that have a 3D model marked. Tapping one opens a panel with its routes
 - Route pages with grade, type, length, bolts, description and first ascent when OpenBeta has them
-- A 3D Wall page: the wall's model with each route drawn on the rock, numbered to match the route list. Tap a route in the list or its line to select it. Date Wall in Logan Canyon is the first
+- A page for every wall, with its routes left to right and a card that opens it in 3D: the wall's model with each route drawn on the rock, numbered to match the route list. Tap a route in the list or its line to select it. Date Wall in Logan Canyon is the first
 - Team accounts, with a moderator account that will review new models
 - A route drawing tool for the team (`/author`, development only)
 

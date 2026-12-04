@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { IconButton } from '@/ui/components';
+import { contentWidth, IconButton } from '@/ui/components';
 import { NATIVE_DRIVER } from '@/ui/kit';
 import { AppText } from '@/ui/text';
 
@@ -67,7 +67,9 @@ export function TopBar({
 
 const styles = StyleSheet.create({
   bar: { zIndex: 1 },
+  // Lined up with the page's content, which keeps to a readable width on wide screens.
   row: {
+    ...contentWidth,
     height: 48,
     flexDirection: 'row',
     alignItems: 'center',
