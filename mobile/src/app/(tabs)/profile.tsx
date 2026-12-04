@@ -1,8 +1,9 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Switch, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Switch, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { MaxContentWidth, Spacing, TapTarget } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
 import type { Capture } from '@/core/database';
 import type { Scan } from '@/core/capture';
 import { useProfile, useSession, useSignIn, useSignOut } from '@/data/auth';
@@ -12,7 +13,8 @@ import { useScans } from '@/data/scans';
 import { supabaseConfigured } from '@/data/supabase';
 import { allowsCellular, setAllowsCellular, useUploadProgress } from '@/data/uploads';
 import { useTheme } from '@/hooks/use-theme';
-import { LinkRow, Loading, Message } from '@/ui/components';
+import { Button, Card, contentWidth, IconTile, LinkRow, Loading, Message, PageTitle, SectionHeader } from '@/ui/components';
+import { Display } from '@/ui/kit';
 import { CAPTURE_STATUS, uploadText } from '@/ui/scan/upload-status';
 import { AppText } from '@/ui/text';
 
@@ -23,6 +25,7 @@ export default function ProfileScreen() {
   if (!supabaseConfigured) {
     body = (
       <Message
+        icon="person-circle-outline"
         title="Accounts aren't set up yet"
         detail="Add the Supabase project URL and publishable key to src/core/config.ts."
       />
@@ -45,23 +48,42 @@ export default function ProfileScreen() {
 }
 
 function SignedIn({ email, userId }: { email: string; userId: string }) {
+  const theme = useTheme();
   const signOut = useSignOut();
   const { profile, error, refetch } = useProfile();
   return (
     <View style={styles.page}>
       <ScrollView style={styles.flex} contentContainerStyle={styles.scroll}>
-        <AppText type="title">Profile</AppText>
-        <AppText color="textSecondary">Signed in as {email}</AppText>
+        <PageTitle>Profile</PageTitle>
+        <Card style={styles.account}>
+          <View style={[styles.avatar, { backgroundColor: theme.text }]}>
+            <Display style={[styles.initial, { color: theme.background }]}>{email.slice(0, 1).toUpperCase()}</Display>
+          </View>
+          <View style={styles.flex}>
+            <AppText color="textSecondary" style={styles.small}>
+              Signed in as
+            </AppText>
+            <AppText numberOfLines={1} style={styles.bold}>
+              {email}
+            </AppText>
+          </View>
+        </Card>
         {error ? (
           <View style={styles.notice}>
             <AppText color="danger">{error.message}</AppText>
-            <Button label="Try again" onPress={() => refetch()} secondary />
+            <Button label="Try again" onPress={() => refetch()} variant="secondary" />
           </View>
         ) : null}
         {profile?.is_moderator ? (
           Platform.OS === 'web' ? (
             <View style={styles.tools}>
-              <LinkRow href="/moderate" title="Moderator tools" subtitle="Review models and draw routes" />
+              <LinkRow
+                href="/moderate"
+                leading={<IconTile icon="construct-outline" />}
+                title="Moderator tools"
+                subtitle="Review models and draw routes"
+                divider={false}
+              />
             </View>
           ) : (
             <AppText type="small" color="textSecondary" style={styles.notice}>
@@ -73,7 +95,7 @@ function SignedIn({ email, userId }: { email: string; userId: string }) {
         <YourScans userId={userId} />
       </ScrollView>
       {signOut.error ? <AppText color="danger">{signOut.error.message}</AppText> : null}
-      <Button label="Sign out" busy={signOut.isPending} onPress={() => signOut.mutate()} secondary />
+      <Button label="Sign out" icon="log-out-outline" busy={signOut.isPending} onPress={() => signOut.mutate()} variant="secondary" />
     </View>
   );
 }
@@ -81,9 +103,9 @@ function SignedIn({ email, userId }: { email: string; userId: string }) {
 function UploadSettings() {
   const [cellular, setCellular] = useState(allowsCellular);
   return (
-    <View style={styles.setting}>
+    <Card style={styles.setting}>
       <View style={styles.flex}>
-        <AppText>Upload scans over cellular</AppText>
+        <AppText style={styles.bold}>Upload scans over cellular</AppText>
         <AppText type="small" color="textSecondary">
           {cellular ? 'Uploads start on any connection' : 'Uploads wait for Wi-Fi. A scan is 50–200 MB'}
         </AppText>
@@ -95,7 +117,7 @@ function UploadSettings() {
           setAllowsCellular(on);
         }}
       />
-    </View>
+    </Card>
   );
 }
 
@@ -106,9 +128,7 @@ function YourScans({ userId }: { userId: string }) {
   if (!uploading.length && !captures.data?.length && !captures.error) return null;
   return (
     <View style={styles.scans}>
-      <AppText type="label" color="textSecondary">
-        Your scans
-      </AppText>
+      <SectionHeader title="Your scans" />
       {uploading.map((scan) => (
         <UploadingRow key={scan.id} scan={scan} />
       ))}
@@ -131,14 +151,16 @@ function CaptureRow({ capture }: { capture: Capture }) {
 }
 
 function ScanRow({ wallUuid, status, failed }: { wallUuid: string; status: string; failed: boolean }) {
-  const theme = useTheme();
   const area = useArea(wallUuid);
   return (
-    <View style={[styles.scanRow, { borderBottomColor: theme.border }]}>
-      <AppText style={styles.bold}>{area.data?.name ?? 'Wall'}</AppText>
-      <AppText type="small" color={failed ? 'danger' : 'textSecondary'}>
-        {status}
-      </AppText>
+    <View style={styles.scanRow}>
+      <IconTile icon={failed ? 'alert-circle-outline' : 'camera-outline'} />
+      <View style={styles.flex}>
+        <AppText style={styles.bold}>{area.data?.name ?? 'Wall'}</AppText>
+        <AppText type="small" color={failed ? 'danger' : 'textSecondary'}>
+          {status}
+        </AppText>
+      </View>
     </View>
   );
 }
@@ -154,9 +176,15 @@ function SignInForm() {
 
   return (
     <View style={styles.page}>
-      <View style={styles.flex}>
-        <AppText type="title">Sign in</AppText>
-        <AppText color="textSecondary">Team accounts only for now. You can browse without one.</AppText>
+      <PageTitle>Profile</PageTitle>
+      <View style={styles.welcome}>
+        <View style={[styles.welcomeIcon, { backgroundColor: theme.backgroundElement }]}>
+          <Ionicons name="person" size={30} color={theme.accent} />
+        </View>
+        <Display style={styles.welcomeTitle}>Sign in</Display>
+        <AppText color="textSecondary" style={styles.welcomeText}>
+          Team accounts only for now. You can browse everything without one.
+        </AppText>
       </View>
       <View style={styles.form}>
         <TextInput
@@ -191,68 +219,32 @@ function SignInForm() {
           style={input}
         />
         {signIn.error ? <AppText color="danger">{signIn.error.message}</AppText> : null}
-        <Button label="Sign in" busy={signIn.isPending} disabled={!ready} onPress={submit} />
+        <Button label="Sign in" busy={signIn.isPending} disabled={!ready} onPress={submit} style={styles.submit} />
       </View>
     </View>
-  );
-}
-
-function Button({
-  label,
-  onPress,
-  busy,
-  disabled,
-  secondary,
-}: {
-  label: string;
-  onPress: () => void;
-  busy?: boolean;
-  disabled?: boolean;
-  secondary?: boolean;
-}) {
-  const theme = useTheme();
-  return (
-    <Pressable
-      role="button"
-      onPress={onPress}
-      disabled={disabled || busy}
-      style={({ pressed }) => [
-        styles.button,
-        secondary
-          ? { borderColor: theme.border, borderWidth: StyleSheet.hairlineWidth * 2 }
-          : { backgroundColor: theme.accent },
-        (disabled || busy) && styles.disabled,
-        pressed && styles.pressed,
-      ]}>
-      <AppText style={[styles.buttonText, { color: secondary ? theme.text : theme.accentText }]}>
-        {busy ? '…' : label}
-      </AppText>
-    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   // Controls sit at the bottom so they're reachable one-handed.
-  page: {
-    flex: 1,
-    width: '100%',
-    maxWidth: MaxContentWidth,
-    alignSelf: 'center',
-    padding: Spacing.three,
-    gap: Spacing.three,
-  },
-  form: { gap: Spacing.two },
+  page: { flex: 1, ...contentWidth, padding: Spacing.three, gap: Spacing.three },
+  form: { gap: Spacing.two + Spacing.half },
+  welcome: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: Spacing.two },
+  welcomeIcon: { width: 72, height: 72, borderRadius: 36, alignItems: 'center', justifyContent: 'center', marginBottom: Spacing.two },
+  welcomeTitle: { fontSize: 24, lineHeight: 29, letterSpacing: -0.6 },
+  welcomeText: { fontSize: 16, lineHeight: 22, textAlign: 'center', maxWidth: 320 },
+  account: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three - Spacing.one, marginTop: Spacing.three },
+  avatar: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
+  initial: { fontSize: 22, lineHeight: 26 },
+  small: { fontSize: 14, lineHeight: 18 },
   tools: { marginTop: Spacing.three, marginHorizontal: -Spacing.three },
   notice: { marginTop: Spacing.three, gap: Spacing.two },
   scroll: { gap: Spacing.one, paddingBottom: Spacing.three },
-  setting: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, marginTop: Spacing.four, minHeight: TapTarget },
+  setting: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, marginTop: Spacing.three },
   scans: { marginTop: Spacing.four, gap: Spacing.one },
-  scanRow: { paddingVertical: Spacing.two, borderBottomWidth: StyleSheet.hairlineWidth, gap: Spacing.half },
+  scanRow: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: Spacing.two },
   bold: { fontWeight: '600' },
-  input: { minHeight: TapTarget, borderRadius: 12, paddingHorizontal: Spacing.three, fontSize: 18 },
-  button: { minHeight: TapTarget, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  buttonText: { fontWeight: '700' },
-  disabled: { opacity: 0.5 },
-  pressed: { opacity: 0.8 },
+  input: { height: 54, borderRadius: 27, paddingHorizontal: Spacing.four - Spacing.one, fontSize: 17 },
+  submit: { marginTop: Spacing.one },
 });

@@ -1,8 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { router, Stack } from 'expo-router';
+import { router } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { MaxContentWidth, Spacing, TapTarget } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
 import {
   DISTANCES_MILES,
   FILTER_TYPES,
@@ -15,7 +16,8 @@ import { V_STEPS, YDS_STEPS } from '@/core/grades';
 import { clearFilters, setFilters, useFilters } from '@/data/filters';
 import { useUserLocation } from '@/data/location';
 import { useTheme } from '@/hooks/use-theme';
-import { disciplineLabel, Section } from '@/ui/components';
+import { Button, contentWidth, disciplineLabel, Section } from '@/ui/components';
+import { Display } from '@/ui/kit';
 import { AppText } from '@/ui/text';
 
 type Steps = { label: string; value: number }[];
@@ -43,30 +45,20 @@ const V_PRESETS: { label: string; range: GradeRange }[] = [
 export default function FiltersScreen() {
   const filters = useFilters();
   const theme = useTheme();
+  const safe = useSafeAreaInsets();
   const { problem, loading } = useUserLocation();
   const ranges = rangesInUse(filters);
   const showYds = filters.types.length === 0 || filters.types.some((t) => t !== 'boulder');
   const showV = filters.types.length === 0 || filters.types.includes('boulder');
 
   return (
-    <>
-      <Stack.Screen
-        options={{
-          title: 'Filters',
-          headerLeft: () =>
-            hasFilters(filters) ? (
-              <Pressable onPress={clearFilters} hitSlop={12} role="button">
-                <AppText style={{ color: theme.accent }}>Clear all</AppText>
-              </Pressable>
-            ) : null,
-          headerRight: () => (
-            <Pressable onPress={() => router.back()} hitSlop={12} role="button">
-              <AppText style={[styles.done, { color: theme.accent }]}>Done</AppText>
-            </Pressable>
-          ),
-        }}
-      />
-      <ScrollView style={{ backgroundColor: theme.background }} contentContainerStyle={styles.page}>
+    <View style={[styles.screen, { backgroundColor: theme.background, paddingTop: safe.top }]}>
+      <View style={styles.header}>
+        <Display style={styles.title}>Filters</Display>
+        {hasFilters(filters) ? <Button label="Clear all" onPress={clearFilters} variant="secondary" size="small" /> : null}
+        <Button label="Done" onPress={() => router.back()} size="small" />
+      </View>
+      <ScrollView contentContainerStyle={styles.page}>
         <Section label="Type">
           <View style={styles.wrap}>
             {FILTER_TYPES.map((type) => {
@@ -131,7 +123,7 @@ export default function FiltersScreen() {
           </AppText>
         </Section>
       </ScrollView>
-    </>
+    </View>
   );
 }
 
@@ -251,9 +243,7 @@ function Choice({ label, on, onPress }: { label: string; on: boolean; onPress: (
       onPress={onPress}
       style={({ pressed }) => [
         styles.choice,
-        on
-          ? { backgroundColor: theme.text, borderColor: theme.text }
-          : { backgroundColor: theme.background, borderColor: theme.border },
+        { backgroundColor: on ? theme.text : theme.backgroundElement },
         pressed && styles.pressed,
       ]}>
       <AppText type="small" style={[styles.choiceText, { color: on ? theme.background : theme.text }]}>
@@ -264,28 +254,35 @@ function Choice({ label, on, onPress }: { label: string; on: boolean; onPress: (
 }
 
 const styles = StyleSheet.create({
+  screen: { flex: 1 },
+  header: {
+    ...contentWidth,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+    paddingHorizontal: Spacing.three,
+    paddingTop: Spacing.three,
+    paddingBottom: Spacing.three - Spacing.one,
+  },
+  title: { flex: 1, fontSize: 30, lineHeight: 36, letterSpacing: -0.8 },
   page: {
-    width: '100%',
-    maxWidth: MaxContentWidth,
-    alignSelf: 'center',
+    ...contentWidth,
     padding: Spacing.three,
-    gap: Spacing.four,
+    gap: Spacing.five,
     paddingBottom: Spacing.five,
   },
-  done: { fontWeight: '700' },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two, marginTop: Spacing.one },
   choice: {
-    minHeight: 44,
+    height: 40,
     justifyContent: 'center',
     paddingHorizontal: Spacing.three,
-    borderRadius: 22,
-    borderWidth: 1,
+    borderRadius: 20,
   },
   choiceText: { fontWeight: '600' },
   steppers: { flexDirection: 'row', gap: Spacing.three, marginTop: Spacing.two },
   stepper: { flex: 1, gap: Spacing.one },
   stepRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
-  stepButton: { width: TapTarget - 8, height: TapTarget - 8, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  stepButton: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   stepValue: { flex: 1, textAlign: 'center', fontWeight: '700', fontVariant: ['tabular-nums'] },
   disabled: { opacity: 0.35 },
   pressed: { opacity: 0.7 },

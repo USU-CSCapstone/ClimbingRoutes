@@ -87,6 +87,7 @@ export function Button({
   variant = 'primary',
   size = 'large',
   disabled,
+  busy,
   accessibilityLabel,
   style,
 }: {
@@ -97,6 +98,8 @@ export function Button({
   variant?: 'primary' | 'secondary' | 'accent';
   size?: 'large' | 'small';
   disabled?: boolean;
+  /** Working on it: a spinner in place of the icon, and not pressable. */
+  busy?: boolean;
   accessibilityLabel?: string;
   style?: StyleProp<ViewStyle>;
 }) {
@@ -111,12 +114,16 @@ export function Button({
     <Pressy
       role="button"
       accessibilityLabel={accessibilityLabel}
-      accessibilityState={{ disabled }}
-      disabled={disabled}
+      accessibilityState={{ disabled: disabled || busy, busy }}
+      disabled={disabled || busy}
       onPress={onPress}
       hitSlop={4}
       style={[styles.button, small && styles.buttonSmall, { backgroundColor: colors.bg }, disabled && styles.disabled, style]}>
-      {icon ? <Ionicons name={icon} size={small ? 17 : 20} color={colors.fg} /> : null}
+      {busy ? (
+        <ActivityIndicator size="small" color={colors.fg} />
+      ) : icon ? (
+        <Ionicons name={icon} size={small ? 17 : 20} color={colors.fg} />
+      ) : null}
       <AppText numberOfLines={1} style={[styles.buttonText, small && styles.buttonTextSmall, { color: colors.fg }]}>
         {label}
       </AppText>
