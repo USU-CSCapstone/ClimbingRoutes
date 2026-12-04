@@ -1,16 +1,13 @@
 import { type Href, router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Platform, Pressable, StyleSheet } from 'react-native';
+import { Platform } from 'react-native';
 
-import { Spacing } from '@/constants/theme';
 import { deletePhoto, readScan } from '@/data/scans';
 import { hasUploadConsent, startUpload } from '@/data/uploads';
-import { useTheme } from '@/hooks/use-theme';
 import { Message } from '@/ui/components';
-import { closeScan, scanHref } from '@/ui/scan/controls';
+import { CloseButton, closeScan, scanHref } from '@/ui/scan/controls';
 import { pickPhotos, skippedText } from '@/ui/scan/library';
 import { ScanReview } from '@/ui/scan/review';
-import { AppText } from '@/ui/text';
 
 /**
  * /scan/<wall>/review?scan=<id>: review (#52), where the camera's Done and the
@@ -22,7 +19,6 @@ import { AppText } from '@/ui/text';
  */
 export default function ReviewScreen() {
   const { wall, scan: id, skipped } = useLocalSearchParams<{ wall: string; scan: string; skipped?: string }>();
-  const theme = useTheme();
   const [scan, setScan] = useState(() => readScan(id));
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState(() => (skipped ? skippedText(Number(skipped)) : null));
@@ -43,15 +39,7 @@ export default function ReviewScreen() {
         title: 'Review photos',
         headerBackVisible: false,
         gestureEnabled: false,
-        headerLeft: () => (
-          <Pressable
-            role="button"
-            onPress={closeScan}
-            hitSlop={12}
-            style={({ pressed }) => [styles.closeButton, pressed && styles.pressed]}>
-            <AppText style={[styles.close, { color: theme.accent }]}>Close</AppText>
-          </Pressable>
-        ),
+        headerLeft: () => <CloseButton onPress={closeScan} />,
       }}
     />
   );
@@ -119,9 +107,3 @@ export default function ReviewScreen() {
     </>
   );
 }
-
-const styles = StyleSheet.create({
-  closeButton: { paddingHorizontal: Spacing.three },
-  close: { fontWeight: '600' },
-  pressed: { opacity: 0.6 },
-});

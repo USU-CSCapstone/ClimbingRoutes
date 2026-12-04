@@ -3,12 +3,12 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import type { ComponentProps } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
-import { MaxContentWidth, SerifFont, Spacing, TapTarget } from '@/constants/theme';
+import { MaxContentWidth, Spacing, TapTarget } from '@/constants/theme';
 import { useArea } from '@/data/queries';
 import { useTheme } from '@/hooks/use-theme';
-import { Loading, Message } from '@/ui/components';
+import { Loading, Message, PageTitle } from '@/ui/components';
 import { wallPageHref } from '@/ui/nav';
-import { scanHref } from '@/ui/scan/controls';
+import { CloseButton, scanHref } from '@/ui/scan/controls';
 import { AppText } from '@/ui/text';
 
 /**
@@ -21,7 +21,6 @@ import { AppText } from '@/ui/text';
 export default function ScanStartScreen() {
   const { wall, scan } = useLocalSearchParams<{ wall: string; scan?: string }>();
   const area = useArea(wall);
-  const theme = useTheme();
   const web = Platform.OS === 'web';
 
   const close = () =>
@@ -30,15 +29,7 @@ export default function ScanStartScreen() {
     <Stack.Screen
       options={{
         title: scan ? 'Resume scan' : 'Scan this wall',
-        headerLeft: () => (
-          <Pressable
-            role="button"
-            onPress={close}
-            hitSlop={12}
-            style={({ pressed }) => [styles.closeButton, pressed && styles.pressed]}>
-            <AppText style={[styles.close, { color: theme.accent }]}>Close</AppText>
-          </Pressable>
-        ),
+        headerLeft: () => <CloseButton onPress={close} />,
       }}
     />
   );
@@ -61,7 +52,7 @@ export default function ScanStartScreen() {
     <>
       {header}
       <ScrollView contentContainerStyle={styles.page}>
-        <AppText style={[styles.wallName, { fontFamily: SerifFont }]}>{area.data.name}</AppText>
+        <PageTitle>{area.data.name}</PageTitle>
         <AppText color="textSecondary">
           Photograph this wall, and the team will make it into a 3D model with its routes drawn on.
         </AppText>
@@ -114,12 +105,12 @@ function LaneOption({
       disabled={disabled}
       style={({ pressed }) => [
         styles.option,
-        { borderColor: theme.border },
+        { backgroundColor: theme.backgroundElement },
         pressed && styles.pressed,
         disabled && styles.disabled,
       ]}>
-      <View style={[styles.optionIcon, { backgroundColor: theme.backgroundElement }]}>
-        <Ionicons name={icon} size={26} color={theme.text} />
+      <View style={[styles.optionIcon, { backgroundColor: theme.background }]}>
+        <Ionicons name={icon} size={24} color={theme.accent} />
       </View>
       <View style={styles.flex}>
         <AppText style={styles.optionTitle}>{title}</AppText>
@@ -140,7 +131,6 @@ const styles = StyleSheet.create({
     padding: Spacing.three,
     gap: Spacing.three,
   },
-  wallName: { fontSize: 30, lineHeight: 36 },
   question: { marginTop: Spacing.two },
   option: {
     minHeight: TapTarget,
@@ -148,14 +138,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing.three,
     padding: Spacing.three,
-    borderRadius: 12,
-    borderWidth: 2,
+    borderRadius: 24,
   },
   optionIcon: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
   optionTitle: { fontWeight: '700' },
   flex: { flex: 1 },
-  closeButton: { paddingHorizontal: Spacing.three },
-  close: { fontWeight: '600' },
   pressed: { opacity: 0.6 },
   disabled: { opacity: 0.5 },
 });

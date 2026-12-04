@@ -1,10 +1,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { type Href, router } from 'expo-router';
 import type { ComponentProps, ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { Spacing, TapTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { IconButton } from '@/ui/components';
 import { AppText } from '@/ui/text';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
@@ -29,7 +30,16 @@ export function closeScan() {
   router.dismiss();
 }
 
-/** A full-width button. The primary one is filled with the accent color. */
+/** The scan flow's Close, a round × at the left of its header. */
+export function CloseButton({ onPress }: { onPress: () => void }) {
+  return (
+    <View style={Platform.OS === 'web' ? styles.webEdge : undefined}>
+      <IconButton icon="close" label="Close" onPress={onPress} size={36} />
+    </View>
+  );
+}
+
+/** A full-width button. The primary one is ink, as across the app. */
 export function ActionButton({
   label,
   icon,
@@ -84,11 +94,10 @@ export function Choice({
       onPress={onPress}
       style={({ pressed }) => [
         styles.choice,
-        { borderColor: selected ? theme.accent : theme.border },
-        selected && { backgroundColor: theme.backgroundElement },
+        { backgroundColor: theme.backgroundElement, borderColor: selected ? theme.text : 'transparent' },
         pressed && styles.pressed,
       ]}>
-      {icon ? <Ionicons name={icon} size={24} color={selected ? theme.accent : theme.text} /> : null}
+      {icon ? <Ionicons name={icon} size={24} color={theme.text} /> : null}
       <View style={styles.choiceText}>
         <AppText style={styles.choiceLabel}>{label}</AppText>
         {detail ? (
@@ -100,7 +109,7 @@ export function Choice({
       <Ionicons
         name={selected ? 'checkmark-circle' : 'ellipse-outline'}
         size={24}
-        color={selected ? theme.accent : theme.border}
+        color={selected ? theme.text : theme.textSecondary}
       />
     </Pressable>
   );
@@ -139,6 +148,7 @@ const styles = StyleSheet.create({
   choiceText: { flex: 1, gap: Spacing.half },
   choiceLabel: { fontWeight: '700' },
   question: { gap: Spacing.two },
+  webEdge: { marginLeft: Spacing.three },
   pressed: { opacity: 0.8 },
   disabled: { opacity: 0.5 },
 });

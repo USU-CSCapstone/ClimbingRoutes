@@ -28,6 +28,7 @@ export function RouteDetailsSheet({
     <Sheet
       closeLabel="Close route details"
       onClose={onClose}
+      share={0.62}
       top={(dismiss) => (
         <View style={styles.heading}>
           <NumberBadge route={route} linesKnown={linesKnown} size={34} />

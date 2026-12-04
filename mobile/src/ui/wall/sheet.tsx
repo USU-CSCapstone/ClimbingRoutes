@@ -17,6 +17,7 @@ export function Sheet({
   children,
   closeLabel,
   onClose,
+  share = 0.8,
 }: {
   /** The part you drag to close it. */
   top: (dismiss: () => void) => ReactNode;
@@ -24,10 +25,12 @@ export function Sheet({
   closeLabel: string;
   /** Called once the sheet has slid away. */
   onClose: () => void;
+  /** How much of the window's height it takes. */
+  share?: number;
 }) {
   const theme = useTheme();
   const { height } = useWindowDimensions();
-  const sheetHeight = Math.round(height * 0.8);
+  const sheetHeight = Math.round(height * share);
   const [offset] = useState(() => new Animated.Value(sheetHeight));
   const latest = useRef({ sheetHeight, onClose });
   useEffect(() => {
