@@ -38,9 +38,7 @@ export function FilterBar({ style }: { style?: StyleProp<ViewStyle> }) {
           onPress={openFilters}
           style={({ pressed }) => [
             styles.chip,
-            on
-              ? { backgroundColor: theme.text, borderColor: theme.text }
-              : { backgroundColor: theme.background, borderColor: theme.border },
+            { backgroundColor: on ? theme.text : theme.backgroundElement },
             pressed && styles.pressed,
           ]}>
           <Ionicons name="options-outline" size={18} color={on ? theme.background : theme.text} />
@@ -56,7 +54,7 @@ export function FilterBar({ style }: { style?: StyleProp<ViewStyle> }) {
             onPress={() => setFilters(chip.without)}
             style={({ pressed }) => [
               styles.chip,
-              { backgroundColor: theme.backgroundElement, borderColor: theme.backgroundElement },
+              { backgroundColor: theme.backgroundElement },
               pressed && styles.pressed,
             ]}>
             <AppText type="small" style={styles.chipText} numberOfLines={1}>
@@ -85,15 +83,15 @@ export function FilterBar({ style }: { style?: StyleProp<ViewStyle> }) {
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingHorizontal: Spacing.three },
   chip: {
-    minHeight: 40,
+    height: 40,
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.one + Spacing.half,
-    paddingHorizontal: Spacing.three - Spacing.one,
+    paddingLeft: Spacing.three - Spacing.half,
+    paddingRight: Spacing.three,
     borderRadius: 20,
-    borderWidth: 1,
   },
-  chipText: { fontWeight: '600' },
+  chipText: { fontSize: 14.5, lineHeight: 19, fontWeight: '600' },
   clear: { minHeight: 40, justifyContent: 'center', paddingHorizontal: Spacing.one },
   pressed: { opacity: 0.7 },
   problem: { paddingHorizontal: Spacing.three, paddingTop: Spacing.one },

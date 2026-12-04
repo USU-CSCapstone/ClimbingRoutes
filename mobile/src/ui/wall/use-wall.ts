@@ -1,4 +1,4 @@
-import { type Href, router } from 'expo-router';
+import { router } from 'expo-router';
 
 import { hasFilters, matchesClimb } from '@/core/filters';
 import type { Uuid } from '@/core/types';
@@ -6,6 +6,7 @@ import { wallRoutes } from '@/core/walls';
 import { useFilters } from '@/data/filters';
 import { useRouteLines } from '@/data/models';
 import { useArea } from '@/data/queries';
+import { wallPageHref } from '@/ui/nav';
 import { lineColor, placeName, wallFacts } from '@/ui/wall/parts';
 import type { ShownRoute } from '@/ui/wall/types';
 
@@ -39,11 +40,8 @@ export function useWall(wallUuid: Uuid, modelId: string | undefined, selected: U
 
   function back() {
     if (router.canGoBack()) router.back();
-    else {
-      // Opened from a link: go up to the wall's area, not back to a page that links here.
-      const parent = area.data?.path.at(-1);
-      router.replace((parent ? `/(tabs)/(explore)/area/${parent.uuid}` : '/(tabs)/(explore)/explore') as Href);
-    }
+    // Opened from a link: the wall's own page, which has its routes and the way up.
+    else router.replace(wallPageHref(wallUuid));
   }
 
   return {

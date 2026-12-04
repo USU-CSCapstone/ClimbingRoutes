@@ -44,7 +44,7 @@ export function ActionButton({
   disabled?: boolean;
 }) {
   const theme = useTheme();
-  const color = primary ? theme.accentText : theme.text;
+  const color = primary ? theme.background : theme.text;
   return (
     <Pressable
       role="button"
@@ -52,7 +52,7 @@ export function ActionButton({
       disabled={disabled}
       style={({ pressed }) => [
         styles.button,
-        primary ? { backgroundColor: theme.accent } : { borderColor: theme.border, borderWidth: 1 },
+        { backgroundColor: primary ? theme.text : theme.backgroundElement },
         pressed && styles.pressed,
         disabled && styles.disabled,
       ]}>
@@ -118,22 +118,22 @@ export function Question({ title, children }: { title: string; children: ReactNo
 
 const styles = StyleSheet.create({
   button: {
-    minHeight: TapTarget,
+    minHeight: 52,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: Spacing.two,
-    borderRadius: 12,
-    paddingHorizontal: Spacing.three,
+    borderRadius: 26,
+    paddingHorizontal: Spacing.four - Spacing.one,
   },
-  buttonText: { fontWeight: '700' },
+  buttonText: { fontSize: 16.5, lineHeight: 21, fontWeight: '700' },
   choice: {
     minHeight: TapTarget,
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.three,
     padding: Spacing.three,
-    borderRadius: 12,
+    borderRadius: 20,
     borderWidth: 2,
   },
   choiceText: { flex: 1, gap: Spacing.half },

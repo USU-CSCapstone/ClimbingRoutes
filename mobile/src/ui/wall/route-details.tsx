@@ -4,7 +4,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Spacing } from '@/constants/theme';
 import { useClimb } from '@/data/queries';
 import { ClimbFacts, ClimbText } from '@/ui/climb-details';
-import { Section } from '@/ui/components';
+import { disciplineText, Skeleton } from '@/ui/components';
+import { Display } from '@/ui/kit';
 import { AppText } from '@/ui/text';
 import { GradePill, NumberBadge, RoundButton } from '@/ui/wall/parts';
 import { Sheet } from '@/ui/wall/sheet';
@@ -30,9 +31,16 @@ export function RouteDetailsSheet({
       top={(dismiss) => (
         <View style={styles.heading}>
           <NumberBadge route={route} linesKnown={linesKnown} size={34} />
-          <AppText type="heading" numberOfLines={2} style={styles.fill}>
-            {route.name}
-          </AppText>
+          <View style={styles.fill}>
+            <Display numberOfLines={2} style={styles.title}>
+              {route.name}
+            </Display>
+            {route.disciplines.length ? (
+              <AppText color="textSecondary" style={styles.kind}>
+                {disciplineText(route.disciplines)}
+              </AppText>
+            ) : null}
+          </View>
           <GradePill grade={route.grade} large />
           <RoundButton icon="close" label="Close route details" onPress={dismiss} size={34} />
         </View>
@@ -40,22 +48,21 @@ export function RouteDetailsSheet({
       {() => (
         <ScrollView contentContainerStyle={[styles.body, { paddingBottom: safe.bottom + Spacing.four }]}>
           {climb.isPending ? (
-            <AppText color="textSecondary">Loading details…</AppText>
+            <View accessibilityLabel="Loading" style={styles.loading}>
+              <Skeleton width="92%" height={16} />
+              <Skeleton width="86%" height={16} />
+              <Skeleton width="54%" height={16} />
+            </View>
           ) : climb.error ? (
             <AppText color="danger">{`Couldn't load the details: ${climb.error.message}`}</AppText>
           ) : !climb.data ? (
             <AppText color="textSecondary">OpenBeta no longer lists this route.</AppText>
           ) : (
             <>
-              <Section label="Description">
-                <AppText color={climb.data.description ? 'text' : 'textSecondary'}>
-                  {climb.data.description ?? 'No description yet.'}
-                </AppText>
-              </Section>
+              <ClimbText climb={climb.data} />
               <ClimbFacts climb={climb.data} />
-              <ClimbText climb={climb.data} description={false} />
               <AppText type="small" color="textSecondary">
-                Data from OpenBeta (CC0)
+                Route data from OpenBeta (CC0)
               </AppText>
             </>
           )}
@@ -67,6 +74,9 @@ export function RouteDetailsSheet({
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
+  title: { fontSize: 22, lineHeight: 27, letterSpacing: -0.5 },
+  kind: { fontSize: 15, lineHeight: 20 },
+  loading: { gap: Spacing.two + Spacing.half, paddingTop: Spacing.one },
   heading: {
     flexDirection: 'row',
     alignItems: 'center',

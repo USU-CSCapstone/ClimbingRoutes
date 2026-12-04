@@ -2,7 +2,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { Spacing } from '@/constants/theme';
 import type { Climb, GradeSystem } from '@/core/types';
-import { disciplineText, Section } from '@/ui/components';
+import { Section, StatGrid } from '@/ui/components';
 import { AppText } from '@/ui/text';
 
 const GRADE_LABELS: Record<GradeSystem, string> = {
@@ -15,55 +15,54 @@ const GRADE_LABELS: Record<GradeSystem, string> = {
   wi: 'WI',
 };
 
-/** A route's type, length, bolts, first ascent and other grades, as labeled rows. Shared by the route page and the wall page's details sheet. */
+/** OpenBeta writes a first ascent nobody recorded as "unknown". */
+export function knownFirstAscent(fa: string | null): string | null {
+  return fa && fa.trim().toLowerCase() !== 'unknown' ? fa : null;
+}
+
+/**
+ * A route's length, bolts, first ascent and other grades, as tiles. Only what
+ * OpenBeta knows is shown. Shared by the route page and the 3D view's details.
+ */
 export function ClimbFacts({ climb }: { climb: Climb }) {
   const otherGrades = Object.entries(climb.allGrades)
     .filter(([system]) => system !== climb.grade?.system)
     .map(([system, text]) => `${GRADE_LABELS[system as GradeSystem]} ${text}`)
     .join(' · ');
-  const facts: [string, string | null][] = [
-    ['Type', disciplineText(climb.disciplines) || null],
-    ['Length', climb.lengthMeters ? formatLength(climb.lengthMeters) : null],
-    ['Bolts', climb.bolts ? String(climb.bolts) : null],
-    ['First ascent', climb.fa],
-    ['Other grades', otherGrades || null],
-  ];
-  return (
-    <View style={styles.facts}>
-      {facts.map(([label, value]) => (
-        <View key={label} style={styles.fact}>
-          <AppText type="label" color="textSecondary" style={styles.factLabel}>
-            {label}
-          </AppText>
-          <AppText style={styles.factValue} color={value ? 'text' : 'textSecondary'}>
-            {value ?? 'Unknown'}
-          </AppText>
-        </View>
-      ))}
-    </View>
-  );
+  const fa = knownFirstAscent(climb.fa);
+  const items = [
+    climb.lengthMeters ? { label: 'Length', value: formatLength(climb.lengthMeters) } : null,
+    climb.bolts ? { label: 'Bolts', value: String(climb.bolts) } : null,
+    fa ? { label: 'First ascent', value: fa } : null,
+    otherGrades ? { label: 'Other grades', value: otherGrades } : null,
+  ].filter((i): i is { label: string; value: string } => i != null);
+  return <StatGrid items={items} />;
 }
 
-/** The route's description, location and protection, each only if OpenBeta has it. */
-export function ClimbText({ climb, description = true }: { climb: Climb; description?: boolean }) {
+/** The route's description, then where it starts and what gear it takes, each only if OpenBeta has it. */
+export function ClimbText({ climb }: { climb: Climb }) {
   return (
-    <>
-      {description && climb.description ? (
-        <Section label="Description">
-          <AppText>{climb.description}</AppText>
-        </Section>
-      ) : null}
+    <View style={styles.text}>
+      <Section label="Description">
+        {climb.description ? (
+          <AppText style={styles.body}>{climb.description}</AppText>
+        ) : (
+          <AppText color="textSecondary" style={styles.body}>
+            OpenBeta has no description of this route yet.
+          </AppText>
+        )}
+      </Section>
       {climb.locationText ? (
-        <Section label="Location">
-          <AppText>{climb.locationText}</AppText>
+        <Section label="Where it starts">
+          <AppText style={styles.body}>{climb.locationText}</AppText>
         </Section>
       ) : null}
       {climb.protection ? (
         <Section label="Protection">
-          <AppText>{climb.protection}</AppText>
+          <AppText style={styles.body}>{climb.protection}</AppText>
         </Section>
       ) : null}
-    </>
+    </View>
   );
 }
 
@@ -72,8 +71,6 @@ function formatLength(meters: number): string {
 }
 
 const styles = StyleSheet.create({
-  facts: { gap: Spacing.two },
-  fact: { flexDirection: 'row', alignItems: 'baseline', gap: Spacing.three },
-  factLabel: { width: 110 },
-  factValue: { flex: 1 },
+  text: { gap: Spacing.four },
+  body: { fontSize: 16.5, lineHeight: 24 },
 });
