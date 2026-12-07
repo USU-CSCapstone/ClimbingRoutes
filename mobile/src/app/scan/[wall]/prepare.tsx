@@ -3,7 +3,8 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { MaxContentWidth, Spacing } from '@/constants/theme';
-import { photoTarget, WALL_SIZES, type WallSize } from '@/core/scan-plan';
+import { photoTarget, WALL_SIZES, type WallSize, wallSizeDetail } from '@/core/scan-plan';
+import { usePreferences } from '@/data/preferences';
 import { ActionButton, Choice, Question, scanHref } from '@/ui/scan/controls';
 import { AppText } from '@/ui/text';
 
@@ -14,6 +15,7 @@ import { AppText } from '@/ui/text';
 export default function PrepareScreen() {
   const { wall } = useLocalSearchParams<{ wall: string }>();
   const [size, setSize] = useState<WallSize | null>(null);
+  const { units } = usePreferences();
 
   return (
     <>
@@ -24,7 +26,7 @@ export default function PrepareScreen() {
             <Choice
               key={option.size}
               label={option.label}
-              detail={option.detail}
+              detail={wallSizeDetail(option.size, units)}
               selected={size === option.size}
               onPress={() => setSize(option.size)}
             />

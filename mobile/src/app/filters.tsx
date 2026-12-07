@@ -13,8 +13,10 @@ import {
   rangeText,
 } from '@/core/filters';
 import { V_STEPS, YDS_STEPS } from '@/core/grades';
+import { distanceText } from '@/core/units';
 import { clearFilters, setFilters, useFilters } from '@/data/filters';
 import { useUserLocation } from '@/data/location';
+import { usePreferences } from '@/data/preferences';
 import { useTheme } from '@/hooks/use-theme';
 import { Button, contentWidth, disciplineLabel, Section } from '@/ui/components';
 import { Display } from '@/ui/kit';
@@ -44,6 +46,7 @@ const V_PRESETS: { label: string; range: GradeRange }[] = [
  */
 export default function FiltersScreen() {
   const filters = useFilters();
+  const { units } = usePreferences();
   const theme = useTheme();
   const safe = useSafeAreaInsets();
   const { problem, loading } = useUserLocation();
@@ -112,7 +115,7 @@ export default function FiltersScreen() {
             {DISTANCES_MILES.map((miles) => (
               <Choice
                 key={miles}
-                label={`${miles} mi`}
+                label={distanceText(miles, units)}
                 on={filters.withinMiles === miles}
                 onPress={() => setFilters({ ...filters, withinMiles: miles })}
               />

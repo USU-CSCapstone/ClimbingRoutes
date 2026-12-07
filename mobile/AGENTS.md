@@ -10,18 +10,19 @@ Expo ships breaking changes every SDK release. APIs you remember are likely rena
 
 ## Commands
 
-Use `bunx` instead of `npx` if the project uses bun (`bun.lock` present).
+Run these from `mobile/`. The project uses npm.
 
 ```bash
 npx expo install <package>  # ALWAYS use instead of npm/yarn/pnpm/bun add — resolves SDK-compatible versions
 npx expo start              # start the dev server
 npx expo lint               # lint
 npx tsc --noEmit            # typecheck
+npx expo export --platform web  # build the web app, as CI does
 npx expo-doctor             # diagnose dependency and config issues
 npx expo install --fix      # fix incompatible package versions
 ```
 
-Run lint and typecheck before declaring any task done.
+Run typecheck, lint and the web build before declaring any task done. CI runs all three.
 
 ## Navigation & Routing
 
@@ -31,13 +32,11 @@ Run lint and typecheck before declaring any task done.
 
 ## Building with EAS
 
-This project has no EAS setup yet (no `eas.json`): the app runs in Expo Go and on the web. Set it up only when a task needs a standalone or development build.
-
-Use EAS to build, sign, and submit the app in the cloud (`eas build`, `eas submit`) and to ship over-the-air updates (`eas update`) — no local Xcode or Android Studio required. Run EAS CLI as `bunx eas-cli <command>` in Bun projects, or `npx eas-cli@latest <command>` otherwise; substitute that for bare `eas` in docs examples.
+This project has no EAS setup yet (no `eas.json`): the app runs in Expo Go and on the web. Set it up only when a task needs a standalone or development build, and ask first, because leaving Expo Go needs a decision record ([ADR 0002](../docs/adr/0002-expo-app.md)).
 Docs: https://docs.expo.dev/eas/index.md
 
 ## Rules
 
 - If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.
-- Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `npx expo run:ios|android` locally, or `eas build --profile development`.
+- Expo Go only includes its bundled native modules, and this project stays inside it. A library with native code that Expo Go doesn't have would need a development build, so don't add one without asking.
 - Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md

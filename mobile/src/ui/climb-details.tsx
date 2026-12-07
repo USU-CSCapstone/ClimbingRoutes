@@ -2,6 +2,8 @@ import { StyleSheet, View } from 'react-native';
 
 import { Spacing } from '@/constants/theme';
 import type { Climb, GradeSystem } from '@/core/types';
+import { lengthText } from '@/core/units';
+import { usePreferences } from '@/data/preferences';
 import { Section, StatGrid } from '@/ui/components';
 import { AppText } from '@/ui/text';
 
@@ -22,16 +24,17 @@ export function knownFirstAscent(fa: string | null): string | null {
 
 /**
  * A route's length, bolts, first ascent and other grades, as tiles. Only what
- * OpenBeta knows is shown. Shared by the route page and the 3D view's details.
+ * OpenBeta knows is shown, with lengths in the units picked in Settings. Shared by the route page and the 3D view's details.
  */
 export function ClimbFacts({ climb }: { climb: Climb }) {
+  const { units } = usePreferences();
   const otherGrades = Object.entries(climb.allGrades)
     .filter(([system]) => system !== climb.grade?.system)
     .map(([system, text]) => `${GRADE_LABELS[system as GradeSystem]} ${text}`)
     .join(' · ');
   const fa = knownFirstAscent(climb.fa);
   const items = [
-    climb.lengthMeters ? { label: 'Length', value: formatLength(climb.lengthMeters) } : null,
+    climb.lengthMeters ? { label: 'Length', value: lengthText(climb.lengthMeters, units) } : null,
     climb.bolts ? { label: 'Bolts', value: String(climb.bolts) } : null,
     fa ? { label: 'First ascent', value: fa } : null,
     otherGrades ? { label: 'Other grades', value: otherGrades } : null,
@@ -64,10 +67,6 @@ export function ClimbText({ climb }: { climb: Climb }) {
       ) : null}
     </View>
   );
-}
-
-function formatLength(meters: number): string {
-  return `${Math.round(meters * 3.281)} ft (${Math.round(meters)} m)`;
 }
 
 const styles = StyleSheet.create({

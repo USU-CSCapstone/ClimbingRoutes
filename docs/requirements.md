@@ -24,10 +24,10 @@ Outdoor climbers, starting with single-pitch sport climbers. Boulderers come lat
 
 ### Should have
 
-- Saved routes and recently viewed
-- Grades shown in the climber's preferred system (YDS, French, V-scale), and filtering by grade and type
+- Saved routes (done, with accounts: see Accounts and profiles) and recently viewed
+- Filtering by grade, type and distance (done), and grades shown in the climber's preferred system (YDS, French, V-scale)
 - **Offline:** download an area and use it with no signal. iOS and Android only; the web version stays online
-- Nearby crags and a map, using OpenBeta coordinates
+- Nearby crags and a map, using OpenBeta coordinates (done: the map, and the distance filter)
 
 ## Part 2: 3D walls
 
@@ -40,16 +40,26 @@ Outdoor climbers, starting with single-pitch sport climbers. Boulderers come lat
 - **Made by the team for now.** We photograph a wall, process it on the team PC with RealityScan ([ADR 0001](adr/0001-photogrammetry.md)), draw its routes, and publish it to the backend ([ADR 0006](adr/0006-supabase-backend.md)). Capture steps are in the [capture checklist](capture-checklist.md)
 - **Captured in the app.** Photos taken in the app upload for the team PC to process. The moderator account reviews each model, draws its routes and publishes or rejects it. A wall's page shows its 3D model once one is published
 
-### Photo capture and upload (Milestone 2, in progress)
+### Accounts and profiles (#83)
 
-Climbers scan a wall themselves in the app, and the photos go to the team to be made into a model. Milestone 2 covers capturing and uploading; making the model stays a manual step on the team PC for now.
+An account is optional: everything in the guide works signed out.
+
+- **Create account:** a username, an email and a password, in the app. Usernames are unique, 3 to 20 lowercase letters, numbers or underscores
+- **Save and Climbed:** a route's card on the 3D wall has a bookmark that saves it and "Climbed it", which marks it climbed today. The day can be changed afterwards, or the climb removed. The wall's route list marks both
+- **Profile tab:** three lists. Climbed: the routes by day, with how they spread across the grades. Saved: routes under the wall each is on. Scans: every scan sent and where it is, how many walls are in 3D because of them, and the reviewer's reason for any that weren't used
+- **Settings:** opened by the gear on Profile. Edit your picture (a photo, or your first letter on a color you pick) and username; change your email or password; choose feet or meters, light or dark, and haptics; see and remove the 3D walls kept on the device; privacy settings, with a download of your routes and deleting your account; the privacy policy and the terms; and sign out. Preferences are kept on the device
+- Profiles are private. Nobody sees another account's lists, the moderator included
+
+### Photo capture and upload (Milestone 2)
+
+Climbers scan a wall themselves in the app, and the photos go to the team to be made into a model. Milestone 2 covered capturing and uploading. Milestone 3 added the worker on the team PC that makes each upload into a model with nobody at the PC, and the moderator's review page.
 
 - **Scan this wall:** a wall page with no model has a scan card where the 3D card would be, and an unfinished scan can be picked up again (#49). The scan starts by asking whether to take the photos in the app or upload photos already taken. Only uploading works on the web
-- **Guide:** before the in-app camera, three swipeable cards from the capture checklist and a photo target from the wall's size (#50). Advice for photos taken outside the app, light included, goes on a landing page in a later milestone
+- **Guide:** before the in-app camera, three swipeable cards from the capture checklist and a photo target from the wall's size (#50). Advice for photos taken outside the app, light included, is on the photo tips page (#72), linked from Home, the upload screen and Profile
 - **Guided camera:** the back 1x lens, a photo count with a bar that turns from red through yellow to green as it nears the target, and "step right" prompts, with each photo saved as it's taken (#51)
-- **Upload and review:** uploads go straight to picking photos from the phone's library or the computer, several at once, with a pointer to the landing page's photo tips. Picked photos are kept as they are, HEIC and EXIF included. Both ways then share a review: a grid of the photos, each opening full screen to look at or delete, and more photos from the same place, "Take more" with the camera or "Add more" from the picker, so a scan never mixes the two. Upload needs at least 7, 10 or 16 photos for a small, medium or large wall, and 10 for uploads, which don't ask the size (#52)
-- **Upload:** one photo at a time, on Wi-Fi by default, carrying on after a restart (#45). Photos go to Supabase storage, with anonymous sign-in until accounts exist (#43)
-- **Processing:** a script on the team PC downloads each scan (#46). Photos are deleted from the phone once they're uploaded, and from Supabase and the team PC once the model is made (#45, #47)
+- **Upload and review:** uploads go straight to picking photos from the phone's library or the computer, several at once, with a pointer to the photo tips page. Picked photos are kept as they are, HEIC and EXIF included. Both ways then share a review: a grid of the photos, each opening full screen to look at or delete, and more photos from the same place, "Take more" with the camera or "Add more" from the picker, so a scan never mixes the two. Upload needs at least 7, 10 or 16 photos for a small, medium or large wall, and 10 for uploads, which don't ask the size (#52)
+- **Upload:** one photo at a time, on Wi-Fi by default, carrying on after a restart (#45). Photos go to Supabase storage under the climber's account, so an upload waits until they're signed in (#43). The upload queue only runs on phones so far: on the web, photos can be picked and reviewed but not sent yet
+- **Processing:** a worker on the team PC picks up each scan, runs RealityScan and puts the model up for review (#46, #66). Photos are deleted from the phone once they're uploaded, and from Supabase and the team PC once the model is made (#45, #47)
 - **Stays in Expo Go,** so the camera is `expo-camera`. #48 compares its photos with the phone's own camera ([camera-test.md](camera-test.md))
 
 ## Technical approach
@@ -99,5 +109,5 @@ How the pieces connect is in [architecture](architecture/README.md).
 - AR: preview a wall model on a table, or overlay routes on the real wall
 - Measurements from the model, such as route height and overhang angle
 - Gaussian splatting for more realistic views
-- Ticks, leaderboards and beta videos
+- Leaderboards and beta videos
 - Community uploads with moderation

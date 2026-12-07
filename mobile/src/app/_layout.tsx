@@ -1,14 +1,21 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { DarkTheme, DefaultTheme, Stack, type Theme, ThemeProvider } from 'expo-router';
-import { useColorScheme } from 'react-native';
+import { useEffect } from 'react';
+import { Appearance, Platform } from 'react-native';
 
 import { Colors } from '@/constants/theme';
-
+import { usePreferences } from '@/data/preferences';
 import { queryClient } from '@/data/queries';
 import { useUploadQueue } from '@/data/uploads';
+import { useColorScheme } from '@/hooks/use-color-scheme';
 
 export default function RootLayout() {
   const scheme = useColorScheme();
+  const { appearance } = usePreferences();
+  // The phone's own parts, like the keyboard and the status bar, follow the choice in Settings too.
+  useEffect(() => {
+    if (Platform.OS !== 'web') Appearance.setColorScheme(appearance);
+  }, [appearance]);
   return (
     <QueryClientProvider client={queryClient}>
       <UploadQueue />

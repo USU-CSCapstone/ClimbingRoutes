@@ -37,3 +37,6 @@ desktop.ini
 
 # Claude Code per-person settings
 .claude/settings.local.json
+
+# claude-issue-loop plugin (/issue): per-person project profile
+.claude/issue-profile.md
