@@ -12,9 +12,19 @@ The account has to stay logged in for the worker to run. After a reboot it start
 
 Everything goes in `C:\Users\Garage\ClimbingData` (`DATA_DIR` in `.env`):
 
-- `worker.log`: what the worker did, with times
+- `worker.log`: what the worker, `pull` and `finish` did, with times, warnings for failed captures, and errors with their stack. Over 5 MB it moves to `worker.log.1`. With nothing uploaded, the worker logs a line every hour to show it's still running
+- `status.json`: what the worker is doing right now, and its last capture
 - `captures\<capture id>\`: the photos, `scan.json` from the app, and `capture.json`, the server's row
 - `runs\<capture id>\` and `runs\<capture id>.log`: the RealityScan run and its output
+
+## Checking on it
+
+From `scripts/captures/` on the team PC, or over SSH:
+
+- `npm run status`: whether the worker is running, what it's on, and how long its last capture took. Says so, and exits with an error, if it's stopped, hasn't checked in 5 minutes, or has been on one step past the RealityScan timeout
+- `npm run logs`: the last 50 lines of `worker.log`, then new ones as they come, until Ctrl+C. `npm run logs -- <capture id>` shows one capture, `npm run logs -- WARN` its failures, and `--all` the whole log
+
+Each capture's step times are also saved on its row in Supabase, in `captures.timings`.
 
 ## What the worker does with each capture
 

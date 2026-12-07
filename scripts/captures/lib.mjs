@@ -17,6 +17,10 @@ export function env(name) {
 export const DATA_DIR = process.env.DATA_DIR || "C:\\Users\\Garage\\ClimbingData";
 export const RUNS_DIR = path.join(DATA_DIR, "runs");
 export const captureDir = (id) => path.join(DATA_DIR, "captures", id);
+/** A RealityScan run taking longer than this has hung. 16 photos take about 4 minutes, 50 about 20. */
+export const REALITYSCAN_TIMEOUT_MS = (Number(process.env.REALITYSCAN_TIMEOUT_MINUTES) || 60) * 60 * 1000;
+/** What the worker is doing right now, written by worker.mjs and read by status.mjs. */
+export const STATUS_FILE = path.join(DATA_DIR, "status.json");
 
 /** The manifest the app uploads last. It stays after the photos are deleted. */
 export const MANIFEST = "scan.json";
@@ -34,10 +38,29 @@ export function admin() {
   });
 }
 
-/** Throws with the step name if a Supabase call returned an error. */
+/**
+ * Throws with the step name if a Supabase call returned an error. The error is
+ * kept as the cause, so the log shows the real reason, like a refused
+ * connection, and that reason is added to the message when it isn't in it.
+ */
 export function must(step, { data, error }) {
-  if (error) throw new Error(`${step}: ${error.message}`);
+  if (error) {
+    const why = rootCause(error);
+    const extra = why && !error.message.includes(why) ? ` (${why})` : "";
+    throw new Error(`${step}: ${error.message}${extra}`, { cause: error });
+  }
   return data;
+}
+
+/**
+ * The bottom of a Supabase error: storage keeps the thrown error as
+ * originalError, and the database writes "Caused by: …" into details.
+ */
+function rootCause(error) {
+  let e = error.originalError ?? error.cause;
+  while (e?.cause) e = e.cause;
+  if (e) return e.code ?? e.message;
+  return /Caused by: (.*)/.exec(error.details ?? "")?.[1];
 }
 
 /** A capture's folder in the captures bucket, as the app's upload names it. */
