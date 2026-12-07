@@ -238,6 +238,12 @@ async function run() {
     );
     await check(`moderator: can't see other people's ${what} routes`, async () => blocked(await mod.from(table).select().eq("climb_uuid", FIXTURE_WALL)));
     await check(`signed out: can't read ${what} routes`, async () => blocked(await anon.from(table).select().eq("climb_uuid", FIXTURE_WALL)));
+    // The same route kept by a second account, which the first must not see.
+    must(`add the moderator's own ${what} route`, await mod.from(table).insert(route));
+    await check(`regular: sees only their own ${what} routes`, async () => {
+      const rows = must("read", await user.from(table).select().eq("climb_uuid", FIXTURE_WALL));
+      return (rows.length === 1 && rows[0].user_id === regular.id) || `got ${JSON.stringify(rows.map((r) => r.user_id))}`;
+    });
   }
   await check("regular: changes the day of a climbed route", async () => {
     const rows = must("change day", await user.from("climbed_routes").update({ climbed_on: "2026-01-02" }).eq("climb_uuid", FIXTURE_WALL).select());
@@ -250,6 +256,10 @@ async function run() {
     await check(`regular: removes their own row from ${table}`, async () => {
       const rows = must("remove", await user.from(table).delete().eq("climb_uuid", FIXTURE_WALL).select());
       return rows.length === 1 || `removed ${rows.length} rows`;
+    });
+    await check(`regular: removing theirs leaves other people's row in ${table}`, async () => {
+      const rows = must("read", await mod.from(table).select().eq("climb_uuid", FIXTURE_WALL));
+      return rows.length === 1 || `the moderator now has ${rows.length} rows`;
     });
   }
 
@@ -266,6 +276,22 @@ async function run() {
     const rows = must("read", await user.from("wall_models").select().eq("id", fromCapture.id));
     return (rows.length === 1 && rows[0].status === "needs_review") || `got ${JSON.stringify(rows)}`;
   });
+  // Seeing the row doesn't open the model's file or its route lines: those stay the moderator's until it's published.
+  must("upload its file to review", await mod.storage.from("review").upload(fromCapture.glb_path, Buffer.from("glTF"), { contentType: GLB_TYPE }));
+  const itsLine = must(
+    "draw a line on it",
+    await mod
+      .from("route_lines")
+      .insert({ wall_model_id: fromCapture.id, climb_uuid: FIXTURE_WALL, name: "rls-check", points: [[0, 0, 0], [0, 1, 0]], normals: [[0, 0, 1], [0, 0, 1]] })
+      .select()
+      .single(),
+  );
+  await check("regular: can't download the file of the model made from their capture", async () =>
+    blocked(await user.storage.from("review").download(fromCapture.glb_path)),
+  );
+  await check("regular: can't see the route lines of the model made from their capture", async () =>
+    blocked(await user.from("route_lines").select().eq("id", itsLine.id)),
+  );
   must("reject it", await mod.from("wall_models").update({ status: "rejected", review_note: "rls-check reason" }).eq("id", fromCapture.id));
   await check("regular: sees it was rejected, and why", async () => {
     const rows = must("read", await user.from("wall_models").select().eq("id", fromCapture.id));
@@ -275,6 +301,44 @@ async function run() {
     blocked(await user.from("wall_models").update({ review_note: "changed" }).eq("id", fromCapture.id).select()),
   );
   await check("signed out: can't see a rejected model", async () => blocked(await anon.from("wall_models").select().eq("id", fromCapture.id)));
+
+  // Settings (#83): a profile photo and the color behind the letter, each account's own
+  const profileBefore = must("read own profile", await user.from("profiles").select().single());
+  const ownPhoto = `${regular.id}/rls-check.jpg`;
+  try {
+    await check("regular: sets the color behind their letter", async () => {
+      const rows = must("set color", await user.from("profiles").update({ avatar_color: "#7dff5a" }).eq("id", regular.id).select());
+      return rows[0]?.avatar_color === "#7dff5a" || `got ${JSON.stringify(rows)}`;
+    });
+    await check("regular: can't set a color that isn't a hex color", async () => {
+      const res = await user.from("profiles").update({ avatar_color: "green" }).eq("id", regular.id).select();
+      return res.error?.code === "23514" || `expected a check error, got ${JSON.stringify(res.error ?? res.data)}`;
+    });
+    await check("regular: adds a photo to their own folder", async () =>
+      allowed(await user.storage.from("avatars").upload(ownPhoto, PHOTO, { contentType: "image/jpeg" })),
+    );
+    await check("regular: points their profile at it", async () => {
+      const rows = must("set photo", await user.from("profiles").update({ avatar_path: ownPhoto }).eq("id", regular.id).select());
+      return rows[0]?.avatar_path === ownPhoto || `got ${JSON.stringify(rows)}`;
+    });
+    await check("regular: can't point their profile at someone else's folder", async () => {
+      const res = await user.from("profiles").update({ avatar_path: `${moderator.id}/rls-check.jpg` }).eq("id", regular.id).select();
+      return res.error?.code === "23514" || `expected a check error, got ${JSON.stringify(res.error ?? res.data)}`;
+    });
+    await check("regular: can't add a photo to someone else's folder", async () =>
+      blocked(await user.storage.from("avatars").upload(`${moderator.id}/rls-check.jpg`, PHOTO, { contentType: "image/jpeg" })),
+    );
+    await check("moderator: can't read someone else's photo", async () => blocked(await mod.storage.from("avatars").download(ownPhoto)));
+    await check("signed out: can't read a photo", async () => blocked(await anon.storage.from("avatars").download(ownPhoto)));
+  } finally {
+    must(
+      "put the photo and color back",
+      await user.from("profiles").update({ avatar_path: profileBefore.avatar_path, avatar_color: profileBefore.avatar_color }).eq("id", regular.id),
+    );
+    must("remove the test photo", await user.storage.from("avatars").remove([ownPhoto]));
+  }
+  // Only that it's closed to the signed out: calling it for real would delete the test account.
+  await check("signed out: can't delete an account", async () => blocked(await anon.rpc("delete_account")));
 }
 
 /** Passes if the call was refused: an expected denial error, or no rows because RLS hid them. */

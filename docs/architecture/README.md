@@ -1,6 +1,6 @@
 # Architecture
 
-How the pieces fit today, how the app's code is organised, and where the project is heading. The reasons behind each choice are in the [decision records](../adr/).
+How the pieces fit today, how the app's code is organised, and the pipeline that turns a climber's photos into a 3D wall. The reasons behind each choice are in the [decision records](../adr/).
 
 ## Today
 
@@ -9,34 +9,26 @@ flowchart LR
   OB["OpenBeta GraphQL<br/>api.openbeta.io"]
   TS["openbeta.io search<br/>(Typesense)"]
   OFM["OpenFreeMap<br/>map tiles"]
-  SB["Supabase<br/>accounts, wall models, route lines"]
+  SB["Supabase<br/>accounts, scans, wall models, route lines"]
   App["Expo app<br/>iOS · Android · web"]
+  PC["Team PC worker<br/>scripts/captures + RealityScan"]
 
   OB -->|"areas, routes, map areas"| App
   TS -->|"search"| App
   OFM -->|"map tiles"| App
-  SB -->|"published models, route lines, sign-in"| App
-
-  subgraph Team["Team, in development"]
-    PC["Team PC<br/>RealityScan + scripts/realityscan"]
-    Local["data/ in a local checkout"]
-    Serve["scripts/viewer/serve.mjs<br/>localhost:8765"]
-    Author["/author<br/>in a desktop browser"]
-    PC -->|"wall GLB"| Local
-    Local --> Serve
-    Serve -->|"models, route lines, saved OpenBeta routes"| Author
-    Author -->|"saved route lines"| Serve
-    Serve -->|"writes data/routes/"| Local
-  end
-
-  Local -->|"npm run seed, as the moderator"| SB
+  SB -->|"published models, route lines, sign-in, saved and climbed routes"| App
+  App -->|"scan photos, and the moderator's route lines and decisions"| SB
+  SB -->|"uploaded scans"| PC
+  PC -->|"models for review"| SB
 ```
 
 - **Route and area data** comes live from OpenBeta, looked up by uuid. Search uses openbeta.io's own search server and falls back to GraphQL area search ([ADR 0003](../adr/0003-openbeta-data.md), [openbeta.md](../openbeta.md))
-- **Wall models and route lines** are published to the team's Supabase project, and the app loads them from there ([ADR 0006](../adr/0006-supabase-backend.md)). The working files are in [`data/`](../../data/README.md), which `/author` reads and saves through `serve.mjs`
-- **Models** are made on the team PC: photos go through RealityScan and `scripts/realityscan/run.reproject.ps1` to one GLB per wall ([ADR 0001](../adr/0001-photogrammetry.md), [ADR 0005](../adr/0005-wall-model-format.md))
-- **Route lines** are drawn on a model in `/author` and saved as `data/routes/<model>.json`. The author tool takes its route list from a saved OpenBeta response, `data/openbeta/date-wall.json`, so for now it only lists Date Wall's routes
-- **The backend** is Supabase: team accounts with a moderator, the wall model list, route lines and model files, with access rules in the database ([supabase/README.md](../../supabase/README.md))
+- **Wall models and route lines** are published in the team's Supabase project, and the app loads them from there ([ADR 0006](../adr/0006-supabase-backend.md))
+- **Scans** are photos of a wall taken or picked in the app. They upload to Supabase from the phone, one photo at a time
+- **Models** are made on the team PC. A worker (`scripts/captures/`) checks Supabase every minute, and for each uploaded scan runs RealityScan through `scripts/realityscan/run.reproject.ps1` and puts one GLB up for review ([ADR 0001](../adr/0001-photogrammetry.md), [ADR 0005](../adr/0005-wall-model-format.md), [the worker's README](../../scripts/captures/README.md))
+- **Review and route lines** happen in the app, in the moderator's section (`/moderate`, for a laptop browser). The moderator draws each route's line on the model, and publishes or rejects it. Lines are saved in Supabase with the model version they were drawn on
+- **The backend** is Supabase: accounts with one moderator, profiles, saved and climbed routes, the scan queue, the wall model list, route lines and files, with access rules in the database ([supabase/README.md](../../supabase/README.md))
+- **The older drawing tool,** `/author`, saved lines to [`data/routes/`](../../data/README.md) through `scripts/viewer/serve.mjs`, and `npm run seed` published them. Neither works since the models left `data/models/` for Supabase storage
 
 ## App code
 
@@ -46,10 +38,10 @@ All app code is in `mobile/src/`. Arrows point from a folder to what it imports.
 flowchart TD
   app["src/app<br/>screens and navigation (Expo Router)"]
   author["src/author<br/>route author tool, /author (development only)"]
-  ui["src/ui<br/>shared components, Wall page parts, map"]
-  data["src/data<br/>React Query hooks, caching, Supabase client and sign-in"]
+  ui["src/ui<br/>shared components, each screen's parts, map"]
+  data["src/data<br/>React Query hooks, caching, Supabase client and sign-in, scans and uploads"]
   viewer["src/viewer<br/>three.js wall viewer"]
-  core["src/core<br/>types, OpenBeta client, search, grades, walls"]
+  core["src/core<br/>types, OpenBeta client, search, grades, filters, walls"]
 
   app --> author
   app --> ui
@@ -71,17 +63,19 @@ flowchart TD
 
 More on each folder in the [app README](../../mobile/README.md#layout).
 
-## Where it's heading
+## The scan pipeline
 
-![Planned pipeline: climbers scan a wall in the app, photos upload to Supabase, the team PC turns them into a model, the author tool adds route lines, and a server publishes the 3D wall back to the app](PipelineDiagram.png)
+![The pipeline: climbers scan a wall in the app, photos upload to Supabase, the team PC turns them into a model, the author tool adds route lines, and a server publishes the 3D wall back to the app](PipelineDiagram.png)
 
-The planned pipeline once climbers can scan walls themselves. Not all of it exists yet:
+The pipeline for climbers scanning walls themselves, as it was planned, and where each step stands:
 
 | Step | Status |
 | --- | --- |
 | OpenBeta and map tiles into the app | Built. The tiles come from OpenFreeMap, on OpenStreetMap data |
-| 1 · Scan in the app, upload on Wi-Fi to Supabase | Milestone 2, in progress. The Supabase project is set up ([ADR 0006](../adr/0006-supabase-backend.md)) |
-| 2 · Team PC pulls the scan | Milestone 2 (#46) |
-| 3 · Team PC makes the wall model | Built, run by hand ([setup](../setup.md#make-a-wall-model)) |
-| 4 · Author tool draws route lines and publishes them | Drawing is built. A wall's first version is published with `npm run seed`; the moderator's review queue in the app is a placeholder so far |
+| 1 · Scan in the app, upload on Wi-Fi to Supabase | Built (Milestone 2). Uploads run on phones only so far: the web can pick photos but not send them |
+| 2 · Team PC pulls the scan | Built: the worker in `scripts/captures/` claims each uploaded scan and downloads it |
+| 3 · Team PC makes the wall model | Built: the worker runs RealityScan on its own. It can still be run by hand ([setup](../setup.md#make-a-wall-model)) |
+| 4 · Author tool draws route lines and publishes them | Built as the moderator's review page in the app (`/moderate`), which draws the lines and publishes or rejects the model. It replaced the `/author` tool in the picture |
 | 5 · Server sends 3D walls to the app | Built: Supabase serves published models and their route lines |
+
+What's still ahead is in [requirements](../requirements.md): offline areas, grades in the climber's preferred system, and the ideas under Later.

@@ -35,16 +35,17 @@ npx expo start
 2. **Browse:** Explore → Utah → down to Logan Canyon → Date Wall. Routes are numbered left to right
 3. **3D wall:** on Date Wall, tap **View in 3D**. Three routes are drawn on the rock. Tap one in the list to fly to it. The first open downloads a 36 MB model; later opens load it from the device
 4. **Map:** zoom into northern Utah. Walls with a 3D model show **3D**
-5. **Sign in:** Profile tab. Accounts are made by the team; ask for a test account. Signing in as the moderator account adds **Moderator tools**
+5. **Sign in:** Profile tab. **Create account** works when sign-ups are open on the Supabase project; if it says new accounts aren't open yet, ask the team for a test account. The gear on Profile opens Settings. Signed in as the moderator account in a browser, Settings has **Moderator tools**
 
 ### Before pushing
 
 ```
 npx tsc --noEmit
 npx expo lint
+npx expo export --platform web
 ```
 
-CI runs both, plus a web build, on every pull request.
+CI runs the same three on every pull request.
 
 ## Backend
 
@@ -62,7 +63,7 @@ Supabase: accounts, the wall model list, route lines and model files. The schema
    npm run check
    ```
 
-   It should end with `53 of 53 passed`. Run it after any change to `migrations/`
+   It should end with every check passed (`<N> of <N> passed`), and exits non-zero if any fail. The count grows with each migration; the current one is in [supabase/README.md](../supabase/README.md#test-plan). Run it after any change to `migrations/`
 
 **Applying a new migration:** add a file to `supabase/migrations/`, then from the repo root run `npx supabase login` once, `npx supabase link --project-ref ccflxypdobybekmsvbvn` once, and `npx supabase db push --remote` (without `--remote`, newer CLI versions push to a local stack).
 
@@ -72,7 +73,7 @@ Never put the secret key (`sb_secret_…`) in the app or the repo. It belongs on
 
 ## Draw route lines
 
-**Not working right now.** The tool loads its models from `data/models/`, which was removed when the models moved to Supabase storage. It will load them from Supabase instead.
+**Not working right now.** The tool loads its models from `data/models/`, which was removed when the models moved to Supabase storage. Route lines are drawn in the app instead: sign in as the moderator account in a laptop browser, open **Moderator tools** in Settings, and pick a model to review. Its page draws, saves and removes each route's line, then publishes or rejects the model.
 
 The `/author` tool draws lines on a model and saves them to `data/routes/`. Development only, in a desktop browser. From the repo root, with the app running:
 
