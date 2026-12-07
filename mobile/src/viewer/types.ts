@@ -85,6 +85,8 @@ export interface ViewerOptions {
   model: string;
   /** Keep the file on the device under this key, and load it from there next time. */
   cache?: ModelCacheKey;
+  /** Download the model even if this version is remembered as one that won't open: someone asked to try again. */
+  retry?: boolean;
   /** Routes and the whole wall are framed in the area these leave uncovered. */
   insets?: Insets;
   routes?: ViewerRoute[];

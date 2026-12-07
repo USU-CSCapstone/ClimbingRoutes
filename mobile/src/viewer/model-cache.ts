@@ -3,43 +3,75 @@
 // webview on iOS and Android, which in Expo Go can't read files the app saved.
 // Versions never change, so a saved GLB stays right; only the newest copy per
 // wall is kept. Anything that isn't a whole GLB, like a Wi-Fi sign-in page or a
-// cut-off download, is never saved or reused.
+// cut-off download, is never saved or reused, and neither is a model the viewer
+// couldn't open (#81).
 import type { ModelCacheKey } from '@/viewer/types';
 
 const DB_NAME = 'climbing-routes';
 const STORE = 'models';
 
+/** What's kept under a model's key: its file, or why it wouldn't open in place of the file. */
 interface Saved {
   group: string;
+  bytes?: ArrayBuffer;
+  /** Set instead of `bytes` for a version that downloaded whole but wouldn't open. */
+  failed?: string;
+}
+
+export interface LoadedModel {
   bytes: ArrayBuffer;
+  fromCache: boolean;
+  /** Keeps a fresh download on the device. Call it once the model has opened. Does nothing for a saved copy. */
+  save: () => Promise<void>;
+}
+
+/** Thrown in place of downloading a version that's known not to open. */
+export class WontOpenError extends Error {
+  constructor(reason: string) {
+    super(`This model didn't open last time (${reason}), so it wasn't downloaded again.`);
+    this.name = 'WontOpenError';
+  }
 }
 
 /**
- * The model's bytes: the saved copy if there is one, or downloaded (and saved
- * when `cache` is given). Storage problems never stop the model loading.
+ * The model's bytes: the saved copy if there is one, or a fresh download. A
+ * download isn't saved here, because a file can be whole and still not open:
+ * the viewer calls `save` once it has. A version marked as one that won't open
+ * isn't downloaded again unless `force` is set, which is what Try again does.
+ * Storage problems never stop the model loading.
  */
 export async function loadModelBytes(
   url: string,
   cache: ModelCacheKey | undefined,
   onProgress: (loaded: number, total: number) => void,
   signal: AbortSignal,
-): Promise<{ bytes: ArrayBuffer; fromCache: boolean }> {
+  force = false,
+): Promise<LoadedModel> {
   const db = cache ? await open().catch(() => null) : null;
   try {
     if (db && cache) {
       const saved = await request<Saved | undefined>(db, 'readonly', (s) => s.get(cache.key)).catch(() => undefined);
-      if (saved?.bytes && isWholeGlb(saved.bytes)) return { bytes: saved.bytes, fromCache: true };
+      if (saved?.bytes && isWholeGlb(saved.bytes)) return { bytes: saved.bytes, fromCache: true, save: async () => {} };
+      if (saved?.failed && !force) throw new WontOpenError(saved.failed);
     }
-    const bytes = await download(url, onProgress, signal);
-    if (!isGlb(bytes)) {
-      throw new Error("The download wasn't a 3D model. If this Wi-Fi has a sign-in page, sign in and try again.");
-    }
-    if (!isWholeGlb(bytes)) throw new Error('The model only partly downloaded. Try again on a steadier connection.');
-    if (db && cache) await save(db, cache, bytes).catch(() => {});
-    return { bytes, fromCache: false };
   } finally {
     db?.close();
   }
+  const bytes = await download(url, onProgress, signal);
+  if (!isGlb(bytes)) {
+    throw new Error("The download wasn't a 3D model. If this Wi-Fi has a sign-in page, sign in and try again.");
+  }
+  if (!isWholeGlb(bytes)) throw new Error('The model only partly downloaded. Try again on a steadier connection.');
+  return { bytes, fromCache: false, save: () => (cache ? put(cache, { group: cache.group, bytes }) : Promise.resolve()) };
+}
+
+/**
+ * Remembers that a version downloaded whole but wouldn't open, with why. The
+ * same file would fail the same way, so it isn't downloaded again on the next
+ * visit: only when someone asks to try again.
+ */
+export function markWontOpen(cache: ModelCacheKey, reason: string): Promise<void> {
+  return put(cache, { group: cache.group, failed: reason });
 }
 
 /** One model kept on the device: its key (the file's path), the wall it belongs to, and its size. */
@@ -62,7 +94,8 @@ export async function listSavedModels(): Promise<SavedModel[]> {
         const at = cursor.result;
         if (!at) return resolve(models);
         const saved = at.value as Saved;
-        models.push({ key: String(at.key), wall: saved.group, bytes: saved.bytes?.byteLength ?? 0 });
+        // A mark for a version that wouldn't open holds no file, so it isn't a download to list.
+        if (saved.bytes) models.push({ key: String(at.key), wall: saved.group, bytes: saved.bytes.byteLength });
         at.continue();
       };
       cursor.onerror = () => reject(cursor.error);
@@ -129,7 +162,10 @@ async function download(url: string, onProgress: (loaded: number, total: number)
   return loaded === out.length ? out.buffer : out.slice(0, loaded).buffer;
 }
 
-async function save(db: IDBDatabase, cache: ModelCacheKey, bytes: ArrayBuffer) {
+/** Writes one record under the model's key. Storage problems are swallowed: the model still shows. */
+async function put(cache: ModelCacheKey, record: Saved): Promise<void> {
+  const db = await open().catch(() => null);
+  if (!db) return;
   await new Promise<void>((resolve, reject) => {
     const tx = db.transaction(STORE, 'readwrite');
     const store = tx.objectStore(STORE);
@@ -140,11 +176,12 @@ async function save(db: IDBDatabase, cache: ModelCacheKey, bytes: ArrayBuffer) {
       if ((cursor.value as Saved).group === cache.group && cursor.key !== cache.key) cursor.delete();
       cursor.continue();
     };
-    store.put({ group: cache.group, bytes } satisfies Saved, cache.key);
+    store.put(record, cache.key);
     tx.oncomplete = () => resolve();
     tx.onerror = () => reject(tx.error);
     tx.onabort = () => reject(tx.error);
-  });
+  }).catch(() => {});
+  db.close();
 }
 
 function open(): Promise<IDBDatabase> {
