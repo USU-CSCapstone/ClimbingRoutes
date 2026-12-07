@@ -42,6 +42,46 @@ export async function loadModelBytes(
   }
 }
 
+/** One model kept on the device: its key (the file's path), the wall it belongs to, and its size. */
+export interface SavedModel {
+  key: string;
+  /** The wall's OpenBeta area uuid. */
+  wall: string;
+  bytes: number;
+}
+
+/** Every model kept on the device, for Settings to list. Empty if storage can't be read. */
+export async function listSavedModels(): Promise<SavedModel[]> {
+  const db = await open().catch(() => null);
+  if (!db) return [];
+  try {
+    return await new Promise<SavedModel[]>((resolve, reject) => {
+      const models: SavedModel[] = [];
+      const cursor = db.transaction(STORE, 'readonly').objectStore(STORE).openCursor();
+      cursor.onsuccess = () => {
+        const at = cursor.result;
+        if (!at) return resolve(models);
+        const saved = at.value as Saved;
+        models.push({ key: String(at.key), wall: saved.group, bytes: saved.bytes?.byteLength ?? 0 });
+        at.continue();
+      };
+      cursor.onerror = () => reject(cursor.error);
+    });
+  } catch {
+    return [];
+  } finally {
+    db.close();
+  }
+}
+
+/** Drops every saved model. Each downloads again the next time its wall is opened. */
+export async function forgetAllModels(): Promise<void> {
+  const db = await open().catch(() => null);
+  if (!db) return;
+  await request(db, 'readwrite', (s) => s.clear()).catch(() => {});
+  db.close();
+}
+
 /** Drops a saved model, like one that wouldn't open, so the next load downloads it again. */
 export async function forgetModel(key: string): Promise<void> {
   const db = await open().catch(() => null);

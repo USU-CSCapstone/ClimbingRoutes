@@ -5,12 +5,13 @@
 // the in-app camera lane asks the wall's size; uploads go straight to picking
 // photos, so they're held to the medium wall's minimum.
 
+import type { Units } from './units';
+
 export type WallSize = 'small' | 'medium' | 'large';
 
 export interface WallSizeOption {
   size: WallSize;
   label: string;
-  detail: string;
   /** The "Aim for about …" photo count. */
   photos: number;
   /** The fewest photos a scan of this wall can upload with (#52). */
@@ -18,10 +19,26 @@ export interface WallSizeOption {
 }
 
 export const WALL_SIZES: WallSizeOption[] = [
-  { size: 'small', label: 'Small', detail: 'Up to about 10 m wide, a route or two', photos: 20, minimum: 7 },
-  { size: 'medium', label: 'Medium', detail: 'About 10–20 m wide, a handful of routes', photos: 30, minimum: 10 },
-  { size: 'large', label: 'Large', detail: 'Wider than about 20 m, or very tall', photos: 50, minimum: 16 },
+  { size: 'small', label: 'Small', photos: 20, minimum: 7 },
+  { size: 'medium', label: 'Medium', photos: 30, minimum: 10 },
+  { size: 'large', label: 'Large', photos: 50, minimum: 16 },
 ];
+
+/** A wall size in words for picking one, in the climber's units. The sizes are drawn at 10 m and 20 m: about 30 ft and 65 ft. */
+export function wallSizeDetail(size: WallSize, units: Units): string {
+  const feet = units === 'feet';
+  if (size === 'small') return `Up to about ${feet ? '30 ft' : '10 m'} wide, a route or two`;
+  if (size === 'medium') return `About ${feet ? '30–65 ft' : '10–20 m'} wide, a handful of routes`;
+  return `Wider than about ${feet ? '65 ft' : '20 m'}, or very tall`;
+}
+
+/** The same sizes in a few words, for where there's less room. */
+export function wallSizeNote(size: WallSize, units: Units): string {
+  const feet = units === 'feet';
+  if (size === 'small') return `up to ${feet ? '30 ft' : '10 m'} wide`;
+  if (size === 'medium') return `${feet ? '30 to 65 ft' : '10 to 20 m'} wide`;
+  return 'wider, or very tall';
+}
 
 /** The minimum for a scan whose wall size wasn't asked, like an upload: the medium wall's. */
 export const UNKNOWN_SIZE_MINIMUM = 10;

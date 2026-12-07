@@ -16,5 +16,14 @@ export const ROOT_AREA = { uuid: '1db1e8ba-a40e-587c-88a4-64f5ea814b8e', name: '
 export const SUPABASE_URL = 'https://ccflxypdobybekmsvbvn.supabase.co';
 export const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_9tORocZZsmU6UyOOOmrXYQ_BU5F_NT4';
 
+/**
+ * The app's public address, for Share with friends. Empty until the web app is hosted somewhere: the
+ * web then shares whatever address it's being served from, and phones hide the option.
+ */
+export const APP_LINK = '';
+
+/** Where Report a problem goes: a new issue on the project's public repository. */
+export const REPORT_LINK = 'https://github.com/USU-CSCapstone/ClimbingRoutes/issues/new';
+
 /** The local data/ folder, served by scripts/viewer/serve.mjs. The author tool reads and saves here. */
 export const LOCAL_DATA_URL = 'http://localhost:8765/data';

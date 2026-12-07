@@ -2,12 +2,12 @@
 // tip's words over its top, a control along its bottom, and a tick or a cross
 // that follows what the control is set to.
 import Ionicons from '@expo/vector-icons/Ionicons';
-import * as Haptics from 'expo-haptics';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { Animated, Platform, Pressable, type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native';
+import { Animated, Pressable, type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native';
 
 import { Difficulty, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { tap } from '@/ui/haptics';
 import { CLIP, Display, Fade, INK, NATIVE_DRIVER, useReduceMotion } from '@/ui/home/kit';
 import { AppText } from '@/ui/text';
 import { VIEWER_BACKGROUND } from '@/ui/wall/model-layer';
@@ -24,7 +24,7 @@ export type MarkState = 'right' | 'wrong' | 'none';
 
 /** The light tap a phone gives when a control changes. A phone that can't give one is left quiet. */
 export function tick() {
-  if (Platform.OS !== 'web') Haptics.selectionAsync().catch(() => {});
+  tap();
 }
 
 /**
