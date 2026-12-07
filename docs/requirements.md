@@ -16,8 +16,8 @@ Outdoor climbers, starting with single-pitch sport climbers. Boulderers come lat
 ### Must have
 
 - **Search:** find any route or area by name. Results show name, grade, type and where it is
-- **Browse:** move from a region down through areas and crags to a single wall. Every area uses the same page, which lists its sub-areas or, at a wall, its routes
-- **Wall page:** routes numbered left to right, like a guidebook topo, when OpenBeta provides the order
+- **Browse:** move from a region down through areas and crags to a single wall. Areas above the walls share one page listing their sub-areas; a wall opens its wall page
+- **Wall page:** the same for every wall: its facts and grades, a large card that opens it in 3D, or offers a scan when it has no model, then its routes numbered left to right, like a guidebook topo, when OpenBeta provides the order. Each route opens its route page
 - **Route page:** name, grade, type, length, bolts, description and first ascent when OpenBeta has them, with a breadcrumb back up to the wall. OpenBeta is credited
 - **Platforms:** iOS, Android and web from one codebase. Coverage starts with the USA
 - **Usable at the crag:** works one-handed, keeps controls at the bottom, stays readable in direct sun
@@ -31,13 +31,14 @@ Outdoor climbers, starting with single-pitch sport climbers. Boulderers come lat
 
 ## Part 2: 3D walls
 
-- A wall with a model can be opened fullscreen from its wall page or any of its route pages
+- Tapping a wall in Explore or search opens its wall page, whose 3D card opens the model fullscreen. A route page links to the route on the model (#85)
+- **Map panels:** tapping a wall on the map opens its panel, down the left on wide screens and over the bottom half on phones: its facts, View in 3D or Scan this wall, a link to its wall page, and its routes. Tapping an area lists its walls and sub-areas, and the map moves to whatever is picked (#62)
 - Routes are drawn as lines on the rock, numbered to match the route list
 - Tapping a route in the list moves the camera to it. Tapping a line selects that route
 - The camera stays within a front arc of the wall, because the model has no back side
 - Models download with their area for offline use
 - **Made by the team for now.** We photograph a wall, process it on the team PC with RealityScan ([ADR 0001](adr/0001-photogrammetry.md)), draw its routes, and publish it to the backend ([ADR 0006](adr/0006-supabase-backend.md)). Capture steps are in the [capture checklist](capture-checklist.md)
-- **Captured in the app.** Photos taken in the app upload for the team PC to process. The moderator account reviews each model, draws its routes and publishes or rejects it. A wall's page offers "View in 3D" once it has a published model
+- **Captured in the app.** Photos taken in the app upload for the team PC to process. The moderator account reviews each model, draws its routes and publishes or rejects it. A wall's page shows its 3D model once one is published
 
 ### Accounts and profiles (#83)
 
@@ -53,7 +54,7 @@ An account is optional: everything in the guide works signed out.
 
 Climbers scan a wall themselves in the app, and the photos go to the team to be made into a model. Milestone 2 covered capturing and uploading. Milestone 3 added the worker on the team PC that makes each upload into a model with nobody at the PC, and the moderator's review page.
 
-- **Scan this wall:** a wall page with no model offers a scan, and an unfinished scan can be picked up again (#49). The scan starts by asking whether to take the photos in the app or upload photos already taken. Only uploading works on the web
+- **Scan this wall:** a wall page with no model has a scan card where the 3D card would be, and an unfinished scan can be picked up again (#49). The scan starts by asking whether to take the photos in the app or upload photos already taken. Only uploading works on the web
 - **Guide:** before the in-app camera, three swipeable cards from the capture checklist and a photo target from the wall's size (#50). Advice for photos taken outside the app, light included, is on the photo tips page (#72), linked from Home, the upload screen and Profile
 - **Guided camera:** the back 1x lens, a photo count with a bar that turns from red through yellow to green as it nears the target, and "step right" prompts, with each photo saved as it's taken (#51)
 - **Upload and review:** uploads go straight to picking photos from the phone's library or the computer, several at once, with a pointer to the photo tips page. Picked photos are kept as they are, HEIC and EXIF included. Both ways then share a review: a grid of the photos, each opening full screen to look at or delete, and more photos from the same place, "Take more" with the camera or "Add more" from the picker, so a scan never mixes the two. Upload needs at least 7, 10 or 16 photos for a small, medium or large wall, and 10 for uploads, which don't ask the size (#52)

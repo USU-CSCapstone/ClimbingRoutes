@@ -6,6 +6,7 @@ import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { UNKNOWN_SIZE_MINIMUM } from '@/core/scan-plan';
 import { useTheme } from '@/hooks/use-theme';
+import { Button } from '@/ui/components';
 import { ActionButton, scanHref } from '@/ui/scan/controls';
 import { pickPhotos, skippedText } from '@/ui/scan/library';
 import { AppText } from '@/ui/text';
@@ -71,9 +72,12 @@ export default function UploadScreen() {
           </View>
           <AppText color="textSecondary">How the photos are taken makes a big difference to the model.</AppText>
           {/* `from` has the tips page's last card lead back here rather than off to find a wall. */}
-          <ActionButton
+          <Button
             label="See the photo tips"
+            trailingIcon="chevron-forward"
             onPress={() => router.push({ pathname: '/photo-tips', params: { from: 'upload' } })}
+            variant="secondary"
+            style={{ backgroundColor: theme.background }}
           />
         </View>
       </ScrollView>
@@ -90,6 +94,6 @@ const styles = StyleSheet.create({
     gap: Spacing.three,
   },
   center: { textAlign: 'center' },
-  tips: { gap: Spacing.two, padding: Spacing.three, borderRadius: 12, marginTop: Spacing.two },
+  tips: { gap: Spacing.two, padding: Spacing.three, borderRadius: 24, marginTop: Spacing.two },
   tipsHeading: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
 });

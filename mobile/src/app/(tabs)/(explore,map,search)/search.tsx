@@ -2,6 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams, useNavigation } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
+  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -12,17 +13,21 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { MaxContentWidth, Spacing, TapTarget } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
 import { hasFilters } from '@/core/filters';
 import { GRADE_CHECK_LIMIT, MIN_QUERY_LENGTH } from '@/core/search';
 import type { SearchResult } from '@/core/types';
 import { useFilters } from '@/data/filters';
 import { useSearch } from '@/data/queries';
 import { useTheme } from '@/hooks/use-theme';
-import { climbCount, disciplineText, GradeBadge, LinkRow, Loading, Message } from '@/ui/components';
+import { Button, contentWidth, disciplineText, GradePill, LinkRow, Message, PageTitle, SectionHeader, SkeletonRows } from '@/ui/components';
 import { FilterBar } from '@/ui/filters';
 import { useHrefs } from '@/ui/nav';
+import { PlaceRow } from '@/ui/rows';
 import { AppText } from '@/ui/text';
+
+/** Names to try, for a first search. */
+const SUGGESTIONS = ['Date Wall', 'Logan Canyon', 'Hooked'];
 
 export default function SearchScreen() {
   const theme = useTheme();
@@ -58,14 +63,28 @@ export default function SearchScreen() {
 
   let body;
   if (!ready) {
-    body = <Message title="Search routes and areas" detail="Type a name, like Hooked or Logan Canyon." />;
+    body = (
+      <Message
+        icon="search"
+        title="Find a route or area"
+        detail="Search every route and crag in the USA by name."
+        action={
+          <View style={styles.suggestions}>
+            {SUGGESTIONS.map((name) => (
+              <Button key={name} label={name} onPress={() => setText(name)} variant="secondary" size="small" />
+            ))}
+          </View>
+        }
+      />
+    );
   } else if (error) {
-    body = <Message title="Search failed" detail={error.message} />;
+    body = <Message icon="cloud-offline-outline" title="Search failed" detail={error.message} />;
   } else if (!data) {
-    body = <Loading />;
+    body = <SkeletonRows />;
   } else if (sections.length === 0) {
     body = (
       <Message
+        icon="search-outline"
         title="No matches"
         detail={
           data.partial
@@ -93,9 +112,7 @@ export default function SearchScreen() {
           ) : undefined
         }
         renderSectionHeader={({ section }) => (
-          <AppText type="label" color="textSecondary" style={styles.sectionHeader}>
-            {section.title}
-          </AppText>
+          <SectionHeader title={section.title} detail={countOf(section.data.length)} style={styles.sectionHeader} />
         )}
         renderItem={({ item }) =>
           item.kind === 'climb' ? (
@@ -103,13 +120,16 @@ export default function SearchScreen() {
               href={hrefs.climb(item.uuid)}
               title={item.name}
               subtitle={[disciplineText(item.disciplines), shortPath(item.path)].filter(Boolean).join(' · ')}
-              trailing={<GradeBadge grade={item.grade} />}
+              trailing={<GradePill grade={item.grade} />}
             />
           ) : (
-            <LinkRow
-              href={hrefs.area(item.uuid)}
-              title={item.name}
-              subtitle={`${climbCount(item.totalClimbs)} · ${shortPath(item.path)}`}
+            <PlaceRow
+              uuid={item.uuid}
+              name={item.name}
+              totalClimbs={item.totalClimbs}
+              isLeaf={item.isLeaf}
+              detail={shortPath(item.path)}
+              href={hrefs.area(item.uuid, item.isLeaf)}
             />
           )
         }
@@ -120,16 +140,19 @@ export default function SearchScreen() {
   return (
     <SafeAreaView style={styles.flex} edges={['top']}>
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <View style={styles.header}>
+          <PageTitle>Search</PageTitle>
+        </View>
         <View style={styles.flex}>{body}</View>
         {/* Search box sits at the bottom so it's reachable one-handed. */}
-        <View style={[styles.inputBar, { borderTopColor: theme.border, backgroundColor: theme.background }]}>
-          <FilterBar style={styles.filters} />
+        <View style={[styles.inputBar, { backgroundColor: theme.background }]}>
+          <FilterBar />
           <View style={[styles.inputWrap, { backgroundColor: theme.backgroundElement }]}>
-            <Ionicons name="search" size={22} color={theme.textSecondary} />
+            <Ionicons name="search" size={21} color={theme.textSecondary} />
             <TextInput
               value={text}
               onChangeText={setText}
-              placeholder="Route or area name"
+              placeholder="Search routes and areas"
               placeholderTextColor={theme.textSecondary}
               autoCorrect={false}
               autoCapitalize="none"
@@ -137,7 +160,7 @@ export default function SearchScreen() {
               clearButtonMode="never"
               style={[styles.input, { color: theme.text }]}
             />
-            {isFetching ? <AppText color="textSecondary">…</AppText> : null}
+            {isFetching ? <ActivityIndicator color={theme.textSecondary} /> : null}
             {text ? (
               <Pressable onPress={() => setText('')} hitSlop={12} accessibilityLabel="Clear search">
                 <Ionicons name="close-circle" size={22} color={theme.textSecondary} />
@@ -148,6 +171,10 @@ export default function SearchScreen() {
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
+}
+
+function countOf(n: number): string {
+  return n === 1 ? '1 match' : `${n} matches`;
 }
 
 /** Last few areas of the path, which are the ones that tell results apart. */
@@ -166,22 +193,24 @@ function useDebounced<T>(value: T, ms: number): T {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  list: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', paddingBottom: Spacing.three },
+  header: { ...contentWidth, paddingHorizontal: Spacing.three, paddingTop: Spacing.three, paddingBottom: Spacing.one },
+  list: { ...contentWidth, paddingBottom: Spacing.three },
   partial: { paddingHorizontal: Spacing.three, paddingTop: Spacing.three },
   sectionHeader: { paddingHorizontal: Spacing.three, paddingTop: Spacing.four, paddingBottom: Spacing.one },
-  inputBar: { padding: Spacing.two, gap: Spacing.two, borderTopWidth: StyleSheet.hairlineWidth },
-  // The chips scroll edge to edge, past the bar's padding.
-  filters: { marginHorizontal: -Spacing.two },
+  suggestions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: Spacing.two },
+  inputBar: { paddingTop: Spacing.two, paddingBottom: Spacing.three - Spacing.one, gap: Spacing.two + Spacing.half },
   inputWrap: {
-    width: '100%',
-    maxWidth: MaxContentWidth,
-    alignSelf: 'center',
-    minHeight: TapTarget,
-    borderRadius: 12,
+    ...contentWidth,
+    width: 'auto',
+    alignSelf: 'stretch',
+    marginHorizontal: Spacing.three,
+    height: 54,
+    borderRadius: 27,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.two,
-    paddingHorizontal: Spacing.three,
+    gap: Spacing.two + Spacing.half,
+    paddingLeft: Spacing.three + Spacing.half,
+    paddingRight: Spacing.three - Spacing.one,
   },
-  input: { flex: 1, fontSize: 18, paddingVertical: Spacing.two },
+  input: { flex: 1, fontSize: 17, height: 54 },
 });

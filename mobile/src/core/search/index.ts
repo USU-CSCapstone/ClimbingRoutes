@@ -53,6 +53,7 @@ interface TsArea {
   name: string;
   pathTokens: string[];
   totalClimbs: number;
+  leaf?: boolean;
 }
 
 interface TsHit {
@@ -114,6 +115,7 @@ async function searchTypesense(
       uuid: a.areaUUID,
       name: a.name,
       totalClimbs: a.totalClimbs,
+      isLeaf: a.leaf === true,
       path: a.pathTokens.slice(0, -1),
     };
   });
@@ -187,11 +189,11 @@ async function searchAreasGraphql(q: string, signal?: AbortSignal) {
   // OpenBeta builds a regex from `match`, so escape anything special.
   const match = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const { areas } = await gql<{
-    areas: { uuid: string; area_name: string; totalClimbs: number; pathTokens: string[] }[];
+    areas: { uuid: string; area_name: string; totalClimbs: number; pathTokens: string[]; metadata: { leaf: boolean | null } | null }[];
   }>(
     `query Search($match: String!) {
       areas(filter: { area_name: { match: $match } }, limit: 20) {
-        uuid area_name totalClimbs pathTokens
+        uuid area_name totalClimbs pathTokens metadata { leaf }
       }
     }`,
     { match },
@@ -204,6 +206,7 @@ async function searchAreasGraphql(q: string, signal?: AbortSignal) {
       uuid: a.uuid,
       name: a.area_name,
       totalClimbs: a.totalClimbs,
+      isLeaf: a.metadata?.leaf ?? false,
       path: a.pathTokens.slice(0, -1),
     }));
 }

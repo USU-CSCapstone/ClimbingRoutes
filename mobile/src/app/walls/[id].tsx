@@ -1,15 +1,16 @@
-import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
+import { Redirect, router, Stack, useLocalSearchParams } from 'expo-router';
 
-import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { useLatestModel } from '@/data/models';
 import { useArea } from '@/data/queries';
 import { Loading, Message } from '@/ui/components';
-import { ScanCard } from '@/ui/scan/scan-card';
+import { wallPageHref } from '@/ui/nav';
 import { WallView } from '@/ui/wall/wall-view';
 
-/** /walls/<OpenBeta area uuid>?route=<uuid> opens the wall's newest published model, with that route selected. */
-export default function WallScreen() {
+/**
+ * /walls/<OpenBeta area uuid>?route=<uuid> opens the wall's newest published model
+ * full screen, with that route selected. A wall with no model has only its page.
+ */
+export default function WallModelScreen() {
   const { id, route } = useLocalSearchParams<{ id: string; route?: string }>();
   const model = useLatestModel(id);
   const area = useArea(id);
@@ -20,28 +21,11 @@ export default function WallScreen() {
     return (
       <>
         <Stack.Screen options={{ headerShown: true, title: 'Wall' }} />
-        <Message title="Couldn't open the 3D wall" detail={error.message} />
+        <Message icon="cloud-offline-outline" title="Couldn't open the 3D wall" detail={error.message} />
       </>
     );
   }
-  if (!model.data && area.data?.isLeaf && !area.data.isBoulder) {
-    return (
-      <>
-        <Stack.Screen options={{ headerShown: true, title: area.data.name }} />
-        <View style={styles.noModel}>
-          <ScanCard wallUuid={area.data.uuid} />
-        </View>
-      </>
-    );
-  }
-  if (!model.data || !area.data) {
-    return (
-      <>
-        <Stack.Screen options={{ headerShown: true, title: area.data?.name ?? 'Wall not found' }} />
-        <Message title="No 3D model yet" detail="This wall hasn't been modeled yet." />
-      </>
-    );
-  }
+  if (!model.data || !area.data) return <Redirect href={wallPageHref(id)} />;
   return (
     <WallView
       wall={{ uuid: area.data.uuid, name: area.data.name }}
@@ -51,14 +35,3 @@ export default function WallScreen() {
     />
   );
 }
-
-const styles = StyleSheet.create({
-  noModel: {
-    flex: 1,
-    justifyContent: 'center',
-    width: '100%',
-    maxWidth: MaxContentWidth,
-    alignSelf: 'center',
-    padding: Spacing.three,
-  },
-});

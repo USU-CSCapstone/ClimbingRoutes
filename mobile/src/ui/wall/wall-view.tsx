@@ -1,17 +1,12 @@
-import { type Href, router, Stack } from 'expo-router';
+import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { SerifFont, Spacing } from '@/constants/theme';
-import { hasFilters, matchesClimb } from '@/core/filters';
 import { modelUrl, type PublishedModel } from '@/core/models';
 import type { Uuid } from '@/core/types';
-import { wallRoutes } from '@/core/walls';
-import { useFilters } from '@/data/filters';
-import { useRouteLines } from '@/data/models';
-import { useArea } from '@/data/queries';
 import { useTheme } from '@/hooks/use-theme';
 import { FilterBar, openFilters } from '@/ui/filters';
 import { AppText } from '@/ui/text';
@@ -20,17 +15,16 @@ import {
   FactChips,
   GlassButton,
   GradeSpread,
-  lineColor,
   OnModel,
-  placeName,
   RoundButton,
   RouteList,
-  wallFacts,
 } from '@/ui/wall/parts';
 import { CARD_HEIGHT, RouteCard } from '@/ui/wall/route-card';
+import { RouteDetailsSheet } from '@/ui/wall/route-details';
 import { RouteStrip, stripHeight } from '@/ui/wall/route-strip';
 import { RoutesSheet } from '@/ui/wall/routes-sheet';
 import type { ShownRoute, WallInfo } from '@/ui/wall/types';
+import { useWall } from '@/ui/wall/use-wall';
 import type { Insets, ViewerRoute } from '@/viewer/types';
 
 /** From this width the routes sit in a panel beside the model instead of along the bottom. */
@@ -45,7 +39,7 @@ const EDGE = Spacing.three;
  * A wall's 3D model filling the screen, with its routes drawn on the rock in
  * their difficulty's color. On a phone the routes run along the bottom as
  * pills, then as swipeable cards once one is picked; wider screens list them
- * in a panel beside the model.
+ * in a panel beside the model. Walls with no model get `WallListView` instead.
  */
 export function WallView({
   wall,
@@ -62,27 +56,13 @@ export function WallView({
   const { width } = useWindowDimensions();
   const safe = useSafeAreaInsets();
   const wide = width >= WIDE;
-  const area = useArea(wall.uuid);
-  const saved = useRouteLines(model.id);
+  const { saved, routes, linesKnown, index, selectedRoute, facts, place, filterLabel, routesMessage, back } =
+    useWall(wall.uuid, model.id, selected);
   const [status, setStatus] = useState<ModelStatus>({ attempt: 0, percent: null, info: null, error: null });
   const [wholeWall, setWholeWall] = useState(0);
   const [sheetOpen, setSheetOpen] = useState(false);
-  const filters = useFilters();
-  const filtered = hasFilters(filters);
+  const [details, setDetails] = useState<ShownRoute | null>(null);
 
-  // A copy saved on the device counts, so a wall that has loaded once works offline.
-  const linesKnown = saved.data !== undefined;
-  // Wait for OpenBeta's order so each route keeps its number.
-  const routes: ShownRoute[] = area.data
-    ? wallRoutes(area.data.climbs, saved.data ?? []).map((r) => ({
-        ...r,
-        color: lineColor(r.grade),
-        // Distance doesn't apply here: this wall was picked already.
-        dimmed: filtered && !matchesClimb(r, filters),
-      }))
-    : [];
-  const matching = routes.filter((r) => !r.dimmed).length;
-  const filterLabel = filtered ? `${matching} of ${routes.length} match` : 'Filters';
   const lines: ViewerRoute[] = routes.flatMap((r) =>
     r.line
       ? [
@@ -98,18 +78,7 @@ export function WallView({
         ]
       : [],
   );
-  const index = routes.findIndex((r) => r.uuid === selected);
-  const selectedRoute = routes[index] ?? null;
-  const facts = wallFacts(routes, linesKnown);
-  const place = placeName(area.data);
   const notice = selectedRoute && !selectedRoute.line && linesKnown ? `${selectedRoute.name} isn't drawn yet` : null;
-  const routesMessage = area.isPending
-    ? 'Loading routes…'
-    : area.error
-      ? `Couldn't load the routes: ${area.error.message}`
-      : routes.length === 0
-        ? 'OpenBeta lists no routes on this wall'
-        : null;
 
   const insets: Insets = wide
     ? { top: 0, right: 0, bottom: selectedRoute ? CARD_HEIGHT + 2 * EDGE : 0, left: PANEL_WIDTH + 2 * EDGE }
@@ -123,11 +92,6 @@ export function WallView({
   /** Tapping the selected route again clears the selection. */
   function toggle(uuid: Uuid) {
     onSelect(uuid === selectedRoute?.uuid ? null : uuid);
-  }
-
-  function back() {
-    if (router.canGoBack()) router.back();
-    else router.replace(`/(tabs)/(explore)/area/${wall.uuid}` as Href);
   }
 
   function retry() {
@@ -212,6 +176,7 @@ export function WallView({
               onPrevious={() => onSelect(routes[index - 1]?.uuid ?? selectedRoute.uuid)}
               onNext={() => onSelect(routes[index + 1]?.uuid ?? selectedRoute.uuid)}
               onClose={() => onSelect(null)}
+              onMore={() => setDetails(selectedRoute)}
               style={styles.wideCard}
             />
           ) : null}
@@ -252,7 +217,7 @@ export function WallView({
               )}
               {noticeChip}
             </View>
-            <RouteStrip wall={wall} routes={routes} index={index} linesKnown={linesKnown} onSelect={onSelect} />
+            <RouteStrip wall={wall} routes={routes} index={index} linesKnown={linesKnown} onSelect={onSelect} onMore={setDetails} />
           </View>
           {sheetOpen ? (
             <RoutesSheet
@@ -268,6 +233,9 @@ export function WallView({
           ) : null}
         </>
       )}
+      {details ? (
+        <RouteDetailsSheet route={details} linesKnown={linesKnown} onClose={() => setDetails(null)} />
+      ) : null}
     </View>
   );
 }

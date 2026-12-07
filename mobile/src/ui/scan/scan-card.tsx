@@ -13,6 +13,8 @@ import { cancelUpload, hasUploadConsent, kickUploads, startUpload, useUploadProg
 import { useTheme } from '@/hooks/use-theme';
 import { ActionButton, scanHref } from '@/ui/scan/controls';
 import { CAPTURE_STATUS, uploadText } from '@/ui/scan/upload-status';
+import { Button } from '@/ui/components';
+import { Display } from '@/ui/kit';
 import { AppText } from '@/ui/text';
 
 /**
@@ -30,6 +32,7 @@ export function useNeedsScan(area: Pick<AreaSummary, 'uuid' | 'isLeaf' | 'isBoul
  * scan of the wall still on the phone, it offers to resume, upload or delete it,
  * and once it's uploading, shows how far it's got. The phone's copy is deleted
  * once it's uploaded, so after that it shows where the uploaded scan is (#77).
+ * Dashed like Home's "Add a wall" card: it stands where a wall's 3D card would be.
  */
 export function ScanCard({ wallUuid }: { wallUuid: Uuid }) {
   const theme = useTheme();
@@ -97,25 +100,32 @@ export function ScanCard({ wallUuid }: { wallUuid: Uuid }) {
             {`Your last scan of this wall couldn't be made into a model${capture.failure_reason ? `: ${capture.failure_reason}` : ''}.`}
           </AppText>
         ) : null}
-        <AppText color="textSecondary">
-          Photograph this wall with your phone, and the team will make it into a 3D model with its routes drawn on.
-        </AppText>
-        <ActionButton icon="scan-outline" label="Scan this wall" onPress={start} primary />
+        <View style={styles.buttons}>
+          <Button icon="scan-outline" label="Scan this wall" onPress={start} size="small" />
+          <Button label="Photo tips" icon="bulb-outline" onPress={() => router.push('/photo-tips')} variant="secondary" size="small" />
+        </View>
       </>
     );
   }
+  // The first thing to know, beside the icon: what this card is about right now.
+  const lead = scan?.status === 'uploading' || scan || withTeam ? null : 'Scan it with your phone and the team builds one, with its routes drawn on.';
 
+  const icon = scan?.status === 'uploading' ? 'cloud-upload-outline' : withTeam ? 'cloud-done-outline' : 'cube-outline';
+  const title = scan?.status === 'uploading' ? 'Uploading your scan' : withTeam ? 'Scan uploaded' : 'No 3D model yet';
   return (
-    <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+    <View style={[styles.card, { borderColor: theme.border }]}>
       <View style={styles.heading}>
-        <Ionicons
-          name={scan?.status === 'uploading' ? 'cloud-upload-outline' : withTeam ? 'cloud-done-outline' : 'cube-outline'}
-          size={22}
-          color={theme.text}
-        />
-        <AppText type="heading">
-          {scan?.status === 'uploading' ? 'Uploading your scan' : withTeam ? 'Scan uploaded' : 'No 3D model yet'}
-        </AppText>
+        <View style={[styles.dot, { backgroundColor: theme.backgroundElement }]}>
+          <Ionicons name={icon} size={22} color={theme.accent} />
+        </View>
+        <View style={styles.headingText}>
+          <Display style={styles.title}>{title}</Display>
+          {lead ? (
+            <AppText color="textSecondary" style={styles.detail}>
+              {lead}
+            </AppText>
+          ) : null}
+        </View>
       </View>
       {body}
     </View>
@@ -130,6 +140,11 @@ function confirmDelete(id: string, count: number) {
 }
 
 const styles = StyleSheet.create({
-  card: { gap: Spacing.two, padding: Spacing.three, borderRadius: 12 },
-  heading: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+  card: { gap: Spacing.three - Spacing.one, padding: Spacing.three, borderRadius: 24, borderWidth: 2, borderStyle: 'dashed' },
+  heading: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.three - Spacing.one },
+  headingText: { flex: 1, gap: 2 },
+  dot: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  title: { fontSize: 19, lineHeight: 24, letterSpacing: -0.4, marginTop: Spacing.one },
+  detail: { fontSize: 15, lineHeight: 21 },
+  buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
 });

@@ -16,7 +16,7 @@ import type { Area, Grade, Uuid } from '@/core/types';
 import { useClimbedRoutes, useSavedRoutes } from '@/data/logbook';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
-import { climbCount, disciplineText } from '@/ui/components';
+import { climbCount, disciplineText, GradePill } from '@/ui/components';
 import { AppText } from '@/ui/text';
 import type { ShownRoute } from '@/ui/wall/types';
 
@@ -63,18 +63,7 @@ export function NumberBadge({
   );
 }
 
-/** A grade tinted by difficulty: green, blue, amber and red from easiest to hardest. */
-export function GradePill({ grade, large }: { grade: Grade | null; large?: boolean }) {
-  const theme = useTheme();
-  const dark = useColorScheme() === 'dark';
-  const band = difficultyBand(grade);
-  const tint = band == null ? { bg: theme.backgroundElement, text: theme.text } : Difficulty[band][dark ? 'dark' : 'light'];
-  return (
-    <View style={[styles.pill, large && styles.pillLarge, { backgroundColor: tint.bg }]}>
-      <AppText style={[styles.pillText, large && styles.pillTextLarge, { color: tint.text }]}>{grade?.text ?? '?'}</AppText>
-    </View>
-  );
-}
+export { GradePill } from '@/ui/components';
 
 /** Short facts for the wall's header, like "6 sport", "5.5 to 5.10a" and "2 in 3D". */
 export function wallFacts(routes: ShownRoute[], linesKnown: boolean): string[] {
@@ -133,6 +122,29 @@ const BAND_LABELS = {
   vscale: ['V0 to V2', 'V3 to V5', 'V6 to V8', 'V9 and up'],
 };
 
+/**
+ * The wall's routes by difficulty as one bar split into colors, easiest first,
+ * as along the bottom of Home's wall cards.
+ */
+export function GradeBar({ routes }: { routes: ShownRoute[] }) {
+  const counts = [0, 0, 0, 0];
+  for (const r of routes) {
+    const band = difficultyBand(r.grade);
+    if (band != null) counts[band] += 1;
+  }
+  if (!counts.some(Boolean)) return null;
+  return (
+    <View
+      accessible
+      accessibilityLabel={`Grades: ${counts.map((count, i) => `${count} ${Difficulty[i].name}`).join(', ')}`}
+      style={styles.bar}>
+      {counts.map((count, band) =>
+        count ? <View key={Difficulty[band].name} style={[styles.barPart, { flex: count, backgroundColor: Difficulty[band].bar }]} /> : null,
+      )}
+    </View>
+  );
+}
+
 /** How many routes fall in each difficulty band, as a small bar chart. Only their grades are read. */
 export function GradeSpread({ routes }: { routes: { grade: Grade | null }[] }) {
   const theme = useTheme();
@@ -171,7 +183,7 @@ export function GradeSpread({ routes }: { routes: { grade: Grade | null }[] }) {
 }
 
 /** Where the wall is, like "Logan Canyon, Utah". */
-export function placeName(area: Area | null | undefined): string | null {
+export function placeName(area: Pick<Area, 'path'> | null | undefined): string | null {
   const parent = area?.path.at(-1)?.name;
   if (!area || !parent) return null;
   const state = area.path[1]?.name;
@@ -377,6 +389,8 @@ const styles = StyleSheet.create({
   pillTextLarge: { fontSize: 17, lineHeight: 22 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.one + Spacing.half },
   chip: { paddingHorizontal: Spacing.two + Spacing.half, paddingVertical: Spacing.half, borderRadius: 12 },
+  bar: { flexDirection: 'row', gap: 3 },
+  barPart: { height: 6, borderRadius: 3 },
   mine: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one },
   mineText: { fontWeight: '700' },
   spread: { gap: Spacing.one },
