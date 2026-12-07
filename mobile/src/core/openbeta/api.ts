@@ -1,6 +1,7 @@
 // Area and climb lookups by uuid, mapped from OpenBeta's GraphQL shape to core types.
 import { type AreaStats, FILTER_TYPES } from '../filters';
 import { pickGrade } from '../grades';
+import { compareNames, displayName } from '../names';
 import type {
   Area,
   AreaSummary,
@@ -134,7 +135,7 @@ export async function fetchMapArea(uuid: Uuid, signal?: AbortSignal): Promise<Ma
     if (!location || !c.totalClimbs) continue;
     children.push({
       uuid: c.uuid,
-      name: c.area_name,
+      name: displayName(c.area_name),
       totalClimbs: c.totalClimbs,
       isLeaf: c.metadata?.leaf ?? false,
       location,
@@ -198,7 +199,7 @@ export async function fetchArea(uuid: Uuid, signal?: AbortSignal): Promise<Area 
     path: path.slice(0, -1), // ancestors include the area itself
     description: text(area.content?.description),
     location: toLatLng(area.metadata?.lat, area.metadata?.lng),
-    children: area.children.map(toAreaSummary).sort((a, b) => a.name.localeCompare(b.name)),
+    children: area.children.map(toAreaSummary).sort((a, b) => compareNames(a.name, b.name)),
     climbs: area.climbs.map(toClimbSummary).sort(byLeftRight),
   };
 }
@@ -222,7 +223,7 @@ export async function fetchClimb(uuid: Uuid, signal?: AbortSignal): Promise<Clim
 function toAreaSummary(a: ObAreaSummary): AreaSummary {
   return {
     uuid: a.uuid,
-    name: a.area_name,
+    name: displayName(a.area_name),
     totalClimbs: a.totalClimbs ?? 0,
     isLeaf: a.metadata?.leaf ?? false,
     isBoulder: a.metadata?.isBoulder ?? false,
@@ -239,7 +240,7 @@ function toClimbSummary(c: ObClimbSummary): ClimbSummary {
   }
   return {
     uuid: c.uuid,
-    name: c.name,
+    name: displayName(c.name),
     grade: pickGrade(c.grades, disciplines),
     allGrades,
     disciplines,
@@ -268,7 +269,7 @@ function toDisciplines(type: ObType | null): Discipline[] {
 
 /** OpenBeta keeps ancestor uuids and names in two parallel arrays. */
 function toCrumbs(uuids: string[], names: string[]): Crumb[] {
-  return uuids.map((uuid, i) => ({ uuid, name: names[i] ?? '' }));
+  return uuids.map((uuid, i) => ({ uuid, name: displayName(names[i] ?? '') }));
 }
 
 /** Climbs with a left-to-right index come first in that order, the rest by name. */
@@ -278,7 +279,7 @@ function byLeftRight(a: ClimbSummary, b: ClimbSummary): number {
   }
   if (a.leftRightIndex != null) return -1;
   if (b.leftRightIndex != null) return 1;
-  return a.name.localeCompare(b.name);
+  return compareNames(a.name, b.name);
 }
 
 function toLatLng(lat: number | null | undefined, lng: number | null | undefined): LatLng | null {
