@@ -33,8 +33,8 @@ npx expo start
 
 1. **Search:** type `Hooked` or `Logan Canyon`
 2. **Browse:** Explore → Utah → down to Logan Canyon → Date Wall. Routes are numbered left to right
-3. **3D wall:** open Date Wall from Explore or search, and tap **Open the 3D wall** on its page. Three routes are drawn on the rock. Tap one in the list to fly to it. The first open downloads a 36 MB model; later opens load it from the device
-4. **Map:** zoom into northern Utah. Walls with a 3D model show **3D**. Tap one for its panel, with **View in 3D** and its routes
+3. **3D wall:** open Date Wall from Explore or search. Its model loads on its page, with three routes drawn on the rock. Tap one in the list to fly to it. The first open downloads a 36 MB model; later opens load it from the device
+4. **Map:** zoom into northern Utah. Walls with a 3D model show **3D**. Tap one for its panel, with its routes and **Wall page**
 5. **Sign in:** Profile tab. **Create account** works when sign-ups are open on the Supabase project; if it says new accounts aren't open yet, ask the team for a test account. The gear on Profile opens Settings. Signed in as the moderator account in a browser, Settings has **Moderator tools**
 
 ### Before pushing
