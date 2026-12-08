@@ -28,10 +28,12 @@ export function useWall(wallUuid: Uuid, modelId: string | undefined, selected: U
     : [];
   const matching = routes.filter((r) => !r.dimmed).length;
   const index = routes.findIndex((r) => r.uuid === selected);
-  const routesMessage = area.isPending
-    ? 'Loading routes…'
-    : area.error
-      ? `Couldn't load the routes: ${area.error.message}`
+  // Only said while there's nothing to list. A refresh that fails leaves the routes already loaded on screen.
+  const routesMessage =
+    area.data === undefined
+      ? area.error
+        ? `Couldn't load the routes: ${area.error.message}`
+        : 'Loading routes…'
       : routes.length === 0
         ? 'OpenBeta lists no routes on this wall'
         : null;

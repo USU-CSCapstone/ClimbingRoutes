@@ -20,17 +20,20 @@ export default function WallScreen() {
   const area = useArea(id);
   const model = useLatestModel(id);
 
-  // The wall's routes come from OpenBeta and its model from Supabase. The page waits for both,
-  // but only OpenBeta's is needed: if the model can't be looked up, the page says so in its place.
-  const waiting = area.isPending || (model.data === undefined && !model.error);
-  if (waiting || area.error || !area.data) {
+  // The wall's routes come from OpenBeta and its model from Supabase. The page waits for both, but
+  // only OpenBeta's is needed: if the model can't be looked up, the page says so in its place.
+  // An error only stops the page when there's nothing to show. A refresh that fails, as with no
+  // signal at the crag, leaves what was already loaded on screen.
+  const areaFailed = area.data === undefined && area.error != null;
+  const waiting = (area.data === undefined && !area.error) || (model.data === undefined && !model.error);
+  if (waiting || !area.data) {
     return (
       <View style={[styles.page, { backgroundColor: theme.background }]}>
         <TopBar onBack={() => backOr(EXPLORE)} />
-        {waiting ? (
+        {areaFailed ? (
+          <Message icon="cloud-offline-outline" title="Couldn't load this wall" detail={area.error?.message} />
+        ) : waiting ? (
           <Loading />
-        ) : area.error ? (
-          <Message icon="cloud-offline-outline" title="Couldn't load this wall" detail={area.error.message} />
         ) : (
           <Message icon="help-circle-outline" title="Wall not found" />
         )}

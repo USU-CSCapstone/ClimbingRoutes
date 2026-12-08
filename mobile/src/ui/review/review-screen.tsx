@@ -88,7 +88,7 @@ export function ReviewScreen({ model }: { model: WallModel }) {
   function select(uuid: Uuid | null) {
     setSelected(uuid);
     setStatus(null);
-    setDrawing(false);
+    if (!uuid) setDrawing(false);
   }
 
   /**

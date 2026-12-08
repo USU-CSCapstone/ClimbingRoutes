@@ -1,5 +1,5 @@
-import { type ReactElement, type ReactNode, useEffect, useRef, useState } from 'react';
-import { Animated, type FlatList, type ListViewToken, type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native';
+import { type ReactElement, type ReactNode, useEffect, useRef } from 'react';
+import { Animated, type FlatList, type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native';
 
 import type { Uuid } from '@/core/types';
 import { useClimbedRoutes, useSavedRoutes } from '@/data/logbook';
@@ -39,24 +39,18 @@ export function RouteList({
 }) {
   const theme = useTheme();
   const list = useRef<FlatList<ShownRoute>>(null);
-  const visible = useRef(new Set<string>());
   const retries = useRef(0);
-  // FlatList throws if this handler ever changes, so keep the first one (state survives hot reloads).
-  const [onViewableItemsChanged] = useState(
-    () =>
-      ({ viewableItems }: { viewableItems: ListViewToken[] }) => {
-        visible.current = new Set(viewableItems.map((v) => v.key));
-      },
-  );
   const index = routes.findIndex((r) => r.uuid === selected);
   // What the signed-in climber has done and saved, marked on each row.
   const climbed = new Set(useClimbedRoutes().data?.map((c) => c.climb_uuid));
   const saved = new Set(useSavedRoutes().data?.map((s) => s.climb_uuid));
 
+  // The picked row moves up near the top of the list, wherever it was picked, so that what opens
+  // under it is in view too and not left below the edge.
   useEffect(() => {
-    if (index < 0 || !selected || visible.current.has(selected)) return;
+    if (index < 0 || !selected) return;
     retries.current = 0;
-    list.current?.scrollToIndex({ index, viewPosition: 0.3 });
+    list.current?.scrollToIndex({ index, viewPosition: PICKED_AT });
   }, [index, selected]);
 
   return (
@@ -68,13 +62,11 @@ export function RouteList({
       keyExtractor={(r) => r.uuid}
       // Rows are redrawn when the selection or a mark changes.
       extraData={`${selected} ${[...climbed]} ${[...saved]}`}
-      onViewableItemsChanged={onViewableItemsChanged}
-      viewabilityConfig={VIEWABILITY}
       onScrollToIndexFailed={({ index: failed }) => {
         // Rows can't be scrolled to until they've been measured, so try again shortly.
         if (retries.current >= 3) return;
         retries.current += 1;
-        setTimeout(() => list.current?.scrollToIndex({ index: failed, viewPosition: 0.3 }), 250);
+        setTimeout(() => list.current?.scrollToIndex({ index: failed, viewPosition: PICKED_AT }), 250);
       }}
       keyboardShouldPersistTaps="handled"
       ListHeaderComponent={header}
@@ -107,8 +99,8 @@ export function RouteList({
   );
 }
 
-/** A row counts as on screen once it's almost fully visible. */
-const VIEWABILITY = { itemVisiblePercentThreshold: 90 };
+/** How far down the list the picked row is put, as a share of the list's height. */
+const PICKED_AT = 0.15;
 
 const styles = StyleSheet.create({
   open: { borderBottomWidth: StyleSheet.hairlineWidth },

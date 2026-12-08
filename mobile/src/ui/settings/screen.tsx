@@ -7,7 +7,7 @@ import { Loading } from '@/ui/components';
 import { Page } from '@/ui/page';
 
 /** One column a thumb can reach down, kept readable on a wide screen. */
-export const SETTINGS_WIDTH = 640;
+const SETTINGS_WIDTH = 640;
 
 /**
  * The frame every Settings page shares: the round Back, the page's big title
