@@ -103,7 +103,7 @@ export function CountCard() {
     <View style={[styles.count, { backgroundColor: theme.backgroundElement }]}>
       <Display style={styles.title}>Plan how many photos</Display>
       <AppText color="textSecondary" style={styles.detail}>
-        {`An upload needs at least ${UNKNOWN_SIZE_MINIMUM}. More never hurts.`}
+        {`An upload needs at least ${UNKNOWN_SIZE_MINIMUM}. More is better.`}
       </AppText>
       <View style={styles.row}>
         <Running count={count} start={picked.photos} />

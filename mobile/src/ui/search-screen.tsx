@@ -69,8 +69,8 @@ export function SearchScreen() {
     body = (
       <Message
         icon="search"
-        title="Find a route or area"
-        detail="Search every route and crag in the USA by name."
+        title="Search by name"
+        detail="Routes and areas in the USA."
         action={
           <View style={styles.suggestions}>
             {SUGGESTIONS.map((name) => (

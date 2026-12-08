@@ -29,10 +29,11 @@ const HERO = 300;
 /** The forms keep to a column this wide on a big screen. */
 const FORM_WIDTH = 480;
 
-const PERKS: { band: DifficultyBand; icon: IconName; title: string; detail: string }[] = [
-  { band: 1, icon: 'bookmark', title: 'Save routes', detail: 'Keep a list of routes to climb.' },
-  { band: 0, icon: 'checkmark-circle', title: 'Mark what you’ve climbed', detail: 'See what you’ve done, by grade and by day.' },
-  { band: 2, icon: 'cube', title: 'Scan a wall', detail: 'See where each of your scans has got to.' },
+/** What an account is for, named and nothing more. */
+const PERKS: { band: DifficultyBand; icon: IconName; title: string }[] = [
+  { band: 1, icon: 'bookmark', title: 'Save routes' },
+  { band: 0, icon: 'checkmark-circle', title: 'Mark what you’ve climbed' },
+  { band: 2, icon: 'cube', title: 'Scan a wall' },
 ];
 
 type Page = 'welcome' | 'create' | 'sign-in';
@@ -121,19 +122,14 @@ function Welcome({ width, wide, onCreate, onSignIn }: { width: number; wide: boo
   );
 }
 
-function Perk({ band, icon, title, detail, stacked }: (typeof PERKS)[number] & { stacked?: boolean }) {
+function Perk({ band, icon, title, stacked }: (typeof PERKS)[number] & { stacked?: boolean }) {
   const tint = useTint(band);
   return (
     <View style={stacked ? styles.perkStacked : styles.perk}>
       <View style={[styles.perkIcon, { backgroundColor: tint.bg }]}>
         <Ionicons name={icon} size={22} color={tint.text} />
       </View>
-      <View style={stacked ? null : styles.flex}>
-        <AppText style={styles.bold}>{title}</AppText>
-        <AppText type="small" color="textSecondary">
-          {detail}
-        </AppText>
-      </View>
+      <AppText style={[styles.bold, stacked ? null : styles.flex]}>{title}</AppText>
     </View>
   );
 }
@@ -239,7 +235,7 @@ function SignIn({ width, wide, onBack, onCreate }: { width: number; wide: boolea
     signIn.reset();
   };
   return (
-    <FormPage width={width} wide={wide} title="Welcome back" lead="Sign in to see your climbs, saves and scans." onBack={onBack}>
+    <FormPage width={width} wide={wide} title="Sign in" onBack={onBack}>
       <Field
         icon="mail-outline"
         value={email}
@@ -270,7 +266,7 @@ function SignIn({ width, wide, onBack, onCreate }: { width: number; wide: boolea
   );
 }
 
-/** A form under a dark top with a Back button, a title and a line about it. */
+/** A form under a dark top with a Back button, a title and, where there's something to explain, a line about it. */
 function FormPage({
   width,
   wide,
@@ -282,7 +278,7 @@ function FormPage({
   width: number;
   wide: boolean;
   title: string;
-  lead: string;
+  lead?: string;
   onBack: () => void;
   children: ReactNode;
 }) {
@@ -303,7 +299,7 @@ function FormPage({
         <View style={[styles.formTop, wide && styles.column]}>
           <BackButton onPress={onBack} variant="glass" />
           <Display style={styles.formTitle}>{title}</Display>
-          <AppText style={styles.lead}>{lead}</AppText>
+          {lead ? <AppText style={styles.lead}>{lead}</AppText> : null}
         </View>
       </View>
       <View style={[styles.sheet, { backgroundColor: theme.background }]}>
