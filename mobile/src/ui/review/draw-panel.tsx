@@ -6,7 +6,8 @@ import { AppText } from '@/ui/text';
 
 /**
  * Drawing controls for the selected route, which open under its row in the
- * review panel: draw, undo, clear, save, and delete the saved line.
+ * review panel: draw, undo, clear, save, and delete the saved line. The open
+ * row is gray, so the buttons that aren't the main one are the page's color.
  */
 export function DrawPanel({
   points,
@@ -57,13 +58,14 @@ export function DrawPanel({
         label={drawing ? 'Stop drawing' : points ? 'Add points' : 'Draw line'}
         onPress={() => onDraw(!drawing)}
         primary={!drawing && !unsaved}
+        onCard
       />
       <View style={styles.row}>
         <View style={styles.flex}>
-          <ActionButton icon="arrow-undo" label="Undo" onPress={onUndo} disabled={!points || busy} />
+          <ActionButton icon="arrow-undo" label="Undo" onPress={onUndo} disabled={!points || busy} onCard />
         </View>
         <View style={styles.flex}>
-          <ActionButton icon="close" label="Clear" onPress={onClear} disabled={!points || busy} />
+          <ActionButton icon="close" label="Clear" onPress={onClear} disabled={!points || busy} onCard />
         </View>
       </View>
       <ActionButton
@@ -73,7 +75,7 @@ export function DrawPanel({
         primary={unsaved}
         disabled={!unsaved || points < 2 || busy}
       />
-      {savedLine ? <ActionButton icon="trash-outline" label="Delete saved line" onPress={onDelete} disabled={busy} /> : null}
+      {savedLine ? <ActionButton icon="trash-outline" label="Delete saved line" onPress={onDelete} disabled={busy} onCard /> : null}
     </View>
   );
 }

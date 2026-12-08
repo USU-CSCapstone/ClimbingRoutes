@@ -30,18 +30,24 @@ export function closeScan() {
   router.dismiss();
 }
 
-/** A full-width button. The primary one is ink, as across the app. */
+/**
+ * A full-width button. The primary one is ink, as across the app. The others
+ * are soft gray, or the page's own color with `onCard`, for a button that sits
+ * on a gray card and would vanish into it.
+ */
 export function ActionButton({
   label,
   icon,
   onPress,
   primary,
+  onCard,
   disabled,
 }: {
   label: string;
   icon?: IconName;
   onPress?: () => void;
   primary?: boolean;
+  onCard?: boolean;
   disabled?: boolean;
 }) {
   const theme = useTheme();
@@ -50,7 +56,7 @@ export function ActionButton({
     ? disabledColors(theme)
     : primary
       ? { bg: theme.text, fg: theme.background }
-      : { bg: theme.backgroundElement, fg: theme.text };
+      : { bg: onCard ? theme.background : theme.backgroundElement, fg: theme.text };
   return (
     <Pressable
       role="button"
