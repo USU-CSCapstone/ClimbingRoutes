@@ -6,7 +6,7 @@ import { type ThemeColor } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 export type AppTextProps = TextProps & {
-  type?: 'body' | 'title' | 'heading' | 'small' | 'label';
+  type?: 'body' | 'title' | 'heading' | 'small';
   color?: ThemeColor;
 };
 
@@ -34,7 +34,6 @@ const styles = StyleSheet.create({
   title: { fontSize: 30, lineHeight: 36, fontWeight: '700' },
   heading: { fontSize: 20, lineHeight: 26, fontWeight: '700' },
   small: { fontSize: 15, lineHeight: 20 },
-  label: { fontSize: 13, lineHeight: 18, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 },
 });
 
 // No weight beside the family: the file is the weight, and asking for more would thicken it again on the web.

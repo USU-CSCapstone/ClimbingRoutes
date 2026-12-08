@@ -1,14 +1,15 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import type { ComponentProps } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
-import { MaxContentWidth, Spacing, TapTarget } from '@/constants/theme';
+import { Spacing, TapTarget } from '@/constants/theme';
 import { useArea } from '@/data/queries';
 import { useTheme } from '@/hooks/use-theme';
-import { Loading, Message, PageTitle } from '@/ui/components';
-import { wallPageHref } from '@/ui/nav';
-import { CloseButton, scanHref } from '@/ui/scan/controls';
+import { Loading, Message } from '@/ui/components';
+import { wallHref } from '@/ui/nav';
+import { Page, PageFrame } from '@/ui/page';
+import { scanHref } from '@/ui/scan/controls';
 import { AppText } from '@/ui/text';
 
 /**
@@ -24,62 +25,45 @@ export default function ScanStartScreen() {
   const web = Platform.OS === 'web';
 
   const close = () =>
-    router.canGoBack() ? router.back() : router.replace(wallPageHref(wall));
-  const header = (
-    <Stack.Screen
-      options={{
-        title: scan ? 'Resume scan' : 'Scan this wall',
-        headerLeft: () => <CloseButton onPress={close} />,
-      }}
-    />
-  );
+    router.canGoBack() ? router.back() : router.replace(wallHref(wall));
 
   let gate = null;
   if (area.isPending) gate = <Loading />;
   else if (area.error) gate = <Message title="Couldn't load this wall" detail={area.error.message} />;
   else if (!area.data) gate = <Message title="Wall not found" />;
   else if (!area.data.isLeaf) gate = <Message title="Pick a wall to scan" detail="A scan covers one wall, not a whole area." />;
-  if (gate || !area.data) {
-    return (
-      <>
-        {header}
-        {gate}
-      </>
-    );
-  }
+  if (gate || !area.data) return <PageFrame onClose={close}>{gate}</PageFrame>;
 
   return (
-    <>
-      {header}
-      <ScrollView contentContainerStyle={styles.page}>
-        <PageTitle>{area.data.name}</PageTitle>
-        <AppText color="textSecondary">
-          Photograph this wall, and the team will make it into a 3D model with its routes drawn on.
-        </AppText>
-        <AppText type="heading" style={styles.question}>
-          How do you want to add the photos?
-        </AppText>
-        <LaneOption
-          icon="camera-outline"
-          title="Take photos in the app"
-          detail={
-            web
-              ? 'Open the app on your phone to use the camera.'
-              : 'The app guides you along the wall, one photo per step.'
-          }
-          disabled={web}
-          onPress={() => router.push(scanHref(wall, 'guide'))}
-        />
-        <LaneOption
-          icon="images-outline"
-          title="Upload photos you took"
-          detail={
-            web ? 'Pick photos of the wall from your computer.' : "Pick photos of the wall from your phone's library."
-          }
-          onPress={() => router.push(scanHref(wall, 'upload'))}
-        />
-      </ScrollView>
-    </>
+    // The first screen of the flow, so it has Close where the others have Back.
+    <Page title={scan ? 'Resume scan' : 'Scan this wall'} onClose={close}>
+      <AppText color="textSecondary">
+        Photograph <AppText style={styles.wall}>{area.data.name}</AppText>, and the team will make it into a 3D model with its routes drawn
+        on.
+      </AppText>
+      <AppText type="heading" style={styles.question}>
+        How do you want to add the photos?
+      </AppText>
+      <LaneOption
+        icon="camera-outline"
+        title="Take photos in the app"
+        detail={
+          web
+            ? 'Open the app on your phone to use the camera.'
+            : 'The app guides you along the wall, one photo per step.'
+        }
+        disabled={web}
+        onPress={() => router.push(scanHref(wall, 'guide'))}
+      />
+      <LaneOption
+        icon="images-outline"
+        title="Upload photos you took"
+        detail={
+          web ? 'Pick photos of the wall from your computer.' : "Pick photos of the wall from your phone's library."
+        }
+        onPress={() => router.push(scanHref(wall, 'upload'))}
+      />
+    </Page>
   );
 }
 
@@ -124,13 +108,7 @@ function LaneOption({
 }
 
 const styles = StyleSheet.create({
-  page: {
-    width: '100%',
-    maxWidth: MaxContentWidth,
-    alignSelf: 'center',
-    padding: Spacing.three,
-    gap: Spacing.three,
-  },
+  wall: { fontWeight: '700' },
   question: { marginTop: Spacing.two },
   option: {
     minHeight: TapTarget,

@@ -26,7 +26,7 @@ type Steps = { label: string; value: number }[];
 
 const YDS_PRESETS: { label: string; range: GradeRange }[] = [
   { label: '5.7 and under', range: { min: 0, max: 7 } },
-  { label: '5.8–5.9', range: { min: 8, max: 9 } },
+  { label: '5.8 to 5.9', range: { min: 8, max: 9 } },
   { label: '5.10', range: { min: 10, max: 10.75 } },
   { label: '5.11', range: { min: 11, max: 11.75 } },
   { label: '5.12', range: { min: 12, max: 12.75 } },
@@ -35,8 +35,8 @@ const YDS_PRESETS: { label: string; range: GradeRange }[] = [
 
 const V_PRESETS: { label: string; range: GradeRange }[] = [
   { label: 'V2 and under', range: { min: -1, max: 2 } },
-  { label: 'V3–V5', range: { min: 3, max: 5 } },
-  { label: 'V6–V8', range: { min: 6, max: 8 } },
+  { label: 'V3 to V5', range: { min: 3, max: 5 } },
+  { label: 'V6 to V8', range: { min: 6, max: 8 } },
   { label: 'V9 and up', range: { min: 9, max: 17 } },
 ];
 

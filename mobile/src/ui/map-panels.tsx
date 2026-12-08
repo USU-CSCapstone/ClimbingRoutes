@@ -4,38 +4,36 @@ import { Animated, FlatList, type StyleProp, StyleSheet, View, type ViewStyle } 
 
 import { Spacing } from '@/constants/theme';
 import type { MapArea, MapNode } from '@/core/types';
-import { useHasModel, useLatestModel } from '@/data/models';
+import { useLatestModel } from '@/data/models';
 import { type MapDot, useMapArea } from '@/data/queries';
 import { useTheme } from '@/hooks/use-theme';
 import {
   Button,
-  Chips,
   climbCount,
+  CloseButton,
   count,
   disciplineText,
-  IconButton,
+  Facts,
   Message,
   SectionHeader,
   SkeletonRows,
 } from '@/ui/components';
 import { Display, NATIVE_DRIVER } from '@/ui/kit';
-import { useHrefs, wallHref } from '@/ui/nav';
+import { useHrefs } from '@/ui/nav';
 import { PlaceRow, WallRouteRow } from '@/ui/rows';
-import { scanHref } from '@/ui/scan/controls';
 import { AppText } from '@/ui/text';
-import { GradeBar, placeName } from '@/ui/wall/parts';
+import { GradeBar, placeName, WallFacts } from '@/ui/wall/parts';
 import { useWall } from '@/ui/wall/use-wall';
 
 /**
- * A wall picked on the map: where it is, its facts and grades, a way into it in
- * 3D, or to scan it when it has no model, its page, and its routes, left to right.
+ * A wall picked on the map: where it is, its facts and grades, the way to its
+ * page, and its routes, left to right. The wall's page is where its 3D model
+ * is, or the offer to scan it, so the panel has the one button for either.
  */
 export function WallPanel({ node, onClose }: { node: MapNode; onClose: () => void }) {
   const hrefs = useHrefs();
-  const hasModel = useHasModel(node.uuid);
   const model = useLatestModel(node.uuid);
   const { area, routes, linesKnown, facts, place, routesMessage } = useWall(node.uuid, model.data?.id ?? undefined, null);
-  const boulder = area.data?.isBoulder ?? false;
   return (
     <FlatList
       data={routes}
@@ -43,21 +41,10 @@ export function WallPanel({ node, onClose }: { node: MapNode; onClose: () => voi
       ListHeaderComponent={
         <View style={styles.header}>
           <PanelTitle place={place} title={node.name} onClose={onClose} />
-          <Chips labels={facts} />
+          <WallFacts facts={facts} routes={routes} />
           <GradeBar routes={routes} />
           <View style={styles.actions}>
-            {hasModel ? (
-              <Button label="View in 3D" icon="cube-outline" size="small" onPress={() => router.push(wallHref(node.uuid))} />
-            ) : boulder ? null : (
-              <Button label="Scan this wall" icon="scan-outline" size="small" onPress={() => router.push(scanHref(node.uuid))} />
-            )}
-            <Button
-              label="Wall page"
-              trailingIcon="chevron-forward"
-              variant="secondary"
-              size="small"
-              onPress={() => router.push(hrefs.wall(node.uuid))}
-            />
+            <Button label="Wall page" trailingIcon="chevron-forward" size="small" onPress={() => router.push(hrefs.wall(node.uuid))} />
           </View>
           <SectionHeader title="Routes" detail={routes.length ? 'Left to right' : undefined} style={styles.section} />
           {area.isPending ? (
@@ -107,15 +94,9 @@ export function AreaPanel({
       ListHeaderComponent={
         <View style={styles.header}>
           <PanelTitle place={placeName(area)} title={node.name} onClose={onClose} />
-          <Chips labels={areaFacts(node.totalClimbs, children)} />
+          <Facts facts={areaFacts(node.totalClimbs, children)} />
           <View style={styles.actions}>
-            <Button
-              label="Area page"
-              trailingIcon="chevron-forward"
-              variant="secondary"
-              size="small"
-              onPress={() => router.push(hrefs.area(node.uuid))}
-            />
+            <Button label="Area page" trailingIcon="chevron-forward" size="small" onPress={() => router.push(hrefs.area(node.uuid))} />
           </View>
           <SectionHeader title="Walls and areas" style={styles.section} />
           {isPending ? (
@@ -171,7 +152,7 @@ function PanelTitle({ place, title, onClose }: { place: string | null; title: st
           {title}
         </Display>
       </View>
-      <IconButton icon="close" label="Close" onPress={onClose} size={36} />
+      <CloseButton onPress={onClose} />
     </View>
   );
 }

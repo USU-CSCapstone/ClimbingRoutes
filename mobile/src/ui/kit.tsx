@@ -17,6 +17,7 @@ import {
 } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
+import { Colors } from '@/constants/theme';
 import { AppText, type AppTextProps } from '@/ui/text';
 
 /** The web has no native animation driver. */
@@ -33,6 +34,8 @@ export const NO_CLICK_FOCUS: object | null =
   Platform.OS === 'web' ? { onMouseDown: (e: { preventDefault(): void }) => e.preventDefault() } : null;
 /** Text on a route's own color. */
 export const INK = '#0B0C0E';
+/** Dark glass, for controls and words that float over a picture or the 3D model. The same in both themes. */
+export const OnModel = { background: 'rgba(15, 16, 19, 0.78)', text: Colors.dark.text, muted: Colors.dark.textSecondary };
 
 /** Whether the phone asks for less motion. Null until the phone has answered. */
 export function useReduceMotion(): boolean | null {

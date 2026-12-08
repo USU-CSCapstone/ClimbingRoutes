@@ -6,11 +6,12 @@ import { type Href, router } from 'expo-router';
 import { type ReactNode, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { Difficulty, MaxContentWidth, Spacing } from '@/constants/theme';
 import type { DifficultyBand } from '@/core/grades';
 import { cleanUsername, USERNAME_HINT, usernameProblem } from '@/core/username';
 import { useSignIn, useSignUp, useUsernameAvailable } from '@/data/auth';
 import { useTheme } from '@/hooks/use-theme';
+import { BackButton } from '@/ui/components';
 import { FEATURED_WALL } from '@/ui/home/featured-wall';
 import { SHEET_OVERLAP } from '@/ui/home/hero';
 import { CLIP, Display, Fade } from '@/ui/home/kit';
@@ -19,7 +20,7 @@ import { ActionButton } from '@/ui/scan/controls';
 import { AppText } from '@/ui/text';
 import { WallCut } from '@/ui/tips/art';
 import { VIEWER_BACKGROUND } from '@/ui/wall/model-layer';
-import { OnModel, RoundButton } from '@/ui/wall/parts';
+import { OnModel } from '@/ui/wall/parts';
 
 /** The shortest password the server takes. */
 const PASSWORD_MIN = 6;
@@ -29,9 +30,9 @@ const HERO = 300;
 const FORM_WIDTH = 480;
 
 const PERKS: { band: DifficultyBand; icon: IconName; title: string; detail: string }[] = [
-  { band: 1, icon: 'bookmark', title: 'Save routes', detail: 'Line up what you want to climb next.' },
-  { band: 0, icon: 'checkmark-circle', title: 'Mark what you’ve climbed', detail: 'Watch your grades stack up.' },
-  { band: 2, icon: 'cube', title: 'Scan a wall', detail: 'Follow it until it’s a wall in 3D.' },
+  { band: 1, icon: 'bookmark', title: 'Save routes', detail: 'Keep a list of routes to climb.' },
+  { band: 0, icon: 'checkmark-circle', title: 'Mark what you’ve climbed', detail: 'See what you’ve done, by grade and by day.' },
+  { band: 2, icon: 'cube', title: 'Scan a wall', detail: 'See where each of your scans has got to.' },
 ];
 
 type Page = 'welcome' | 'create' | 'sign-in';
@@ -48,7 +49,6 @@ function Welcome({ width, wide, onCreate, onSignIn }: { width: number; wide: boo
   const title = (
     <>
       <Display style={[styles.title, wide && styles.titleWide]}>{'Keep track of\nyour climbing'}</Display>
-      <AppText style={styles.lead}>One free account for all of it.</AppText>
     </>
   );
   const buttons = (
@@ -175,7 +175,7 @@ function CreateAccount({ width, wide, onBack, onSignIn }: { width: number; wide:
         textContentType="username"
         maxLength={20}
         returnKeyType="next"
-        end={free === true ? <Ionicons name="checkmark-circle" size={22} color="#639922" /> : null}
+        end={free === true ? <Ionicons name="checkmark-circle" size={22} color={Difficulty[0].mark} /> : null}
       />
       {problem ? (
         <Help tone="bad">{problem}</Help>
@@ -301,7 +301,7 @@ function FormPage({
           ]}
         />
         <View style={[styles.formTop, wide && styles.column]}>
-          <RoundButton icon="chevron-back" label="Back" onPress={onBack} onModel size={42} />
+          <BackButton onPress={onBack} variant="glass" />
           <Display style={styles.formTitle}>{title}</Display>
           <AppText style={styles.lead}>{lead}</AppText>
         </View>

@@ -88,7 +88,7 @@ function RoutePills({
           <AppText numberOfLines={1} style={styles.pillName}>
             {route.name}
           </AppText>
-          {climbed.has(route.uuid) ? <Ionicons name="checkmark-circle" size={18} color={Difficulty[0].bar} /> : null}
+          {climbed.has(route.uuid) ? <Ionicons name="checkmark-circle" size={18} color={Difficulty[0].mark} /> : null}
           <GradePill grade={route.grade} />
         </Pressable>
       ))}
@@ -122,7 +122,7 @@ function RouteCards({
   const spacing = useRef(interval);
   const settle = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // A route picked on the model or with the arrows slides its card into place.
+  // A route picked on the model slides its card into place.
   useEffect(() => {
     if (resting.current === index) return;
     resting.current = index;
@@ -193,8 +193,6 @@ function RouteCards({
             total={routes.length}
             linesKnown={linesKnown}
             active={i === index}
-            onPrevious={() => onSelect(routes[i - 1]?.uuid ?? item.uuid)}
-            onNext={() => onSelect(routes[i + 1]?.uuid ?? item.uuid)}
             onClose={() => onSelect(null)}
             onMore={() => onMore(item)}
             style={{ width: cardWidth }}

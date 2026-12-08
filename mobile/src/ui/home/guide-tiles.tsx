@@ -5,18 +5,16 @@ import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Spacing } from '@/constants/theme';
-import { ROOT_AREA } from '@/core/config';
-import { useArea } from '@/data/queries';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
-import { climbCount } from '@/ui/components';
 import { Display, Fade, GoCircle, Pressy } from '@/ui/home/kit';
 import { AppText } from '@/ui/text';
 import { VIEWER_BACKGROUND } from '@/ui/wall/model-layer';
 
 /**
  * A piece of the app's own map, zoomed to Utah and Colorado with the other dots
- * left out, captured at 750 × 300. It's light in both themes, like the map.
+ * left out, captured at 750 × 300. The map is light in both themes, so in the
+ * dark theme the still is dimmed to sit in its dark tile.
  */
 const MAP_PICTURE = require('@/assets/images/home-map.jpg');
 const MAP_ASPECT = 2.5;
@@ -27,13 +25,9 @@ const MAP_ASPECT = 2.5;
  * and a piece of the map.
  */
 export function GuideTiles({ wide }: { wide: boolean }) {
-  const usa = useArea(ROOT_AREA.uuid);
   return (
     <View style={styles.tiles}>
-      <Tile
-        title="Explore"
-        detail={usa.data ? climbCount(usa.data.totalClimbs) : 'Browse by state'}
-        href="/(tabs)/(explore)/explore">
+      <Tile title="Explore" detail="Browse by state" href="/(tabs)/(explore)/explore">
         <PathPreview />
       </Tile>
       <Tile title="Map" detail="Crags and 3D walls" href="/(tabs)/(map)/map">
@@ -98,17 +92,27 @@ function PathPreview() {
  */
 function MapPreview({ wide }: { wide: boolean }) {
   const theme = useTheme();
+  const dark = useColorScheme() === 'dark';
   return (
     <>
       <View style={styles.mapFrame}>
-        <Image source={MAP_PICTURE} contentFit="cover" style={[styles.map, wide && styles.mapWide]} />
+        <Image source={MAP_PICTURE} contentFit="cover" style={[styles.map, wide && styles.mapWide, dark && styles.mapDark]} />
       </View>
+      {/* A bright map straight onto a dark tile made a hard edge, so the dark theme's fade starts at the top. */}
       <Fade
         color={theme.backgroundElement}
-        stops={[
-          [0.55, 0],
-          [1, 1],
-        ]}
+        stops={
+          dark
+            ? [
+                [0, 0.25],
+                [0.5, 0.55],
+                [1, 1],
+              ]
+            : [
+                [0.55, 0],
+                [1, 1],
+              ]
+        }
       />
     </>
   );
@@ -142,4 +146,5 @@ const styles = StyleSheet.create({
   mapFrame: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center' },
   map: { width: '132%', aspectRatio: MAP_ASPECT },
   mapWide: { width: '100%' },
+  mapDark: { opacity: 0.55 },
 });

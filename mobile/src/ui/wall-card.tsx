@@ -5,7 +5,7 @@ import { useId } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 
-import { Difficulty, SerifFont, Spacing, UngradedLine } from '@/constants/theme';
+import { Difficulty, Spacing, UngradedLine } from '@/constants/theme';
 import { difficultyBand } from '@/core/grades';
 import type { Grade, Uuid } from '@/core/types';
 import { wallRoutes } from '@/core/walls';
@@ -25,18 +25,21 @@ export const CARD_HEIGHT = 264;
 /** The featured still is shown this many times the card's width, and shifted, so its routes fill the card. */
 const STILL = { scale: 700 / CARD_WIDTH, left: -98 / CARD_WIDTH, top: -98 / CARD_WIDTH };
 
-/** One wall, dark like the 3D view it opens: its picture or its colors, what's drawn on it, and its grades as a bar. */
+/**
+ * One wall with a 3D model, dark like the model its page opens with: its picture
+ * or its colors, what's drawn on it, and its grades as a bar.
+ */
 export function WallCard({
   uuid,
   width,
   height = CARD_HEIGHT,
-  label,
+  showPlace = true,
 }: {
   uuid: Uuid;
-  width: number | '100%';
+  width: number;
   height?: number;
-  /** In place of the wall's name, for a card on the wall's own page, like "Open the 3D wall". */
-  label?: { title: string; detail: string };
+  /** Where the wall is, under its name. Off on the page of the area it's in, which would only say its own name again. */
+  showPlace?: boolean;
 }) {
   const area = useArea(uuid);
   const model = useLatestModel(uuid);
@@ -52,10 +55,8 @@ export function WallCard({
   // wallFacts gives the count, then the grade range if any route is graded, then what's drawn.
   const range = wallFacts(routes, false)[1];
   const badges = [linesKnown ? (drawn === 1 ? '1 route drawn' : `${drawn} routes drawn`) : null, range ?? null].filter((b): b is string => b != null);
-  const place = placeName(area.data);
+  const place = showPlace ? placeName(area.data) : null;
   const counts = bandCounts(routes);
-  // The featured still is placed for a card 308 wide; a wider card shows it at that size, from the left.
-  const still = typeof width === 'number' ? width : 308;
   const most = counts.indexOf(Math.max(...counts));
 
   return (
@@ -68,7 +69,7 @@ export function WallCard({
         <Image
           source={FEATURED_WALL.drawn}
           contentFit="fill"
-          style={[styles.still, { width: still * STILL.scale, left: still * STILL.left, top: still * STILL.top }]}
+          style={[styles.still, { width: width * STILL.scale, left: width * STILL.left, top: width * STILL.top }]}
         />
       ) : (
         // No picture of this wall yet, so it glows in the color of most of its routes.
@@ -82,37 +83,29 @@ export function WallCard({
           [1, 0.94],
         ]}
       />
-      {label ? null : (
-        <View style={styles.badges}>
-          {badges.map((badge, i) => (
-            <View key={badge} style={styles.badge}>
-              {i === 0 && linesKnown ? <Ionicons name="cube-outline" size={14} color={OnModel.text} /> : null}
-              <AppText style={styles.badgeText}>{badge}</AppText>
-            </View>
-          ))}
-        </View>
-      )}
+      <View style={styles.badges}>
+        {badges.map((badge, i) => (
+          <View key={badge} style={styles.badge}>
+            {i === 0 && linesKnown ? <Ionicons name="cube-outline" size={14} color={OnModel.text} /> : null}
+            <AppText style={styles.badgeText}>{badge}</AppText>
+          </View>
+        ))}
+      </View>
       <View style={styles.info}>
         <View style={styles.nameRow}>
           <View style={styles.flex}>
-            {label ? (
-              <Display numberOfLines={1} style={styles.label}>
-                {label.title}
-              </Display>
-            ) : (
-              <AppText numberOfLines={1} style={[styles.name, { fontFamily: SerifFont }]}>
-                {area.data.name}
-              </AppText>
-            )}
-            {label || place ? (
+            <Display numberOfLines={1} style={styles.name}>
+              {area.data.name}
+            </Display>
+            {place ? (
               <AppText numberOfLines={1} style={styles.place}>
-                {label ? label.detail : place}
+                {place}
               </AppText>
             ) : null}
           </View>
           <GoCircle size={40} background={OnModel.text} color={VIEWER_BACKGROUND} />
         </View>
-        {!label && counts.some(Boolean) ? (
+        {counts.some(Boolean) ? (
           <View style={styles.grades}>
             {counts.map((count, band) =>
               count ? <View key={Difficulty[band].name} style={[styles.grade, { flex: count, backgroundColor: Difficulty[band].line }]} /> : null,
@@ -166,8 +159,7 @@ const styles = StyleSheet.create({
   badgeText: { color: OnModel.text, fontSize: 12.5, lineHeight: 17, fontWeight: '600' },
   info: { position: 'absolute', left: 18, right: Spacing.three, bottom: Spacing.three },
   nameRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 10 },
-  name: { color: OnModel.text, fontSize: 31, lineHeight: 35 },
-  label: { color: OnModel.text, fontSize: 24, lineHeight: 29, letterSpacing: -0.6 },
+  name: { color: OnModel.text, fontSize: 26, lineHeight: 31, letterSpacing: -0.8 },
   place: { color: OnModel.muted, fontSize: 14, lineHeight: 18 },
   grades: { flexDirection: 'row', gap: 3, marginTop: 14 },
   grade: { height: 5, borderRadius: 3 },

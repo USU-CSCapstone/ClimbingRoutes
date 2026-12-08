@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { type Href, router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { Spacing } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
@@ -69,5 +69,6 @@ const styles = StyleSheet.create({
     paddingRight: Spacing.three - Spacing.one,
   },
   raised: { height: RAISED_HEIGHT, borderRadius: RAISED_HEIGHT / 2, borderWidth: 1, boxShadow: '0 8px 24px rgba(0, 0, 0, 0.22)' },
-  input: { flex: 1, fontSize: 17, height: HEIGHT },
+  // No browser focus ring on the web: it drew a hard rectangle inside the pill. ('none' isn't in React Native's types.)
+  input: { flex: 1, fontSize: 17, height: HEIGHT, ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null) },
 });

@@ -2,7 +2,7 @@ import { type Href, router } from 'expo-router';
 import { type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Difficulty, SerifFont, Spacing } from '@/constants/theme';
+import { Difficulty, Spacing } from '@/constants/theme';
 import type { Scan } from '@/core/capture';
 import { dayLabel, toDay } from '@/core/days';
 import { SCAN_STEPS } from '@/core/scan-progress';
@@ -13,6 +13,7 @@ import { useScans } from '@/data/scans';
 import { useUploadProgress } from '@/data/uploads';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
+import { Button, PhotoTipsButton } from '@/ui/components';
 import { Display } from '@/ui/home/kit';
 import { Busy, Chip, Empty, GUTTER, PillButton, useTint } from '@/ui/profile/kit';
 import { ActionButton, scanHref } from '@/ui/scan/controls';
@@ -50,7 +51,9 @@ export function ScansTab() {
         icon="cube-outline"
         title="No scans yet"
         detail="Photograph a wall with your phone and follow it here until it’s a wall in 3D.">
-        <ActionButton icon="camera-outline" label="How to photograph a wall" onPress={() => router.push('/photo-tips')} primary />
+        <View style={styles.center}>
+          <PhotoTipsButton />
+        </View>
       </Empty>
     );
   }
@@ -113,12 +116,8 @@ function SentCard({ scan }: { scan: MyScan }) {
         {when}
         <Why reason={stage.reason?.trim() || NO_REASON} />
         <View style={styles.buttons}>
-          <View style={styles.flex}>
-            <ActionButton label="Photo tips" onPress={() => router.push('/photo-tips')} />
-          </View>
-          <View style={styles.flex}>
-            <ActionButton icon="camera-outline" label="Scan again" onPress={() => router.push(scanHref(wall))} primary />
-          </View>
+          <Button icon="scan-outline" label="Scan again" onPress={() => router.push(scanHref(wall))} size="small" />
+          <PhotoTipsButton />
         </View>
       </Card>
     );
@@ -151,9 +150,9 @@ function Card({
   return (
     <View style={[styles.card, { borderColor: theme.border }]}>
       <View style={styles.cardTop}>
-        <AppText numberOfLines={1} style={[styles.wallName, { fontFamily: SerifFont }]}>
+        <Display numberOfLines={1} style={styles.wallName}>
           {name}
-        </AppText>
+        </Display>
         {chip}
         {end?.(name)}
       </View>
@@ -178,7 +177,7 @@ function Why({ reason }: { reason: string }) {
 /** The four steps as dots on a line, filled up to the one the scan is at. */
 function Steps({ at }: { at: number }) {
   const theme = useTheme();
-  const blue = Difficulty[1].bar;
+  const blue = Difficulty[1].mark;
   return (
     <View accessible accessibilityLabel={`Step ${at + 1} of ${SCAN_STEPS.length}: ${SCAN_STEPS[at]}`} style={styles.steps}>
       <View style={styles.track}>
@@ -219,10 +218,11 @@ const styles = StyleSheet.create({
   number: { fontSize: 34, lineHeight: 38, letterSpacing: -1 },
   card: { borderWidth: StyleSheet.hairlineWidth * 2, borderRadius: 16, paddingHorizontal: Spacing.three - Spacing.half, paddingVertical: Spacing.three - Spacing.one, gap: Spacing.one },
   cardTop: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two + Spacing.half },
-  wallName: { flex: 1, minWidth: 0, fontSize: 19, lineHeight: 24 },
+  wallName: { flex: 1, minWidth: 0, fontSize: 18, lineHeight: 24, letterSpacing: -0.4 },
   why: { borderRadius: 12, paddingHorizontal: Spacing.three - Spacing.one, paddingVertical: Spacing.two + Spacing.half, marginTop: Spacing.two, gap: Spacing.half },
   whyLabel: { fontSize: 12, lineHeight: 16, fontWeight: '700', letterSpacing: 0.5, textTransform: 'uppercase' },
-  buttons: { flexDirection: 'row', gap: Spacing.two, marginTop: Spacing.two },
+  buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two, marginTop: Spacing.two },
+  center: { alignItems: 'center' },
   steps: { marginTop: Spacing.two + Spacing.half, gap: Spacing.one },
   track: { flexDirection: 'row', alignItems: 'center' },
   segment: { flex: 1, flexDirection: 'row', alignItems: 'center' },

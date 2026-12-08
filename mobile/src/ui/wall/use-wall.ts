@@ -1,16 +1,14 @@
-import { router } from 'expo-router';
-
 import { hasFilters, matchesClimb } from '@/core/filters';
 import type { Uuid } from '@/core/types';
 import { wallRoutes } from '@/core/walls';
 import { useFilters } from '@/data/filters';
 import { useRouteLines } from '@/data/models';
 import { useArea } from '@/data/queries';
-import { wallPageHref } from '@/ui/nav';
+import { areaHref, backOr, EXPLORE } from '@/ui/nav';
 import { lineColor, placeName, wallFacts } from '@/ui/wall/parts';
 import type { ShownRoute } from '@/ui/wall/types';
 
-/** What both wall pages show: the wall's routes in order, with the lines drawn on its model if it has one. */
+/** What the wall page shows: the wall's routes in order, with the lines drawn on its model if it has one. */
 export function useWall(wallUuid: Uuid, modelId: string | undefined, selected: Uuid | null) {
   const area = useArea(wallUuid);
   const saved = useRouteLines(modelId);
@@ -38,10 +36,10 @@ export function useWall(wallUuid: Uuid, modelId: string | undefined, selected: U
         ? 'OpenBeta lists no routes on this wall'
         : null;
 
+  /** Back to wherever the wall was opened from. Opened from a link, it goes up to the area the wall is in. */
   function back() {
-    if (router.canGoBack()) router.back();
-    // Opened from a link: the wall's own page, which has its routes and the way up.
-    else router.replace(wallPageHref(wallUuid));
+    const parent = area.data?.path.at(-1);
+    backOr(parent ? areaHref(parent.uuid) : EXPLORE);
   }
 
   return {

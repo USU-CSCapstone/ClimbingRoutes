@@ -183,7 +183,7 @@ function appLink(): string | null {
   return Platform.OS === 'web' && typeof window !== 'undefined' ? window.location.origin : null;
 }
 
-const PITCH = 'Climbing Routes: every route drawn on a 3D model of the real wall.';
+const PITCH = 'Climbing Routes: a climbing guide with routes drawn on 3D models of real walls.';
 
 export function MoreRows({ label = 'More' }: { label?: string }) {
   const [note, setNote] = useState<string | null>(null);

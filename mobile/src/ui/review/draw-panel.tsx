@@ -1,17 +1,14 @@
 import { StyleSheet, View } from 'react-native';
 
 import { Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
 import { ActionButton } from '@/ui/scan/controls';
 import { AppText } from '@/ui/text';
-import type { ShownRoute } from '@/ui/wall/types';
 
 /**
- * Drawing controls for the selected route, at the foot of the review panel:
- * draw, undo, clear, save, and delete the saved line.
+ * Drawing controls for the selected route, which open under its row in the
+ * review panel: draw, undo, clear, save, and delete the saved line.
  */
 export function DrawPanel({
-  route,
   points,
   drawing,
   unsaved,
@@ -24,7 +21,6 @@ export function DrawPanel({
   onSave,
   onDelete,
 }: {
-  route: ShownRoute;
   points: number;
   drawing: boolean;
   /** The line differs from what's saved. */
@@ -40,7 +36,6 @@ export function DrawPanel({
   onSave: () => void;
   onDelete: () => void;
 }) {
-  const theme = useTheme();
   const hint = drawing
     ? 'Click holds on the rock from the start upward. Ctrl+Z undoes the last point, Esc stops.'
     : points
@@ -48,10 +43,7 @@ export function DrawPanel({
       : 'No line drawn yet.';
 
   return (
-    <View style={[styles.panel, { borderTopColor: theme.border, backgroundColor: theme.background }]}>
-      <AppText style={styles.title} numberOfLines={1}>
-        {`${route.number}. ${route.name}`}
-      </AppText>
+    <View style={styles.panel}>
       <AppText type="small" color="textSecondary">
         {hint}
       </AppText>
@@ -87,8 +79,7 @@ export function DrawPanel({
 }
 
 const styles = StyleSheet.create({
-  panel: { padding: Spacing.three, gap: Spacing.two, borderTopWidth: StyleSheet.hairlineWidth },
-  title: { fontWeight: '700' },
+  panel: { paddingHorizontal: Spacing.three, paddingBottom: Spacing.three, gap: Spacing.two },
   row: { flexDirection: 'row', gap: Spacing.two },
   flex: { flex: 1 },
 });

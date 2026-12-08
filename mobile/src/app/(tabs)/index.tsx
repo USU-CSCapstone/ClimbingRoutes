@@ -1,18 +1,19 @@
 import { useIsFocused } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { type ComponentRef, type ReactNode, useRef, useState } from 'react';
-import { Animated, type ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Animated, Platform, type ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { Credit } from '@/ui/components';
 import { GuideTiles } from '@/ui/home/guide-tiles';
 import { PhoneHero, SEAM_OVERLAP, SHEET_OVERLAP, WideHero } from '@/ui/home/hero';
 import { NATIVE_DRIVER, useRise } from '@/ui/home/kit';
 import { ScanSection } from '@/ui/home/scan-section';
+import { TOP_NAV_FROM } from '@/ui/top-nav';
 import { SearchBox } from '@/ui/home/search-box';
 import { WallList } from '@/ui/home/wall-list';
-import { AppText } from '@/ui/text';
 import { VIEWER_BACKGROUND } from '@/ui/wall/model-layer';
 
 /** From this width the wall sits beside the app's name instead of filling the top of the screen. */
@@ -32,6 +33,8 @@ export default function HomeScreen() {
   const focused = useIsFocused();
   const screen = useWindowDimensions();
   const wide = screen.width >= WIDE;
+  // A wide browser window has the app's name in the bar across its top, so the page doesn't say it again.
+  const topNav = Platform.OS === 'web' && screen.width >= TOP_NAV_FROM;
   const heroHeight = Math.round(Math.max(380, Math.min(500, (screen.height - safe.top) * 0.62)));
 
   const [scrollY] = useState(() => new Animated.Value(0));
@@ -56,7 +59,7 @@ export default function HomeScreen() {
         stickyHeaderIndices={wide ? undefined : [1]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}>
-        {wide ? <WideHero width={screen.width} /> : <PhoneHero width={screen.width} height={heroHeight} scrollY={scrollY} />}
+        {wide ? <WideHero width={screen.width} named={!topNav} /> : <PhoneHero width={screen.width} height={heroHeight} scrollY={scrollY} />}
         {wide ? (
           // Half over the dark band, half over the page.
           <View style={styles.seam}>
@@ -79,9 +82,9 @@ export default function HomeScreen() {
           <Rise delay={500} onLayout={setScanTop}>
             <ScanSection />
           </Rise>
-          <AppText type="small" color="textSecondary" style={styles.credit}>
-            Route data from OpenBeta
-          </AppText>
+          <View style={styles.credit}>
+            <Credit />
+          </View>
         </View>
       </Animated.ScrollView>
     </View>
@@ -114,5 +117,5 @@ const styles = StyleSheet.create({
   seam: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', paddingHorizontal: Spacing.three, marginTop: -SEAM_OVERLAP, zIndex: 1 },
   wideBody: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', paddingTop: Spacing.three + Spacing.one },
   gutter: { paddingHorizontal: Spacing.three },
-  credit: { textAlign: 'center' },
+  credit: { alignItems: 'center' },
 });

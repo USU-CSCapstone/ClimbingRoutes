@@ -7,7 +7,7 @@ import { Pressable, StyleSheet, Switch, View } from 'react-native';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { tap } from '@/ui/haptics';
-import { NO_CLICK_FOCUS } from '@/ui/home/kit';
+import { Display, NO_CLICK_FOCUS } from '@/ui/home/kit';
 import type { IconName } from '@/ui/profile/kit';
 import { AppText } from '@/ui/text';
 
@@ -19,11 +19,7 @@ export function Group({ label, children }: { label?: string; children: ReactNode
   const theme = useTheme();
   return (
     <View style={styles.group}>
-      {label ? (
-        <AppText type="label" color="textSecondary" style={styles.groupLabel}>
-          {label}
-        </AppText>
-      ) : null}
+      {label ? <Display style={styles.groupLabel}>{label}</Display> : null}
       <View style={[styles.panel, { backgroundColor: theme.backgroundElement }]}>{children}</View>
     </View>
   );
@@ -158,7 +154,7 @@ export function Choice<T extends string>({
 
 const styles = StyleSheet.create({
   group: { gap: Spacing.two },
-  groupLabel: { paddingHorizontal: Spacing.one },
+  groupLabel: { fontSize: 19, lineHeight: 24, letterSpacing: -0.4 },
   panel: { borderRadius: 18, overflow: 'hidden' },
   row: { minHeight: 60, justifyContent: 'center', paddingHorizontal: Spacing.three - Spacing.half, paddingVertical: Spacing.two + 1 },
   rowTop: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three - Spacing.one },
