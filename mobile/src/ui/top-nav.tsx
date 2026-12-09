@@ -3,9 +3,8 @@ import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import type { ComponentProps } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { Spacing } from '@/constants/theme';
+import { Spacing, WideContentWidth } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { contentWidth } from '@/ui/components';
 import { Display, NO_CLICK_FOCUS } from '@/ui/kit';
 import { AppText } from '@/ui/text';
 
@@ -16,8 +15,8 @@ export const TOP_NAV_FROM = 700;
 
 /**
  * The tabs in a wide browser window: one bar across the top, with the app's
- * name on the left and the five places on the right, in the same column the
- * pages keep to. A tab bar spread across the bottom of a wide window sat oddly
+ * name on the left and the five places on the right, in the same column Home
+ * keeps to. A tab bar spread across the bottom of a wide window sat oddly
  * under pages that only fill its middle. `icons` is each tab's icon, by its
  * route name.
  */
@@ -63,7 +62,9 @@ export function TopNav({ state, descriptors, emitter, navigateToTab, icons }: Bo
 const styles = StyleSheet.create({
   bar: { borderBottomWidth: StyleSheet.hairlineWidth },
   row: {
-    ...contentWidth,
+    width: '100%',
+    maxWidth: WideContentWidth,
+    alignSelf: 'center',
     height: 60,
     flexDirection: 'row',
     alignItems: 'center',

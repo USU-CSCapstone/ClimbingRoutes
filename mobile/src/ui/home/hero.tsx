@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 
-import { MaxContentWidth, Spacing } from '@/constants/theme';
+import type { ReactNode } from 'react';
+
+import { MaxContentWidth, Spacing, WideContentWidth } from '@/constants/theme';
 import { FEATURED_WALL } from '@/ui/home/featured-wall';
 import { CLIP, Display, EASE_OUT, Fade, NATIVE_DRIVER, useReduceMotion, useRise } from '@/ui/home/kit';
 import { WallStage } from '@/ui/home/wall-stage';
@@ -20,8 +22,8 @@ const SHADE_HEIGHT = 190;
 const FOCUS_X = 0.3;
 /** The share of a wide screen's content width the picture takes, beside the app's name. */
 const WIDE_PICTURE = 0.55;
-/** How tall the picture is when it has the whole width: enough to show every route from foot to top. */
-const BANNER_HEIGHT = 420;
+/** The widest the picture gets in a wide browser window, where it sits beside the search box. */
+const WEB_PICTURE = 600;
 
 /**
  * The top of Home on a phone: the wall fills the screen's width and stays where
@@ -85,24 +87,28 @@ export function PhoneHero({ width, height, scrollY }: { width: number; height: n
  * box isn't in here: the page lays it over the band's bottom edge, which is
  * what the extra room at the bottom is for.
  *
- * `named` puts the app's name on the left with the wall beside it. A wide
- * browser window already has the name in the bar across its top, so there the
- * wall takes the whole width instead.
+ * With no `children`, the app's name is on the left with the wall beside it.
+ * A wide browser window already has the name in the bar across its top, so
+ * there the page passes the search box and the ways into the guide as
+ * `children`, which take the left side, and the band reaches as wide as the bar.
  */
-export function WideHero({ width, named }: { width: number; named: boolean }) {
-  const inner = Math.min(width, MaxContentWidth) - Spacing.three * 2;
-  if (!named) {
+export function WideHero({ width, children }: { width: number; children?: ReactNode }) {
+  if (children) {
+    const room = Math.min(width, WideContentWidth) - Spacing.three * 2;
+    const pictureWidth = Math.min(WEB_PICTURE, Math.round(room * 0.5));
+    const pictureHeight = Math.round(pictureWidth / FEATURED_WALL.aspect);
     return (
       <View style={styles.band}>
-        <View style={styles.wideRow}>
-          <View style={[styles.widePicture, { width: inner, height: BANNER_HEIGHT }]}>
-            {/* Cut from the top only, so the routes' feet and their tags stay in the picture. */}
-            <WallStage width={inner} height={BANNER_HEIGHT} focusY={1} />
+        <View style={[styles.wideRow, styles.webRow]}>
+          <View style={styles.webSide}>{children}</View>
+          <View style={[styles.widePicture, { width: pictureWidth, height: pictureHeight }]}>
+            <WallStage width={pictureWidth} height={pictureHeight} />
           </View>
         </View>
       </View>
     );
   }
+  const inner = Math.min(width, MaxContentWidth) - Spacing.three * 2;
   const pictureWidth = Math.round(inner * WIDE_PICTURE);
   const pictureHeight = Math.round(pictureWidth / FEATURED_WALL.aspect);
   return (
@@ -142,5 +148,7 @@ const styles = StyleSheet.create({
     paddingBottom: Spacing.three + Spacing.one + SEAM_OVERLAP,
   },
   wideText: { flex: 1 },
+  webRow: { maxWidth: WideContentWidth, gap: Spacing.five, paddingVertical: Spacing.four },
+  webSide: { flex: 1, gap: Spacing.three },
   widePicture: { overflow: CLIP, borderRadius: 22 },
 });

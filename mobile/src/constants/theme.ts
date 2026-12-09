@@ -37,6 +37,8 @@ export const Spacing = {
 /** Minimum height for anything tappable, for use with gloves or one hand. */
 export const TapTarget = 56;
 export const MaxContentWidth = 800;
+/** Home and the bar across the top of a wide browser window reach this far, so a big window isn't mostly margin. */
+export const WideContentWidth = 1200;
 
 /**
  * One color per difficulty band, easiest first. `line` is the band's color wherever a route is shown

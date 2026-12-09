@@ -53,6 +53,9 @@ export async function loadModelBytes(
       const saved = await request<Saved | undefined>(db, 'readonly', (s) => s.get(cache.key)).catch(() => undefined);
       if (saved?.bytes && isWholeGlb(saved.bytes)) return { bytes: saved.bytes, fromCache: true, save: async () => {} };
       if (saved?.failed && !force) throw new WontOpenError(saved.failed);
+      // Try again starts clean. If the model opens but can't be saved, as with storage full or a private
+      // window, the old mark would otherwise stay and turn every later visit away from a model that works.
+      if (saved?.failed) await request(db, 'readwrite', (s) => s.delete(cache.key)).catch(() => {});
     }
   } finally {
     db?.close();

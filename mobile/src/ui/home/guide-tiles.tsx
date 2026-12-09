@@ -22,29 +22,30 @@ const MAP_ASPECT = 2.5;
 /**
  * The two ways into the guide, kept small beside the walls below them. Each
  * shows a little of what it opens: the last steps of the way down to a wall,
- * and a piece of the map.
+ * and a piece of the map. `onBand` is for when they sit on Home's dark band,
+ * which is the tiles' own color in dark mode, so they get an edge to stand out.
  */
-export function GuideTiles({ wide }: { wide: boolean }) {
+export function GuideTiles({ wide, onBand = false }: { wide: boolean; onBand?: boolean }) {
   return (
     <View style={styles.tiles}>
-      <Tile title="Explore" detail="Browse by state" href="/(tabs)/(explore)/explore">
+      <Tile title="Explore" detail="Browse by state" href="/(tabs)/(explore)/explore" edged={onBand}>
         <PathPreview />
       </Tile>
-      <Tile title="Map" detail="Crags and 3D walls" href="/(tabs)/(map)/map">
+      <Tile title="Map" detail="Crags and 3D walls" href="/(tabs)/(map)/map" edged={onBand}>
         <MapPreview wide={wide} />
       </Tile>
     </View>
   );
 }
 
-function Tile({ title, detail, href, children }: { title: string; detail: string; href: Href; children: ReactNode }) {
+function Tile({ title, detail, href, edged, children }: { title: string; detail: string; href: Href; edged: boolean; children: ReactNode }) {
   const theme = useTheme();
   return (
     <Pressy
       role="link"
       accessibilityLabel={`${title}: ${detail}`}
       onPress={() => router.navigate(href)}
-      style={[styles.tile, { backgroundColor: theme.backgroundElement }]}>
+      style={[styles.tile, { backgroundColor: theme.backgroundElement }, edged && { borderWidth: 1, borderColor: theme.border }]}>
       {/* The preview is a picture of the page, not something to read out. */}
       <View aria-hidden importantForAccessibility="no-hide-descendants" style={styles.preview}>
         {children}
