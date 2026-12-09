@@ -1,3 +1,5 @@
+import { Platform } from 'react-native';
+
 // High-contrast palette for reading outdoors in sunlight.
 
 export const Colors = {
@@ -36,9 +38,12 @@ export const Spacing = {
 
 /** Minimum height for anything tappable, for use with gloves or one hand. */
 export const TapTarget = 56;
-export const MaxContentWidth = 800;
-/** Home and the bar across the top of a wide browser window reach this far, so a big window isn't mostly margin. */
-export const WideContentWidth = 1200;
+/**
+ * The widest a page's column gets. A browser window is often far wider than a
+ * tablet, and a column kept to 800 left most of it as margin, so on the web
+ * every page and the bar across the top reach 1200.
+ */
+export const MaxContentWidth = Platform.OS === 'web' ? 1200 : 800;
 
 /**
  * One color per difficulty band, easiest first. `line` is the band's color wherever a route is shown

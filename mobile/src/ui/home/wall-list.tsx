@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { Spacing, WideContentWidth } from '@/constants/theme';
+import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { usePublishedWalls } from '@/data/models';
 import { useTheme } from '@/hooks/use-theme';
 import { FEATURED_WALL } from '@/ui/home/featured-wall';
@@ -24,7 +24,7 @@ export function WallList({ onAddWall }: { onAddWall: () => void }) {
   const walls = published ? [...published].sort((a, b) => Number(b === FEATURED_WALL.uuid) - Number(a === FEATURED_WALL.uuid) || a.localeCompare(b)) : [];
   if (!walls.length) return null;
 
-  const width = Math.min(CARD.width, Math.round(Math.min(screen.width, WideContentWidth) * 0.86));
+  const width = Math.min(CARD.width, Math.round(Math.min(screen.width, MaxContentWidth) * 0.86));
   return (
     <View>
       <View style={styles.head}>

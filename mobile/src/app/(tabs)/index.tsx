@@ -4,7 +4,7 @@ import { type ComponentRef, type ReactNode, useRef, useState } from 'react';
 import { Animated, Platform, type ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { MaxContentWidth, Spacing, WideContentWidth } from '@/constants/theme';
+import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { Credit } from '@/ui/components';
 import { GuideTiles } from '@/ui/home/guide-tiles';
@@ -33,7 +33,7 @@ export default function HomeScreen() {
   const focused = useIsFocused();
   const screen = useWindowDimensions();
   const wide = screen.width >= WIDE;
-  // A wide browser window has the app's name in the bar across its top, so the page doesn't say it again, and is laid out wider.
+  // A wide browser window has the app's name in the bar across its top, so the page doesn't say it again.
   const topNav = Platform.OS === 'web' && screen.width >= TOP_NAV_FROM;
   const heroHeight = Math.round(Math.max(380, Math.min(500, (screen.height - safe.top) * 0.62)));
 
@@ -60,7 +60,7 @@ export default function HomeScreen() {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}>
         {topNav ? (
-          // The search box and the two ways into the guide sit beside the wall, and the page reaches as wide as the bar.
+          // The search box and the two ways into the guide sit beside the wall, 
           <WideHero width={screen.width}>
             <SearchBox raised />
             <GuideTiles wide onBand />
@@ -129,7 +129,7 @@ const styles = StyleSheet.create({
   seam: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', paddingHorizontal: Spacing.three, marginTop: -SEAM_OVERLAP, zIndex: 1 },
   wideBody: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', paddingTop: Spacing.three + Spacing.one },
   // No overlap here: the body is narrower than the band, so the one-pixel tuck would show as a line across it.
-  webBody: { maxWidth: WideContentWidth, marginTop: 0, paddingTop: Spacing.four },
+  webBody: { marginTop: 0, paddingTop: Spacing.four },
   gutter: { paddingHorizontal: Spacing.three },
   credit: { alignItems: 'center' },
 });

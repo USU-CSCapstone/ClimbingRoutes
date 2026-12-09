@@ -3,7 +3,7 @@ import { Animated, StyleSheet, View } from 'react-native';
 
 import type { ReactNode } from 'react';
 
-import { MaxContentWidth, Spacing, WideContentWidth } from '@/constants/theme';
+import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { FEATURED_WALL } from '@/ui/home/featured-wall';
 import { CLIP, Display, EASE_OUT, Fade, NATIVE_DRIVER, useReduceMotion, useRise } from '@/ui/home/kit';
 import { WallStage } from '@/ui/home/wall-stage';
@@ -90,11 +90,11 @@ export function PhoneHero({ width, height, scrollY }: { width: number; height: n
  * With no `children`, the app's name is on the left with the wall beside it.
  * A wide browser window already has the name in the bar across its top, so
  * there the page passes the search box and the ways into the guide as
- * `children`, which take the left side, and the band reaches as wide as the bar.
+ * `children`, which take the left side.
  */
 export function WideHero({ width, children }: { width: number; children?: ReactNode }) {
   if (children) {
-    const room = Math.min(width, WideContentWidth) - Spacing.three * 2;
+    const room = Math.min(width, MaxContentWidth) - Spacing.three * 2;
     const pictureWidth = Math.min(WEB_PICTURE, Math.round(room * 0.5));
     const pictureHeight = Math.round(pictureWidth / FEATURED_WALL.aspect);
     return (
@@ -148,7 +148,7 @@ const styles = StyleSheet.create({
     paddingBottom: Spacing.three + Spacing.one + SEAM_OVERLAP,
   },
   wideText: { flex: 1 },
-  webRow: { maxWidth: WideContentWidth, gap: Spacing.five, paddingVertical: Spacing.four },
+  webRow: { gap: Spacing.five, paddingVertical: Spacing.four },
   webSide: { flex: 1, gap: Spacing.three },
   widePicture: { overflow: CLIP, borderRadius: 22 },
 });
