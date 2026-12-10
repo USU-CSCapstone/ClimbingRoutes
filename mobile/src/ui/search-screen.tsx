@@ -11,7 +11,6 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Spacing } from '@/constants/theme';
 import { hasFilters } from '@/core/filters';
@@ -20,7 +19,7 @@ import type { SearchResult } from '@/core/types';
 import { useFilters } from '@/data/filters';
 import { useSearch } from '@/data/queries';
 import { useTheme } from '@/hooks/use-theme';
-import { Button, contentWidth, disciplineText, GradePill, LinkRow, Message, PageTitle, SectionHeader, SkeletonRows } from '@/ui/components';
+import { Button, contentWidth, disciplineText, GradePill, LinkRow, Message, SectionHeader, SkeletonRows, TabTitle } from '@/ui/components';
 import { FilterBar } from '@/ui/filters';
 import { useHrefs } from '@/ui/nav';
 import { PlaceRow } from '@/ui/rows';
@@ -29,7 +28,11 @@ import { AppText } from '@/ui/text';
 /** Names to try, for a first search. */
 const SUGGESTIONS = ['Date Wall', 'Logan Canyon', 'Hooked'];
 
-export default function SearchScreen() {
+/**
+ * The Search tab: every route and area in the USA by name. The box is at the
+ * bottom, where a thumb reaches it, with the filters over it.
+ */
+export function SearchScreen() {
   const theme = useTheme();
   const hrefs = useHrefs();
   const navigation = useNavigation<{ setParams(params: { q?: string }): void }>();
@@ -66,8 +69,8 @@ export default function SearchScreen() {
     body = (
       <Message
         icon="search"
-        title="Find a route or area"
-        detail="Search every route and crag in the USA by name."
+        title="Search by name"
+        detail="Routes and areas in the USA."
         action={
           <View style={styles.suggestions}>
             {SUGGESTIONS.map((name) => (
@@ -80,7 +83,11 @@ export default function SearchScreen() {
   } else if (error) {
     body = <Message icon="cloud-offline-outline" title="Search failed" detail={error.message} />;
   } else if (!data) {
-    body = <SkeletonRows />;
+    body = (
+      <View style={styles.list}>
+        <SkeletonRows />
+      </View>
+    );
   } else if (sections.length === 0) {
     body = (
       <Message
@@ -138,14 +145,12 @@ export default function SearchScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.flex} edges={['top']}>
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <View style={styles.header}>
-          <PageTitle>Search</PageTitle>
-        </View>
-        <View style={styles.flex}>{body}</View>
-        {/* Search box sits at the bottom so it's reachable one-handed. */}
-        <View style={[styles.inputBar, { backgroundColor: theme.background }]}>
+    <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <TabTitle>Search</TabTitle>
+      <View style={styles.flex}>{body}</View>
+      {/* The search box sits at the bottom so it's reachable one-handed, in the same column as the results. */}
+      <View style={{ backgroundColor: theme.background }}>
+        <View style={styles.inputBar}>
           <FilterBar />
           <View style={[styles.inputWrap, { backgroundColor: theme.backgroundElement }]}>
             <Ionicons name="search" size={21} color={theme.textSecondary} />
@@ -168,8 +173,8 @@ export default function SearchScreen() {
             ) : null}
           </View>
         </View>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+      </View>
+    </KeyboardAvoidingView>
   );
 }
 
@@ -193,16 +198,12 @@ function useDebounced<T>(value: T, ms: number): T {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  header: { ...contentWidth, paddingHorizontal: Spacing.three, paddingTop: Spacing.three, paddingBottom: Spacing.one },
   list: { ...contentWidth, paddingBottom: Spacing.three },
   partial: { paddingHorizontal: Spacing.three, paddingTop: Spacing.three },
   sectionHeader: { paddingHorizontal: Spacing.three, paddingTop: Spacing.four, paddingBottom: Spacing.one },
   suggestions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: Spacing.two },
-  inputBar: { paddingTop: Spacing.two, paddingBottom: Spacing.three - Spacing.one, gap: Spacing.two + Spacing.half },
+  inputBar: { ...contentWidth, paddingTop: Spacing.two, paddingBottom: Spacing.three - Spacing.one, gap: Spacing.two + Spacing.half },
   inputWrap: {
-    ...contentWidth,
-    width: 'auto',
-    alignSelf: 'stretch',
     marginHorizontal: Spacing.three,
     height: 54,
     borderRadius: 27,
@@ -212,5 +213,6 @@ const styles = StyleSheet.create({
     paddingLeft: Spacing.three + Spacing.half,
     paddingRight: Spacing.three - Spacing.one,
   },
-  input: { flex: 1, fontSize: 17, height: 54 },
+  // No browser focus ring on the web: it drew a hard rectangle inside the pill. ('none' isn't in React Native's types.)
+  input: { flex: 1, fontSize: 17, height: 54, ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null) },
 });

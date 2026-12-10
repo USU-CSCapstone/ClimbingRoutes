@@ -6,6 +6,7 @@ import { photoTarget, WALL_SIZES } from '@/core/scan-plan';
 import { readScan } from '@/data/scans';
 import { Message } from '@/ui/components';
 import { GuidedCamera } from '@/ui/scan/camera';
+import { PageFrame } from '@/ui/page';
 import { closeScan, scanHref } from '@/ui/scan/controls';
 
 /**
@@ -20,10 +21,9 @@ export default function CameraScreen() {
 
   if (scan && !resume) {
     return (
-      <>
-        <Stack.Screen options={{ title: 'Camera' }} />
+      <PageFrame title="Camera" up={scanHref(wall)}>
         <Message title="This scan isn't here anymore" />
-      </>
+      </PageFrame>
     );
   }
 

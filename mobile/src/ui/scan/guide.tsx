@@ -107,7 +107,7 @@ export function GuideCards({ onDone }: { onDone: () => void }) {
           {TIPS.map((tip, i) => (
             <View
               key={tip.title}
-              style={[styles.dot, { backgroundColor: i === index ? theme.accent : theme.border }]}
+              style={[styles.dot, { backgroundColor: i === index ? theme.text : theme.border }]}
             />
           ))}
         </View>
@@ -129,7 +129,7 @@ export function GuideCards({ onDone }: { onDone: () => void }) {
 export function GuideReminder({ onContinue, onShowAll }: { onContinue: () => void; onShowAll: () => void }) {
   const theme = useTheme();
   return (
-    <ScrollView contentContainerStyle={styles.reminder}>
+    <View style={styles.reminder}>
       <AppText color="textSecondary">The same three things as last time:</AppText>
       {TIPS.map((tip) => (
         <View key={tip.title} style={styles.reminderRow}>
@@ -146,7 +146,7 @@ export function GuideReminder({ onContinue, onShowAll }: { onContinue: () => voi
       ))}
       <ActionButton label="Continue" onPress={onContinue} primary />
       <ActionButton label="See the full guide" icon="albums-outline" onPress={onShowAll} />
-    </ScrollView>
+    </View>
   );
 }
 
@@ -311,13 +311,7 @@ const styles = StyleSheet.create({
   },
   dots: { flexDirection: 'row', justifyContent: 'center', gap: Spacing.two },
   dot: { width: 8, height: 8, borderRadius: 4 },
-  reminder: {
-    gap: Spacing.three,
-    padding: Spacing.three,
-    width: '100%',
-    maxWidth: MaxContentWidth,
-    alignSelf: 'center',
-  },
+  reminder: { gap: Spacing.three },
   reminderRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
   reminderIcon: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   reminderTitle: { fontWeight: '700' },

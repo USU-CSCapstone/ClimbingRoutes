@@ -10,6 +10,7 @@ import type { Scan, ScanPhoto } from '@/core/capture';
 import { minimumPhotos } from '@/core/scan-plan';
 import { photoUri } from '@/data/scans';
 import { useTheme } from '@/hooks/use-theme';
+import { CloseButton, PageTitle } from '@/ui/components';
 import { ActionButton } from '@/ui/scan/controls';
 import { AppText } from '@/ui/text';
 
@@ -64,6 +65,7 @@ export function ScanReview({
         columnWrapperStyle={styles.row}
         ListHeaderComponent={
           <View style={styles.summary}>
+            <PageTitle>Review photos</PageTitle>
             <AppText type="heading">
               {count} {count === 1 ? 'photo' : 'photos'}
               {scan.plan ? (
@@ -173,13 +175,9 @@ function PhotoViewer({
       <View style={[styles.viewer, { paddingTop: safe.top, paddingBottom: safe.bottom }]}>
         <StatusBar style="light" />
         <View style={styles.viewerBar}>
-          <Pressable
-            role="button"
-            onPress={onClose}
-            hitSlop={12}
-            style={({ pressed }) => [styles.viewerButton, pressed && styles.pressed]}>
-            <AppText style={styles.onDark}>Close</AppText>
-          </Pressable>
+          <View style={styles.viewerButton}>
+            <CloseButton onPress={onClose} variant="glass" />
+          </View>
           <Pressable
             role="button"
             aria-label="Delete this photo"
@@ -256,9 +254,9 @@ function confirmDelete(onConfirm: () => void) {
 
 const styles = StyleSheet.create({
   page: { flex: 1 },
-  list: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', padding: Spacing.three, gap: GAP },
+  list: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', paddingHorizontal: Spacing.three, paddingTop: Spacing.one, paddingBottom: Spacing.three, gap: GAP },
   row: { gap: GAP },
-  summary: { gap: Spacing.one, marginBottom: Spacing.two },
+  summary: { gap: Spacing.two, marginBottom: Spacing.two },
   tile: { borderRadius: 4, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   footer: { gap: Spacing.two, paddingTop: Spacing.two, paddingHorizontal: Spacing.three, borderTopWidth: 1 },
   buttons: {

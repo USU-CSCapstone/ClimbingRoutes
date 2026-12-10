@@ -6,7 +6,7 @@ import { type DOMImperativeFactory, useDOMImperativeHandle } from 'expo/dom';
 import type { ExpressionSpecification, MapLibreEvent, Map as MapLibreMap } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { type Ref, useEffect, useRef, useState } from 'react';
-import { AttributionControl, Layer, Map, type MapRef, NavigationControl, Source } from 'react-map-gl/maplibre';
+import { AttributionControl, Layer, Map, type MapRef, Source } from 'react-map-gl/maplibre';
 
 import type { MapView } from '@/core/map';
 import type { BBox, MapNode, Uuid } from '@/core/types';
@@ -19,7 +19,12 @@ export interface WallMapRef extends DOMImperativeFactory {
    * so they're untyped here.
    */
   moveTo: DOMImperativeFactory[string];
+  /** Zooms in or out by this many levels, for the screen's own zoom buttons. */
+  zoomBy: DOMImperativeFactory[string];
 }
+
+/** Where the map opens: on a box to fit, or at a point and zoom. */
+export type MapStart = { bounds: BBox } | { center: [number, number]; zoom: number };
 
 // OpenFreeMap needs no key. Its style carries the OpenFreeMap, OpenMapTiles
 // and OpenStreetMap credits, shown by the attribution control.
@@ -31,9 +36,23 @@ const WHITE = '#FFFFFF';
 const MODEL = '#0B57D0';
 
 const KIND: ExpressionSpecification = ['get', 'kind'];
+/** A dot's size up close: areas grow with their route count, a wall with a model is medium, other walls are small. */
+const RADIUS: ExpressionSpecification = [
+  'match',
+  KIND,
+  'area',
+  ['interpolate', ['linear'], ['get', 'climbs'], 1, 12, 100, 15, 1000, 20, 10000, 26],
+  'model',
+  14,
+  8,
+];
+/** Dots are full size from the NEAR zoom in, and FAR_SCALE of it from the FAR zoom out. */
+const NEAR = 4.5;
+const FAR = 2.5;
+const FAR_SCALE = 0.6;
 
 export default function WallMap({
-  initialBounds,
+  start,
   dots,
   selected,
   onSelect,
@@ -41,7 +60,8 @@ export default function WallMap({
   panelOffsets,
   ref,
 }: {
-  initialBounds: BBox;
+  /** Read once, when the map is first shown. */
+  start: MapStart;
   dots: MapDot[];
   selected: Uuid | null;
   /** The tapped dot, as drawn, or null for a tap on the map. */
@@ -76,6 +96,11 @@ export default function WallMap({
         const map = mapRef.current?.getMap();
         if (map) moveTo(map, [lng, lat], zoom, wall);
       },
+      zoomBy(...args) {
+        const [levels] = args as [number];
+        const map = mapRef.current?.getMap();
+        if (map) map.easeTo({ zoom: map.getZoom() + levels });
+      },
     }),
     [],
   );
@@ -89,7 +114,7 @@ export default function WallMap({
   return (
     <Map
       ref={mapRef}
-      initialViewState={{ bounds: initialBounds }}
+      initialViewState={'bounds' in start ? { bounds: start.bounds } : { longitude: start.center[0], latitude: start.center[1], zoom: start.zoom }}
       mapStyle={STYLE_URL}
       // Isolated so MapLibre's controls, which set their own z-index, stay under panels drawn over the map on web.
       style={{ position: 'absolute', inset: 0, isolation: 'isolate' }}
@@ -114,9 +139,8 @@ export default function WallMap({
         const zoom = e.target.getZoom();
         moveTo(e.target, [lng, lat], kind === 'area' ? zoom + 2 : zoom, kind !== 'area');
       }}>
+      {/* The zoom buttons are the screen's own round ones, drawn over the map, rather than MapLibre's square ones. */}
       <AttributionControl position="bottom-right" compact={false} />
-      {/* Phones pinch to zoom; buttons are for mouse users. Top right, clear of a picked dot's panel. */}
-      {process.env.EXPO_DOM_HOST_OS ? null : <NavigationControl position="top-right" showCompass={false} />}
       <Source id="dots" type="geojson" data={toGeoJson(dots, selected)}>
         {/* Invisible, larger circles so small dots are easy to tap. */}
         <Layer id="dot-hit" type="circle" paint={{ 'circle-radius': 22, 'circle-opacity': 0 }} />
@@ -125,15 +149,8 @@ export default function WallMap({
           id="dot"
           type="circle"
           paint={{
-            'circle-radius': [
-              'match',
-              KIND,
-              'area',
-              ['interpolate', ['linear'], ['get', 'climbs'], 1, 12, 100, 15, 1000, 20, 10000, 26],
-              'model',
-              14,
-              8,
-            ],
+            // Zoomed far out the dots are closer together, so they're drawn smaller to pile up less.
+            'circle-radius': ['interpolate', ['linear'], ['zoom'], FAR, ['*', FAR_SCALE, RADIUS], NEAR, RADIUS],
             'circle-color': ['match', KIND, 'area', BLACK, 'model', MODEL, WHITE],
             'circle-stroke-color': ['match', KIND, 'wall', BLACK, WHITE],
             'circle-stroke-width': ['case', ['get', 'selected'], 5, 2.5],

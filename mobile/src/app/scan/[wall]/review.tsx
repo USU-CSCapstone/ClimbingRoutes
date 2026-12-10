@@ -5,7 +5,8 @@ import { Platform } from 'react-native';
 import { deletePhoto, readScan } from '@/data/scans';
 import { hasUploadConsent, startUpload } from '@/data/uploads';
 import { Message } from '@/ui/components';
-import { CloseButton, closeScan, scanHref } from '@/ui/scan/controls';
+import { PageFrame } from '@/ui/page';
+import { closeScan, scanHref } from '@/ui/scan/controls';
 import { pickPhotos, skippedText } from '@/ui/scan/library';
 import { ScanReview } from '@/ui/scan/review';
 
@@ -31,28 +32,20 @@ export default function ReviewScreen() {
     }, [id]),
   );
 
-  // The camera and picker screens before this one were replaced by it, so back
-  // would skip to an earlier step. Close leaves the flow, with the photos kept.
-  const header = (
-    <Stack.Screen
-      options={{
-        title: 'Review photos',
-        headerBackVisible: false,
-        gestureEnabled: false,
-        headerLeft: () => <CloseButton onPress={closeScan} />,
-      }}
-    />
-  );
+  // The camera and picker screens before this one were replaced by it, so Back
+  // would skip to an earlier step. It has Close instead, which leaves the flow
+  // with the photos kept, and no swipe back.
+  const noSwipeBack = <Stack.Screen options={{ gestureEnabled: false }} />;
 
   if (!scan) {
     return (
-      <>
-        {header}
+      <PageFrame onClose={closeScan}>
+        {noSwipeBack}
         <Message
           title="This scan isn't here anymore"
           detail={Platform.OS === 'web' ? 'Photos picked on the web are only kept while the page is open.' : undefined}
         />
-      </>
+      </PageFrame>
     );
   }
 
@@ -95,8 +88,8 @@ export default function ReviewScreen() {
       : { label: busy ? 'Adding…' : 'Add more', icon: 'images-outline' as const, onPress: addMore, busy };
 
   return (
-    <>
-      {header}
+    <PageFrame onClose={closeScan}>
+      {noSwipeBack}
       <ScanReview
         scan={scan}
         note={note}
@@ -104,6 +97,6 @@ export default function ReviewScreen() {
         onDelete={(photo) => setScan(deletePhoto(scan, photo))}
         onUpload={upload}
       />
-    </>
+    </PageFrame>
   );
 }

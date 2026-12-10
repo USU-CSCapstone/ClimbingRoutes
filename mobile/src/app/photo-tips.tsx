@@ -15,6 +15,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { BackButton } from '@/ui/components';
 import { SHEET_OVERLAP } from '@/ui/home/hero';
 import { Display, GoCircle, INK, NATIVE_DRIVER, NO_CLICK_FOCUS, Pressy, useRise } from '@/ui/home/kit';
 import { AppText } from '@/ui/text';
@@ -23,7 +24,7 @@ import { CountCard, ShadeCard } from '@/ui/tips/before';
 import { CARD_RADIUS } from '@/ui/tips/card';
 import { PhoneTop, WideTop } from '@/ui/tips/top';
 import { VIEWER_BACKGROUND } from '@/ui/wall/model-layer';
-import { OnModel, RoundButton } from '@/ui/wall/parts';
+import { OnModel } from '@/ui/wall/parts';
 
 /** From this width the picture sits beside the title and the cards are side by side, as Home changes at. */
 const WIDE = 700;
@@ -90,7 +91,7 @@ export default function PhotoTipsScreen() {
       <View style={styles.flex}>
         <Display style={styles.nextTitle}>Got your photos?</Display>
         <AppText style={styles.nextDetail}>
-          {uploading ? 'Go back and choose them.' : 'Find the wall, open its page and choose Upload photos.'}
+          {uploading ? 'Go back and choose them.' : 'Find the wall, open its page and choose Scan this wall.'}
         </AppText>
       </View>
       <GoCircle size={52} background="#FFFFFF" color={INK} />
@@ -151,9 +152,9 @@ export default function PhotoTipsScreen() {
           pointerEvents={covered ? 'none' : 'auto'}
           style={[
             styles.back,
-            { top: safe.top + Spacing.three - Spacing.half, left: safe.left + Spacing.three - Spacing.half, opacity: backFade },
+            { top: safe.top + Spacing.three - Spacing.one, left: safe.left + Spacing.three, opacity: backFade },
           ]}>
-          <RoundButton icon="chevron-back" label="Back" onPress={back} onModel size={42} />
+          <BackButton onPress={back} variant="glass" />
         </Animated.View>
       )}
     </View>
@@ -192,7 +193,7 @@ const styles = StyleSheet.create({
   wideBody: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', paddingHorizontal: GUTTER, paddingTop: Spacing.four, gap: Spacing.four },
   gutter: { paddingHorizontal: GUTTER },
   group: { gap: GAP },
-  heading: { fontSize: 24, lineHeight: 28, letterSpacing: -0.7, paddingHorizontal: Spacing.one },
+  heading: { fontSize: 24, lineHeight: 28, letterSpacing: -0.7 },
   pair: { flexDirection: 'row', alignItems: 'center', gap: GUTTER },
   back: { position: 'absolute' },
   next: {
@@ -202,7 +203,7 @@ const styles = StyleSheet.create({
     borderRadius: CARD_RADIUS,
     backgroundColor: VIEWER_BACKGROUND,
     paddingVertical: Spacing.three + Spacing.one,
-    paddingLeft: Spacing.four - Spacing.half,
+    paddingLeft: Spacing.three + Spacing.half,
     paddingRight: Spacing.three + Spacing.half,
   },
   nextTitle: { color: OnModel.text, fontSize: 22, lineHeight: 26, letterSpacing: -0.6 },

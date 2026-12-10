@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import Constants from 'expo-constants';
-import { Redirect, router, Stack } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { type ReactNode, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
@@ -28,9 +28,12 @@ import {
   ScansRows,
 } from '@/ui/settings/sections';
 import { AppText } from '@/ui/text';
+import { TopBar } from '@/ui/top-bar';
 
 /** From this width the sections sit in a list down the left with the picked one beside it. */
 const WIDE = 860;
+/** Wider than any window, so the top bar's Back keeps to the left edge instead of a centered column. */
+const FULL_WIDTH = 10000;
 
 /**
  * /settings, opened by the gear on Profile. On a phone it's one page of
@@ -46,7 +49,7 @@ function PhoneSettings() {
   const { profile } = useProfile();
   const [deleting, setDeleting] = useState(false);
   return (
-    <SettingsScreen title="Settings">
+    <SettingsScreen title="Settings" up="/(tabs)/profile">
       <ProfileCard onEdit={() => openSettings('profile')} />
       <AccountRows />
       <PreferencesRows />
@@ -84,7 +87,7 @@ const SECTIONS: { key: Section; icon: IconName; label: string; lead: string }[] 
   { key: 'preferences', icon: 'options-outline', label: 'Preferences', lead: 'How the app shows things on this device.' },
   { key: 'scans', icon: 'download-outline', label: 'Scans and downloads', lead: 'What’s kept on this device.' },
   { key: 'privacy', icon: 'shield-checkmark-outline', label: 'Privacy', lead: 'Who sees what, and what leaves your device.' },
-  { key: 'legal', icon: 'reader-outline', label: 'Legal', lead: 'The rules in plain words.' },
+  { key: 'legal', icon: 'reader-outline', label: 'Legal', lead: 'The privacy policy and the terms.' },
   { key: 'more', icon: 'help-circle-outline', label: 'More', lead: 'Help, and where the data comes from.' },
 ];
 
@@ -131,9 +134,10 @@ function WideSettings() {
   };
 
   return (
-    <>
-      <Stack.Screen options={{ headerShown: true, title: 'Settings' }} />
-      <View style={[styles.wide, { backgroundColor: theme.background }]}>
+    <View style={[styles.flex, { backgroundColor: theme.background }]}>
+      {/* Back sits at the window's left edge here, over the list of sections. */}
+      <TopBar up="/(tabs)/profile" width={FULL_WIDTH} />
+      <View style={styles.wide}>
         <View style={[styles.side, { borderRightColor: theme.border }]}>
           <Display style={styles.sideTitle}>Settings</Display>
           <View role="tablist" style={styles.items}>
@@ -162,16 +166,12 @@ function WideSettings() {
           {panes[picked]}
         </ScrollView>
       </View>
-    </>
+    </View>
   );
 }
 
 function Heading({ children }: { children: string }) {
-  return (
-    <AppText type="label" color="textSecondary" style={styles.heading}>
-      {children}
-    </AppText>
-  );
+  return <Display style={styles.heading}>{children}</Display>;
 }
 
 function Item({ icon, label, on, onPress }: { icon: IconName; label: string; on?: boolean; onPress: () => void }) {
@@ -194,16 +194,16 @@ function Item({ icon, label, on, onPress }: { icon: IconName; label: string; on?
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   wide: { flex: 1, flexDirection: 'row' },
-  side: { width: 290, borderRightWidth: StyleSheet.hairlineWidth, paddingHorizontal: Spacing.three, paddingVertical: Spacing.four },
+  side: { width: 290, borderRightWidth: StyleSheet.hairlineWidth, paddingHorizontal: Spacing.three, paddingTop: Spacing.two, paddingBottom: Spacing.four },
   sideTitle: { fontSize: 30, lineHeight: 34, letterSpacing: -1, paddingHorizontal: Spacing.two + Spacing.half, marginBottom: Spacing.three },
   items: { gap: Spacing.one },
-  sideEnd: { marginTop: 'auto', gap: Spacing.one },
+  sideEnd: { marginTop: Spacing.four, gap: Spacing.one },
   item: { minHeight: 48, borderRadius: 12, flexDirection: 'row', alignItems: 'center', gap: Spacing.three - Spacing.one, paddingHorizontal: Spacing.three - Spacing.one },
   itemText: { flex: 1, fontWeight: '600' },
   version: { fontSize: 13, lineHeight: 17, paddingHorizontal: Spacing.three - Spacing.one, paddingTop: Spacing.two },
-  pane: { width: '100%', maxWidth: 820, paddingHorizontal: Spacing.five + Spacing.two, paddingVertical: Spacing.four + Spacing.one, gap: Spacing.four },
+  pane: { width: '100%', maxWidth: 820, paddingHorizontal: Spacing.five + Spacing.two, paddingTop: Spacing.two, paddingBottom: Spacing.four + Spacing.one, gap: Spacing.four },
   paneTitle: { fontSize: 26, lineHeight: 30, letterSpacing: -0.8 },
   // Forms read better at the width they have on a phone.
   narrow: { width: '100%', maxWidth: 460, gap: Spacing.three },
-  heading: { marginTop: Spacing.two, marginBottom: -Spacing.one },
+  heading: { fontSize: 19, lineHeight: 24, letterSpacing: -0.4, marginTop: Spacing.two, marginBottom: -Spacing.one },
 });

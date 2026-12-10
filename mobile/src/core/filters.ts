@@ -110,7 +110,8 @@ export function rangeText(steps: { label: string; value: number }[], range: Grad
   if (atBottom && atTop) return 'Any grade';
   if (atBottom) return `Up to ${label(range.max)}`;
   if (atTop) return `${label(range.min)} and up`;
-  return range.min === range.max ? label(range.min) : `${label(range.min)}–${label(range.max)}`;
+  // "to" rather than a dash, which reads as a minus beside a grade like 5.10-.
+  return range.min === range.max ? label(range.min) : `${label(range.min)} to ${label(range.max)}`;
 }
 
 /** One chip per filter that's set, each with the filters it leaves when removed. */

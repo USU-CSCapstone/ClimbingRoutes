@@ -1,6 +1,7 @@
 // A wall's routes joined with the lines drawn on its published model.
 import { gradeFromText } from './grades';
 import type { DrawnLine } from './models';
+import { displayName } from './names';
 import type { ClimbSummary, Discipline, Grade, GradeSystem, Uuid } from './types';
 
 export interface WallRoute {
@@ -31,7 +32,7 @@ export function wallRoutes(climbs: ClimbSummary[], saved: DrawnLine[]): WallRout
         const grade = gradeFromText(s.grade);
         return {
           uuid: s.climbUuid,
-          name: s.name,
+          name: displayName(s.name),
           grade,
           allGrades: grade ? { [grade.system]: grade.text } : {},
           disciplines: [],

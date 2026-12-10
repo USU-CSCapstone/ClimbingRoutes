@@ -1,6 +1,8 @@
 import { Stack } from 'expo-router';
 
-// Explore, Map and Search each get their own stack, sharing the area, wall and route pages.
+// Explore, Map and Search each get their own stack, sharing the area and route pages here.
+// Each tab's own page is in its own folder, (explore), (map) or (search), so that a link
+// to /map can only mean the Map tab. Shared pages opened from a link land in Explore.
 export const unstable_settings = {
   explore: { anchor: 'explore' },
   map: { anchor: 'map' },

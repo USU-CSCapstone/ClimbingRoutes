@@ -3,7 +3,7 @@ import { Image } from 'expo-image';
 import { type Href, router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { SerifFont, Spacing, TapTarget } from '@/constants/theme';
+import { Spacing, TapTarget } from '@/constants/theme';
 import type { SavedRoute } from '@/core/database';
 import { dayLabel } from '@/core/days';
 import { gradeFromText } from '@/core/grades';
@@ -14,7 +14,7 @@ import { useArea } from '@/data/queries';
 import { useTheme } from '@/hooks/use-theme';
 import { disciplineText } from '@/ui/components';
 import { FEATURED_WALL } from '@/ui/home/featured-wall';
-import { CLIP } from '@/ui/home/kit';
+import { CLIP, Display } from '@/ui/home/kit';
 import { routeOnWall } from '@/ui/profile/climbed';
 import { Busy, Empty, GUTTER, PillButton } from '@/ui/profile/kit';
 import { ActionButton } from '@/ui/scan/controls';
@@ -100,9 +100,9 @@ function WallGroup({ wallUuid, saved, climbedOn }: { wallUuid: string; saved: Sa
           )}
         </View>
         <View style={styles.flex}>
-          <AppText numberOfLines={1} style={[styles.wallName, { fontFamily: SerifFont }]}>
+          <Display numberOfLines={1} style={styles.wallName}>
             {name}
-          </AppText>
+          </Display>
           {place ? (
             <AppText type="small" color="textSecondary" numberOfLines={1}>
               {place}
@@ -166,7 +166,7 @@ const styles = StyleSheet.create({
   wall: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three - Spacing.one, paddingHorizontal: GUTTER, paddingTop: Spacing.three - Spacing.half, paddingBottom: Spacing.two + Spacing.half },
   thumb: { ...THUMB, borderRadius: 12, overflow: CLIP, backgroundColor: VIEWER_BACKGROUND, alignItems: 'center', justifyContent: 'center' },
   still: { position: 'absolute', aspectRatio: FEATURED_WALL.aspect },
-  wallName: { fontSize: 22, lineHeight: 26 },
+  wallName: { fontSize: 20, lineHeight: 26, letterSpacing: -0.5 },
   rows: { borderTopWidth: StyleSheet.hairlineWidth },
   row: {
     minHeight: TapTarget + Spacing.one,

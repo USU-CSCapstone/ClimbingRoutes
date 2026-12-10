@@ -9,10 +9,10 @@ import { useUserId } from '@/data/auth';
 import { type RouteRef, useClimbedRoutes, useRemoveClimbed, useSavedRoutes, useSetClimbed, useSetSaved } from '@/data/logbook';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
+import { IconButton } from '@/ui/components';
 import { tap } from '@/ui/haptics';
 import { ActionButton } from '@/ui/scan/controls';
 import { AppText } from '@/ui/text';
-import { RoundButton } from '@/ui/wall/parts';
 import type { ShownRoute, WallInfo } from '@/ui/wall/types';
 
 const HEIGHT = 38;
@@ -124,11 +124,11 @@ function ClimbedSheet({
             <AppText color="textSecondary">The day you climbed it</AppText>
           </View>
           <View style={[styles.stepper, { backgroundColor: theme.backgroundElement }]}>
-            <RoundButton icon="chevron-back" label="A day earlier" onPress={() => setPicked((d) => shiftDay(d, -1))} />
+            <IconButton icon="chevron-back" label="A day earlier" onPress={() => setPicked((d) => shiftDay(d, -1))} variant="onCard" />
             <AppText accessibilityLiveRegion="polite" style={styles.day}>
               {dayName(picked)}
             </AppText>
-            <RoundButton icon="chevron-forward" label="A day later" disabled={picked >= latest} onPress={() => setPicked((d) => shiftDay(d, 1))} />
+            <IconButton icon="chevron-forward" label="A day later" disabled={picked >= latest} onPress={() => setPicked((d) => shiftDay(d, 1))} variant="onCard" />
           </View>
           <View style={styles.buttons}>
             <View style={styles.flex}>

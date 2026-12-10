@@ -1,19 +1,25 @@
 import { useRef, useState } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Spacing } from '@/constants/theme';
 import { type MapView, splitZoom } from '@/core/map';
 import type { BBox, MapArea, MapNode } from '@/core/types';
 import { useMapDots } from '@/data/queries';
-import { Message } from '@/ui/components';
+import { IconButton, Message } from '@/ui/components';
 import { DOM_WEBVIEW } from '@/ui/dom';
-import { FilterBar } from '@/ui/filters';
+import { FilterButton } from '@/ui/filters';
 import { AreaPanel, PanelFrame, SlideIn, WallPanel } from '@/ui/map-panels';
-import WallMap, { type WallMapRef } from '@/ui/wall-map';
+import WallMap, { type MapStart, type WallMapRef } from '@/ui/wall-map';
 
-/** The lower 48 states. */
+/** The lower 48 states, which a wide map opens on. */
 const USA_BOUNDS: BBox = [-125, 24, -66, 50];
+/**
+ * Where a phone's map opens: Utah and the states around it, where the first
+ * walls in 3D are. The whole country doesn't fit a screen that narrow without
+ * the states' dots and names piling onto each other.
+ */
+const PHONE_START: MapStart = { center: [-111.5, 40], zoom: 4.6 };
 /** From this width a panel sits down the left of the map instead of over its bottom. */
 const WIDE = 900;
 const PANEL_WIDTH = 380;
@@ -28,17 +34,20 @@ interface Selection {
 }
 
 /**
- * Crags and walls on a map. Picking a wall opens its panel, with its routes and a
- * way into it in 3D or to scan it; picking an area opens a list of what's in it.
- * The map moves the picked dot into the middle of what the panel leaves showing.
+ * Crags and walls on a map. Picking a wall opens its panel, with its routes and
+ * the way to its page; picking an area opens a list of what's in it. The map
+ * moves the picked dot into the middle of what the panel leaves showing.
  */
-export default function MapScreen() {
+export function MapScreen() {
+  const { width } = useWindowDimensions();
+  const wide = width >= WIDE;
+  // Where the map opens is decided once, from the screen it first has.
+  const [start] = useState<MapStart>(() => (wide ? { bounds: USA_BOUNDS } : PHONE_START));
   // Replaced by the real view as soon as the map loads.
   const [view, setView] = useState<MapView>({ bbox: USA_BOUNDS, zoom: 3, width: 1, height: 1 });
   const [selection, setSelection] = useState<Selection | null>(null);
   const [mapHeight, setMapHeight] = useState(0);
   const { dots, split, error } = useMapDots(view);
-  const { width } = useWindowDimensions();
   const safe = useSafeAreaInsets();
   const mapRef = useRef<WallMapRef>(null);
 
@@ -55,7 +64,6 @@ export default function MapScreen() {
 
   if (error) return <Message icon="cloud-offline-outline" title="Couldn't load the map" detail={error.message} />;
 
-  const wide = width >= WIDE;
   const phoneHeight = Math.round(mapHeight * PHONE_SHARE);
   // How far a panel reaches in from its edge, margins included.
   const covers = wide ? PANEL_WIDTH + 2 * EDGE : phoneHeight;
@@ -75,7 +83,7 @@ export default function MapScreen() {
     <View style={styles.screen} onLayout={(e) => setMapHeight(e.nativeEvent.layout.height)}>
       <WallMap
         ref={mapRef}
-        initialBounds={USA_BOUNDS}
+        start={start}
         dots={dots}
         selected={selected?.uuid ?? null}
         onSelect={async (node) => setSelection(node && { node, seen: false })}
@@ -83,13 +91,18 @@ export default function MapScreen() {
         panelOffsets={{ wall: offset, area: offset }}
         dom={{ ...DOM_WEBVIEW, style: styles.screen, scrollEnabled: false, bounces: false }}
       />
-      {/* Dots with no routes that match the filters are left off the map. Clear of a panel down the left. */}
-      <FilterBar
-        style={[
-          styles.filters,
-          { top: safe.top + Spacing.two, left: wide && selected ? covers - Spacing.three : 0 },
-        ]}
-      />
+      {/* Top right, clear of a picked dot's panel. Small round buttons, so they cover as little of the map as they can. */}
+      <View style={[styles.controls, { top: safe.top + EDGE, right: safe.right + EDGE }]}>
+        {/* Dots with no routes that match the filters are left off the map. */}
+        <FilterButton />
+        {/* Phones pinch to zoom. The buttons are for a mouse. */}
+        {Platform.OS === 'web' ? (
+          <>
+            <IconButton icon="add" label="Zoom in" onPress={() => mapRef.current?.zoomBy(1)} variant="raised" />
+            <IconButton icon="remove" label="Zoom out" onPress={() => mapRef.current?.zoomBy(-1)} variant="raised" />
+          </>
+        ) : null}
+      </View>
       {shown ? (
         <SlideIn
           open={selected != null}
@@ -112,7 +125,7 @@ export default function MapScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  filters: { position: 'absolute', right: 0 },
+  controls: { position: 'absolute', gap: Spacing.two },
   // The credits are bottom right, so a panel down the left leaves them clear.
   widePanel: { position: 'absolute', left: EDGE, bottom: EDGE, width: PANEL_WIDTH },
   phonePanel: { position: 'absolute', left: 0, right: 0, bottom: 0 },

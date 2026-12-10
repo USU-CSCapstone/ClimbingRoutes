@@ -24,7 +24,7 @@ export function EmailForm() {
   return (
     <View style={styles.form}>
       <View>
-        <AppText type="label" color="textSecondary">
+        <AppText type="small" color="textSecondary">
           Your email now
         </AppText>
         <AppText>{current}</AppText>

@@ -144,7 +144,7 @@ export function EditProfile() {
       <Username current={profile.username ?? ''} />
 
       <View style={styles.block}>
-        <AppText type="label" color="textSecondary">
+        <AppText type="small" color="textSecondary">
           {hasPhoto ? 'Without a photo' : 'Your letter'}
         </AppText>
         <View style={styles.letterRow}>
@@ -201,7 +201,7 @@ function Username({ current }: { current: string }) {
 
   return (
     <View style={styles.block}>
-      <AppText type="label" color="textSecondary">
+      <AppText type="small" color="textSecondary">
         Username
       </AppText>
       <Field

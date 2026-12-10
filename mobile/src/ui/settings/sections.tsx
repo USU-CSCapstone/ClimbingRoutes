@@ -183,8 +183,6 @@ function appLink(): string | null {
   return Platform.OS === 'web' && typeof window !== 'undefined' ? window.location.origin : null;
 }
 
-const PITCH = 'Climbing Routes: every route drawn on a 3D model of the real wall.';
-
 export function MoreRows({ label = 'More' }: { label?: string }) {
   const [note, setNote] = useState<string | null>(null);
   const link = appLink();
@@ -192,8 +190,9 @@ export function MoreRows({ label = 'More' }: { label?: string }) {
   async function share(url: string) {
     setNote(null);
     try {
-      if (Platform.OS !== 'web') await Share.share({ message: `${PITCH} ${url}` });
-      else if (typeof navigator.share === 'function') await navigator.share({ title: 'Climbing Routes', text: PITCH, url });
+      // Just the link, with the app's name where the share sheet has a place for it.
+      if (Platform.OS !== 'web') await Share.share({ message: url });
+      else if (typeof navigator.share === 'function') await navigator.share({ title: 'Climbing Routes', url });
       else {
         await navigator.clipboard.writeText(url);
         setNote('Link copied. Paste it wherever you like.');
