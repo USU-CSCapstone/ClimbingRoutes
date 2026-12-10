@@ -1,13 +1,14 @@
 // The app's plain-words pages: the privacy policy, the terms, what a scan
 // shares, and where the route data comes from. Each is a title and a few short
 // headed sections, readable signed in or out.
-import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Animated, Linking, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { Display } from '@/ui/home/kit';
 import { AppText } from '@/ui/text';
+import { TopBar, usePageScroll } from '@/ui/top-bar';
 
 export interface DocSection {
   heading: string;
@@ -151,10 +152,15 @@ export const ROUTE_DATA: Doc = {
 export function DocPage({ doc }: { doc: Doc }) {
   const theme = useTheme();
   const safe = useSafeAreaInsets();
+  const page = usePageScroll();
   return (
-    <ScrollView style={{ backgroundColor: theme.background }} contentContainerStyle={[styles.page, { paddingBottom: Spacing.five + safe.bottom }]}>
-      <DocBody doc={doc} />
-    </ScrollView>
+    <View style={[styles.flex, { backgroundColor: theme.background }]}>
+      {/* With nowhere to go back to, as when opened from a link, Back goes to Profile, which links here signed in or out. */}
+      <TopBar title={doc.title} scrollY={page.scrollY} up="/(tabs)/profile" />
+      <Animated.ScrollView {...page} contentContainerStyle={[styles.page, { paddingBottom: Spacing.five + safe.bottom }]}>
+        <DocBody doc={doc} />
+      </Animated.ScrollView>
+    </View>
   );
 }
 
@@ -191,6 +197,7 @@ export function DocBody({ doc }: { doc: Doc }) {
 }
 
 const styles = StyleSheet.create({
+  flex: { flex: 1 },
   page: { width: '100%', maxWidth: 640, alignSelf: 'center', padding: Spacing.three + Spacing.one },
   body: { gap: Spacing.three + Spacing.one },
   title: { fontSize: 28, lineHeight: 32, letterSpacing: -0.9 },

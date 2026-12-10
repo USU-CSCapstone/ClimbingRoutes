@@ -7,13 +7,13 @@ import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
 import { Toggle } from '@/ui/settings/kit';
 import { AppText } from '@/ui/text';
-import type { CleanUpInfo, CleanUpState, CleanUpSummary, CropTrims } from '@/viewer/types';
+import { type CleanUpInfo, type CleanUpState, type CleanUpSummary, type CropSide, type CropTrims, MAX_CROP_TRIM } from '@/viewer/types';
 
-/** The most a crop slider trims off its side, in percent. Under 50, so two opposite sides can never meet. */
-export const MAX_TRIM = 45;
+/** The most a crop slider trims off its side, in percent. */
+const MAX_TRIM = Math.round(MAX_CROP_TRIM * 100);
 const NO_TRIM: CropTrims = { left: 0, right: 0, bottom: 0, top: 0, front: 0, back: 0 };
 /** The sliders, in the order they're laid out, two to a row. */
-const SIDES: { side: keyof CropTrims; label: string }[] = [
+const SIDES: { side: CropSide; label: string }[] = [
   { side: 'left', label: 'Left' },
   { side: 'right', label: 'Right' },
   { side: 'bottom', label: 'Bottom' },
@@ -27,15 +27,18 @@ type IconName = ComponentProps<typeof Ionicons>['name'];
 
 /**
  * The review page's left panel while a model is being cleaned up: mark the
- * loose pieces the viewer found, set a crop box, then save the result as a new
- * version. The marks live in the page; this only shows them and asks for changes.
+ * loose pieces the viewer found, set a crop box, then save the result in the
+ * model's place. The marks live in the page; this only shows them and asks for
+ * changes. Once saved, the page moves to the new version.
  */
 export function CleanUpPanel({
   name,
   version,
+  published,
   nextVersion,
   info,
   state,
+  activeSide,
   summary,
   crossed,
   canUndo,
@@ -47,17 +50,19 @@ export function CleanUpPanel({
   onReset,
   onCancel,
   onSave,
-  onOpenSaved,
-  onClose,
 }: {
   /** The wall's name and the version being cleaned. */
   name: string;
   version: number;
+  /** Whether that version is published, so its clean-up is too. */
+  published: boolean;
   /** The version a save would make. Null until it's known. */
   nextVersion: number | null;
   /** What the viewer found. Null while it's still looking. */
   info: CleanUpInfo | null;
   state: CleanUpState;
+  /** The side whose ball is being dragged in the viewer. Its slider lights up. */
+  activeSide: CropSide | null;
   /** What `state` removes. Null until the viewer has worked it out. */
   summary: CleanUpSummary | null;
   /** Names of the routes whose line runs over removed rock. */
@@ -73,8 +78,6 @@ export function CleanUpPanel({
   onReset: () => void;
   onCancel: () => void;
   onSave: () => void;
-  onOpenSaved: () => void;
-  onClose: () => void;
 }) {
   const theme = useTheme();
   const dark = useColorScheme() === 'dark';
@@ -118,7 +121,7 @@ export function CleanUpPanel({
           <View style={styles.flex}>
             <AppText style={styles.bold}>Crop box</AppText>
             <AppText type="small" color="textSecondary">
-              {state.crop ? 'Rock outside the box goes.' : 'Trim the edges of the scan.'}
+              {state.crop ? 'Drag a ball on the box, or a slider.' : 'Trim the edges of the scan.'}
             </AppText>
           </View>
           <Toggle label="Crop box" value={state.crop != null} onChange={(on) => onChange({ ...state, crop: on ? NO_TRIM : null }, 'crop')} />
@@ -129,6 +132,7 @@ export function CleanUpPanel({
               <TrimSlider
                 key={side}
                 label={label}
+                live={side === activeSide}
                 percent={Math.round(state.crop![side] * 100)}
                 onChange={(percent) => onChange({ ...state, crop: { ...state.crop!, [side]: percent / 100 } }, `crop-${side}`)}
               />
@@ -141,12 +145,13 @@ export function CleanUpPanel({
 
   return (
     <>
-      <ScrollView style={styles.flex} contentContainerStyle={styles.scroll}>
+      {/* The crop sliders make the panel just too tall on most laptops. It still scrolls, without a bar showing up beside the sliders. */}
+      <ScrollView style={styles.flex} contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         {/* Locked while saving and once saved: the marks shown are the ones that were saved. */}
         <View style={locked ? styles.locked : undefined}>
           <View style={styles.header}>
             <AppText style={[styles.title, { fontFamily: SerifFont }]}>Clean up</AppText>
-            <AppText color="textSecondary">{`${name} v${version} stays as it is.`}</AppText>
+            <AppText color="textSecondary">{lead(name, version, published)}</AppText>
           </View>
           {body}
         </View>
@@ -179,21 +184,15 @@ export function CleanUpPanel({
           </AppText>
         ) : null}
         {savedVersion != null ? (
-          <>
-            <View style={[styles.note, { backgroundColor: good.bg }]}>
-              <Ionicons name="checkmark-circle" size={24} color={good.text} />
-              <AppText style={[styles.flex, styles.saved, { color: good.text }]}>
-                {`Saved as v${savedVersion}. Review and publish it.`}
-              </AppText>
-            </View>
-            <PanelButton icon="open-outline" label={`Open v${savedVersion}`} onPress={onOpenSaved} primary />
-            <PanelButton label="Close" onPress={onClose} />
-          </>
+          <View style={[styles.note, { backgroundColor: good.bg }]}>
+            <Ionicons name="checkmark-circle" size={24} color={good.text} />
+            <AppText style={[styles.flex, styles.saved, { color: good.text }]}>{`Saved as v${savedVersion}. Opening it…`}</AppText>
+          </View>
         ) : (
           <>
             <PanelButton
               icon="save-outline"
-              label={saving ? 'Saving…' : `Save${next}`}
+              label={saving ? 'Saving…' : `${published ? 'Save and publish' : 'Save'}${next}`}
               onPress={onSave}
               primary
               busy={saving}
@@ -209,6 +208,13 @@ export function CleanUpPanel({
       </View>
     </>
   );
+}
+
+/** What saving does to the model being cleaned. */
+function lead(name: string, version: number, published: boolean): string {
+  return published
+    ? `Saving replaces ${name} v${version} with the cleaned model, published right away. Climbers see it in its place.`
+    : `Saving replaces ${name} v${version} with the cleaned model, which waits for review in its place.`;
 }
 
 /**
@@ -260,8 +266,20 @@ function PanelButton({
  * One side of the crop box: drag, or click along the rail, to trim from 0 to
  * MAX_TRIM percent of the model's size on that side.
  */
-function TrimSlider({ label, percent, onChange }: { label: string; percent: number; onChange: (percent: number) => void }) {
+function TrimSlider({
+  label,
+  live,
+  percent,
+  onChange,
+}: {
+  label: string;
+  /** Moved by its ball in the viewer: lit, and its thumb haloed. */
+  live: boolean;
+  percent: number;
+  onChange: (percent: number) => void;
+}) {
   const theme = useTheme();
+  const tint = Difficulty[1][useColorScheme() === 'dark' ? 'dark' : 'light'];
   const [width, setWidth] = useState(0);
   const travel = Math.max(width - THUMB, 1);
   const at = (percent / MAX_TRIM) * travel;
@@ -275,12 +293,12 @@ function TrimSlider({ label, percent, onChange }: { label: string; percent: numb
   }
 
   return (
-    <View style={styles.slider}>
+    <View style={[styles.slider, live && [styles.live, { backgroundColor: tint.bg }]]}>
       <View style={styles.sliderTop}>
-        <AppText type="small" style={styles.sliderLabel}>
+        <AppText type="small" style={[styles.sliderLabel, live && { color: tint.text }]}>
           {label}
         </AppText>
-        <AppText type="small" color="textSecondary" style={styles.numbers}>
+        <AppText type="small" color="textSecondary" style={[styles.numbers, live && [styles.bold, { color: tint.text }]]}>
           {percent ? `trim ${percent}%` : '0%'}
         </AppText>
       </View>
@@ -298,7 +316,15 @@ function TrimSlider({ label, percent, onChange }: { label: string; percent: numb
         style={styles.track}>
         <View style={[styles.rail, styles.untouchable, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]} />
         <View style={[styles.fill, styles.untouchable, { width: at + THUMB / 2, backgroundColor: theme.accent }]} />
-        <View style={[styles.thumb, styles.untouchable, { left: at, borderColor: theme.accent, backgroundColor: theme.background }]} />
+        <View
+          style={[
+            styles.thumb,
+            styles.untouchable,
+            { left: at, borderColor: theme.accent, backgroundColor: theme.background },
+            // The accent at 18%, as a halo.
+            live && { boxShadow: `0 0 0 5px ${theme.accent}2E` },
+          ]}
+        />
       </View>
     </View>
   );
@@ -318,6 +344,8 @@ const styles = StyleSheet.create({
   sliders: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: Spacing.two },
   // Two to a row, with the room left over as the gap between them.
   slider: { width: '47%', minHeight: TapTarget, justifyContent: 'center' },
+  // Lit without moving: the padding is taken back out of the margin.
+  live: { marginHorizontal: -Spacing.two, paddingHorizontal: Spacing.two, borderRadius: 10 },
   sliderTop: { flexDirection: 'row', justifyContent: 'space-between' },
   sliderLabel: { fontWeight: '600' },
   track: { height: 32, justifyContent: 'center', cursor: 'pointer' },

@@ -6,7 +6,7 @@ import { DocPage, PRIVACY_POLICY } from '@/ui/settings/legal';
 export default function PrivacyPolicyScreen() {
   return (
     <>
-      <Stack.Screen options={{ headerShown: true, title: 'Privacy policy' }} />
+      <Stack.Screen options={{ headerShown: false, title: 'Privacy policy' }} />
       <DocPage doc={PRIVACY_POLICY} />
     </>
   );

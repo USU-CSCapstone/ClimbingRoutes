@@ -83,6 +83,24 @@ export interface CropTrims {
   back: number;
 }
 
+export type CropSide = keyof CropTrims;
+
+/** The most the crop box trims off one side. Under a half, so two opposite sides can never meet. */
+export const MAX_CROP_TRIM = 0.45;
+
+/**
+ * A side of the crop box being dragged by its ball in the viewer. Sent when
+ * the drag starts, a few times a second while it moves, and when it ends.
+ */
+export interface CropDrag {
+  side: CropSide;
+  /** Where the side is now, in whole percent as a share, like 0.24. */
+  trim: number;
+  /** Counts up with each drag, so each drag can be its own Undo step. */
+  drag: number;
+  phase: 'start' | 'move' | 'end';
+}
+
 /** What the moderator has marked for removal while cleaning up a model. */
 export interface CleanUpState {
   /** Marked loose pieces, as their place in `CleanUpInfo.pieces`. */
@@ -151,6 +169,8 @@ export interface ViewerOptions {
   /** During clean-up, a tap landed on a loose piece. */
   onPieceTap?: (piece: number) => void;
   onCleanUpChange?: (summary: CleanUpSummary) => void;
+  /** During clean-up, a side of the crop box is being dragged by its ball. */
+  onCropDrag?: (drag: CropDrag) => void;
 }
 
 export interface Viewer {

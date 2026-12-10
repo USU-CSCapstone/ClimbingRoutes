@@ -6,7 +6,7 @@ import { DocPage, TERMS } from '@/ui/settings/legal';
 export default function TermsScreen() {
   return (
     <>
-      <Stack.Screen options={{ headerShown: true, title: 'Terms and safety' }} />
+      <Stack.Screen options={{ headerShown: false, title: 'Terms and safety' }} />
       <DocPage doc={TERMS} />
     </>
   );

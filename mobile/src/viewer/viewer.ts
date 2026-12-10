@@ -315,12 +315,15 @@ export function createViewer(container: HTMLElement, options: ViewerOptions): Vi
         scene,
         camera,
         meshes,
+        canvas,
+        overlay: root,
         size,
         facing: home.facing,
         edge,
         lines: () => [...routes.values()].map((r) => ({ uuid: r.route.uuid, line: r.line })),
         onReady: (info) => options.onCleanUpReady?.(info),
         onChange: (summary) => options.onCleanUpChange?.(summary),
+        onCropDrag: (drag) => options.onCropDrag?.(drag),
       });
       applyFrontArc();
     }

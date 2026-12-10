@@ -1,5 +1,6 @@
 // The moderator's clean-up mode for the wall viewer: it rings the loose pieces
-// of the mesh, shows the crop box, and paints red what a save would remove.
+// of the mesh, shows the crop box with a ball on each side to drag, and paints
+// red what a save would remove.
 // Nothing here runs, and nothing is kept in memory, until the moderator's page
 // turns the mode on; the phone wall page never does. The mesh itself is never
 // changed: saving writes a new file (core/glb-trim.ts) from the same marks.
@@ -16,7 +17,17 @@ import {
   triangleRemoved,
 } from '@/core/glb-trim';
 import type { Uuid } from '@/core/types';
-import type { CleanUpInfo, CleanUpState, CleanUpSummary, CropTrims, Vec3 } from '@/viewer/types';
+import { type CropHandles, createCropHandles, type HandleFace } from '@/viewer/crop-handles';
+import {
+  type CleanUpInfo,
+  type CleanUpState,
+  type CleanUpSummary,
+  type CropDrag,
+  type CropSide,
+  type CropTrims,
+  MAX_CROP_TRIM,
+  type Vec3,
+} from '@/viewer/types';
 
 /** The red laid over rock that will go, and how strongly. */
 const GONE_COLOR = 'vec3(0.886, 0.227, 0.18)';
@@ -26,11 +37,27 @@ const RING_ROOM = 1.6;
 const RING_MIN = 30;
 /** With cropping off, the box sits this far outside the model, so it removes nothing. */
 const NO_CROP = 1e30;
+/** While a side is dragged, the page hears of it at most this often, so it isn't flooded. */
+const DRAG_REPORT_MS = 100;
+/** After a drag, the dragged side is shown where it was let go until the page agrees, or for at most this long. */
+const DRAG_SETTLE_MS = 500;
+/** Each side: the box direction it's on (right, up, toward the camera), and whether it's the high end. */
+const SIDES: { side: CropSide; label: string; axis: number; high: boolean }[] = [
+  { side: 'left', label: 'Left', axis: 0, high: false },
+  { side: 'right', label: 'Right', axis: 0, high: true },
+  { side: 'bottom', label: 'Bottom', axis: 1, high: false },
+  { side: 'top', label: 'Top', axis: 1, high: true },
+  { side: 'back', label: 'Back', axis: 2, high: false },
+  { side: 'front', label: 'Front', axis: 2, high: true },
+];
 
 export interface CleanUpHost {
   scene: THREE.Scene;
   camera: THREE.PerspectiveCamera;
   meshes: THREE.Mesh[];
+  canvas: HTMLCanvasElement;
+  /** Where the crop box's balls are laid: the canvas's parent. */
+  overlay: HTMLElement;
   /** The canvas size in CSS pixels. */
   size: THREE.Vector2;
   /** Level direction from the wall toward the camera's starting place. */
@@ -41,6 +68,7 @@ export interface CleanUpHost {
   lines(): { uuid: Uuid; line: THREE.Vector3[] }[];
   onReady(info: CleanUpInfo): void;
   onChange(summary: CleanUpSummary): void;
+  onCropDrag(drag: CropDrag): void;
 }
 
 export interface CleanUp {
@@ -215,6 +243,138 @@ export function createCleanUp(host: CleanUpHost): CleanUp | null {
     position.needsUpdate = true;
   }
 
+  /** The crop the page last sent. */
+  let crop: CropTrims | null = null;
+  /**
+   * A side being dragged by its ball. It's shown where the pointer has it,
+   * ahead of the page, which hears of it only a few times a second.
+   */
+  let held: { side: CropSide; trim: number; start: number; sent: number; endedAt: number | null } | null = null;
+  let drags = 0;
+  let lastReport = 0;
+  let reportTimer: ReturnType<typeof setTimeout> | undefined;
+  let settleTimer: ReturnType<typeof setTimeout> | undefined;
+  /** Made the first time the crop box is on. */
+  let handles: CropHandles | null = null;
+
+  /**
+   * Shows the crop: the red where it cuts, the box's outline and its balls.
+   * Only the shader's numbers change, so it's cheap enough for every pointer move.
+   */
+  function showCrop() {
+    const shown = crop && held ? { ...crop, [held.side]: held.trim } : crop;
+    if (!shown) {
+      uniforms.cleanMin.value.setScalar(-NO_CROP);
+      uniforms.cleanMax.value.setScalar(NO_CROP);
+      boxLines.visible = false;
+      handles?.place(null);
+      return;
+    }
+    const slabs = slabsFor(shown);
+    uniforms.cleanMin.value.set(slabs[0].min, slabs[1].min, slabs[2].min);
+    uniforms.cleanMax.value.set(slabs[0].max, slabs[1].max, slabs[2].max);
+    const lengths = lows.map((low, i) => highs[i] - low);
+    const low = [lows[0] + shown.left * lengths[0], lows[1] + shown.bottom * lengths[1], lows[2] + shown.back * lengths[2]].map(
+      (d, i) => d + shifts[i],
+    );
+    const high = [highs[0] - shown.right * lengths[0], highs[1] - shown.top * lengths[1], highs[2] - shown.front * lengths[2]].map(
+      (d, i) => d + shifts[i],
+    );
+    placeBox(low, high);
+    boxLines.visible = true;
+    handles ??= createCropHandles({
+      parent: host.overlay,
+      canvas: host.canvas,
+      camera,
+      meshes,
+      onStart: startDrag,
+      onMove: moveDrag,
+      onEnd: endDrag,
+    });
+    handles.place(facesFor(low, high));
+  }
+
+  /** The box's six faces, given as its low and high distance along each direction in the scene. */
+  function facesFor(low: number[], high: number[]): HandleFace[] {
+    const at = (c: number[]) =>
+      new THREE.Vector3().addScaledVector(axes[0], c[0]).addScaledVector(axes[1], c[1]).addScaledVector(axes[2], c[2]);
+    return SIDES.map(({ side, axis, high: end }) => {
+      const [j, k] = [0, 1, 2].filter((i) => i !== axis);
+      const corner = (a: boolean, b: boolean) => {
+        const c = [0, 0, 0];
+        c[axis] = end ? high[axis] : low[axis];
+        c[j] = a ? high[j] : low[j];
+        c[k] = b ? high[k] : low[k];
+        return at(c);
+      };
+      const middle = [0, 1, 2].map((i) => (low[i] + high[i]) / 2);
+      middle[axis] = end ? high[axis] : low[axis];
+      return {
+        side,
+        centre: at(middle),
+        corners: [corner(false, false), corner(true, false), corner(true, true), corner(false, true)],
+        out: axes[axis].clone().multiplyScalar(end ? 1 : -1),
+      };
+    });
+  }
+
+  function dragLabel(side: CropSide, trim: number) {
+    const percent = Math.round(trim * 100);
+    return `${SIDES.find((s) => s.side === side)!.label} · ${percent ? `trim ${percent}%` : '0%'}`;
+  }
+
+  function startDrag(side: CropSide) {
+    if (!crop) return;
+    const trim = crop[side];
+    drags++;
+    clearTimeout(settleTimer);
+    held = { side, trim, start: trim, sent: trim, endedAt: null };
+    handles?.label(dragLabel(side, trim));
+    host.onCropDrag({ side, trim, drag: drags, phase: 'start' });
+  }
+
+  function moveDrag(side: CropSide, outward: number) {
+    if (!held || held.side !== side || held.endedAt != null) return;
+    const { axis } = SIDES.find((s) => s.side === side)!;
+    // Out of the box is less trimmed. In whole percent, as the sliders are, and never past their end.
+    const trim = Math.min(MAX_CROP_TRIM, Math.max(0, Math.round((held.start - outward / (highs[axis] - lows[axis])) * 100) / 100));
+    if (trim === held.trim) return;
+    held.trim = trim;
+    showCrop();
+    handles?.label(dragLabel(side, trim));
+    // Tells the page now, or once the wait since it last heard is up.
+    clearTimeout(reportTimer);
+    const wait = DRAG_REPORT_MS - (performance.now() - lastReport);
+    if (wait <= 0) report('move');
+    else reportTimer = setTimeout(() => report('move'), wait);
+  }
+
+  function endDrag(side: CropSide) {
+    if (!held || held.side !== side || held.endedAt != null) return;
+    clearTimeout(reportTimer);
+    report('end');
+    const ended = held;
+    ended.endedAt = performance.now();
+    // The page already has where it was let go, so it won't send it again: nothing to wait for.
+    if (crop?.[side] === ended.trim) {
+      held = null;
+      return;
+    }
+    // Waits a moment for the page's answer, then shows what the page has, even if no answer came (as when it's saving).
+    settleTimer = setTimeout(() => {
+      if (held !== ended) return;
+      held = null;
+      showCrop();
+    }, DRAG_SETTLE_MS);
+  }
+
+  function report(phase: 'move' | 'end') {
+    if (!held || (phase === 'move' && held.trim === held.sent)) return;
+    lastReport = performance.now();
+    held.sent = held.trim;
+    host.onCropDrag({ side: held.side, trim: held.trim, drag: drags, phase });
+  }
+
   // The triangle under each sample of a route's line, found once per line: [mesh, a, b, c] per sample.
   const under = new Map<Uuid, { line: THREE.Vector3[]; triangles: Uint32Array }>();
   const inverse = matrix.clone().invert();
@@ -258,20 +418,13 @@ export function createCleanUp(host: CleanUpHost): CleanUp | null {
       marks[p].needsUpdate = true;
     });
     rings.forEach((ring, i) => (ring.sprite.visible = !markedPieces[i + 1]));
-    if (slabs.length) {
-      uniforms.cleanMin.value.set(slabs[0].min, slabs[1].min, slabs[2].min);
-      uniforms.cleanMax.value.set(slabs[0].max, slabs[1].max, slabs[2].max);
-      const crop = state.crop!;
-      const lengths = lows.map((low, i) => highs[i] - low);
-      placeBox(
-        [lows[0] + crop.left * lengths[0] + shifts[0], lows[1] + crop.bottom * lengths[1] + shifts[1], lows[2] + crop.back * lengths[2] + shifts[2]],
-        [highs[0] - crop.right * lengths[0] + shifts[0], highs[1] - crop.top * lengths[1] + shifts[1], highs[2] - crop.front * lengths[2] + shifts[2]],
-      );
-    } else {
-      uniforms.cleanMin.value.setScalar(-NO_CROP);
-      uniforms.cleanMax.value.setScalar(NO_CROP);
+    crop = state.crop;
+    // A side just let go stays where it was dropped until the page's answer catches up, so it doesn't jump back.
+    if (held && (!crop || (held.endedAt != null && crop[held.side] === held.trim))) {
+      held = null;
+      clearTimeout(settleTimer);
     }
-    boxLines.visible = slabs.length > 0;
+    showCrop();
 
     let removed = 0;
     parts.forEach((part, p) => (removed += countRemoved(part.index, flags[p])));
@@ -335,6 +488,7 @@ export function createCleanUp(host: CleanUpHost): CleanUp | null {
         const width = Math.max(ring.radius * 2 * RING_ROOM, RING_MIN * unitsPerPixel(ring.sprite.position));
         ring.sprite.scale.set(width, width, 1);
       }
+      handles?.frame();
     },
     dispose() {
       meshes.forEach((mesh, i) => {
@@ -352,6 +506,9 @@ export function createCleanUp(host: CleanUpHost): CleanUp | null {
       ringTexture.dispose();
       boxGeometry.dispose();
       boxMaterial.dispose();
+      clearTimeout(reportTimer);
+      clearTimeout(settleTimer);
+      handles?.dispose();
       under.clear();
     },
   };

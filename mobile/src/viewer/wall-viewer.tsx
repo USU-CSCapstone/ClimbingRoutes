@@ -8,6 +8,7 @@ import type {
   CleanUpInfo,
   CleanUpState,
   CleanUpSummary,
+  CropDrag,
   Insets,
   ModelCacheKey,
   ModelInfo,
@@ -53,6 +54,8 @@ export interface WallViewerProps {
   onCleanUpReady?: (info: CleanUpInfo) => void;
   onPieceTap?: (piece: number) => void;
   onCleanUpChange?: (summary: CleanUpSummary) => void;
+  /** A side of the crop box dragged by its ball: when it starts, a few times a second as it moves, and when it ends. */
+  onCropDrag?: (drag: CropDrag) => void;
   dom?: DOMProps;
 }
 
@@ -83,6 +86,7 @@ export default function WallViewer({
   onCleanUpReady,
   onPieceTap,
   onCleanUpChange,
+  onCropDrag,
 }: WallViewerProps) {
   const container = useRef<HTMLDivElement>(null);
   const viewer = useRef<Viewer | null>(null);
@@ -99,6 +103,7 @@ export default function WallViewer({
   const cleanReady = useEffectEvent((info: CleanUpInfo) => onCleanUpReady?.(info));
   const pieceTapped = useEffectEvent((piece: number) => onPieceTap?.(piece));
   const cleanChanged = useEffectEvent((summary: CleanUpSummary) => onCleanUpChange?.(summary));
+  const cropDragged = useEffectEvent((drag: CropDrag) => onCropDrag?.(drag));
 
   useEffect(() => {
     if (!container.current) return;
@@ -116,6 +121,7 @@ export default function WallViewer({
       onCleanUpReady: (info) => cleanReady(info),
       onPieceTap: (piece) => pieceTapped(piece),
       onCleanUpChange: (summary) => cleanChanged(summary),
+      onCropDrag: (drag) => cropDragged(drag),
     });
     viewer.current = v;
     return () => {

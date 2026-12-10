@@ -24,9 +24,8 @@ export const queryClient = new QueryClient({
 });
 
 /**
- * An area or wall as the app shows it: OpenBeta's, with the team's own name
- * and description for the wall laid over it when there are any. Only the area
- * itself is renamed, not its place in a parent's list or a breadcrumb.
+ * An area or wall as the app shows it: OpenBeta's, with the team's own
+ * description for the wall laid over it when there is one.
  */
 export function useArea(uuid: Uuid) {
   const details = useAllWallDetails()?.[uuid];

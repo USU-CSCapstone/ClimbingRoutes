@@ -22,6 +22,20 @@ export function usePageScroll() {
 }
 
 /**
+ * Where a page's Back goes: back in this page's own stack, or to `up` when
+ * there's nowhere to go back to, as when the page was opened from a link.
+ * `back` is undefined when there's neither, so no Back button shows.
+ */
+export function useBack(up?: Href): (() => void) | undefined {
+  // Only this page's own stack counts: the tabs could also go "back", to the last tab, which isn't what Back means here.
+  const navigation = useNavigation();
+  const canGoBack = (navigation.getState()?.index ?? 0) > 0;
+  if (canGoBack) return () => navigation.goBack();
+  if (up) return () => router.replace(up);
+  return undefined;
+}
+
+/**
  * The top of a page: a round back button, then the page's title once its big
  * title has scrolled away, with a hairline under it from then on. With nowhere
  * to go back to, as when the page was opened from a link, Back goes to `up`.
@@ -40,17 +54,14 @@ export function TopBar({
 }) {
   const theme = useTheme();
   const safe = useSafeAreaInsets();
-  // Only this page's own stack counts: the tabs could also go "back", to the last tab, which isn't what Back means here.
-  const navigation = useNavigation();
-  const canGoBack = (navigation.getState()?.index ?? 0) > 0;
+  const back = useBack(up);
   const shown = scrollY
     ? scrollY.interpolate({ inputRange: [TITLE_GONE - 24, TITLE_GONE], outputRange: [0, 1], extrapolate: 'clamp' })
     : 1;
-  const back = () => (canGoBack ? navigation.goBack() : up ? router.replace(up) : undefined);
   return (
     <View style={[styles.bar, { paddingTop: safe.top + Spacing.two, backgroundColor: theme.background }]}>
       <View style={styles.row}>
-        {canGoBack || up ? <IconButton icon="chevron-back" label="Back" onPress={back} /> : null}
+        {back ? <IconButton icon="chevron-back" label="Back" onPress={back} /> : null}
         <Animated.View style={[styles.title, { opacity: shown }]}>
           {title ? (
             <AppText numberOfLines={1} style={styles.titleText}>

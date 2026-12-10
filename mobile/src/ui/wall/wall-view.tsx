@@ -7,8 +7,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SerifFont, Spacing } from '@/constants/theme';
 import { modelUrl, type PublishedModel } from '@/core/models';
 import type { Uuid } from '@/core/types';
+import { useProfile } from '@/data/auth';
 import { useTheme } from '@/hooks/use-theme';
 import { FilterBar, openFilters } from '@/ui/filters';
+import { useEditOpener } from '@/ui/review/edit-on-laptop';
 import { AppText } from '@/ui/text';
 import { ModelLayer, type ModelStatus, VIEWER_BACKGROUND } from '@/ui/wall/model-layer';
 import {
@@ -62,6 +64,10 @@ export function WallView({
   const [wholeWall, setWholeWall] = useState(0);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [details, setDetails] = useState<ShownRoute | null>(null);
+  // Only the moderator gets Edit, which opens this version's editing page.
+  const moderator = useProfile().profile?.is_moderator === true;
+  const editor = useEditOpener();
+  const edit = () => editor.open({ modelId: model.id, wall: wall.name, version: model.version });
 
   const lines: ViewerRoute[] = routes.flatMap((r) =>
     r.line
@@ -160,6 +166,7 @@ export function WallView({
           <View style={styles.wideTools}>
             <GlassButton icon="options-outline" label={filterLabel} onPress={openFilters} />
             <GlassButton icon="scan-outline" label="Whole wall" onPress={showWholeWall} />
+            {moderator ? <GlassButton icon="create-outline" label="Edit" onPress={edit} /> : null}
           </View>
           {noticeChip ? (
             <View style={[styles.wideNotice, { bottom: EDGE + (selectedRoute ? CARD_HEIGHT + MARGIN : 0) }]}>
@@ -200,6 +207,7 @@ export function WallView({
               ) : null}
             </View>
             <RoundButton icon="scan-outline" label="Show the whole wall" onPress={showWholeWall} onModel />
+            {moderator ? <RoundButton icon="create-outline" label="Edit this wall" onPress={edit} onModel /> : null}
           </View>
           <View style={[styles.phoneBottom, { bottom: safe.bottom + MARGIN }]}>
             <View style={[styles.buttonRow, { paddingLeft: safe.left + MARGIN, paddingRight: safe.right + MARGIN }]}>
@@ -236,6 +244,7 @@ export function WallView({
       {details ? (
         <RouteDetailsSheet route={details} linesKnown={linesKnown} onClose={() => setDetails(null)} />
       ) : null}
+      {editor.sheet}
     </View>
   );
 }

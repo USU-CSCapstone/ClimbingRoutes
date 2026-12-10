@@ -1,13 +1,14 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import Constants from 'expo-constants';
-import { Redirect, router, Stack } from 'expo-router';
+import { Redirect, Stack } from 'expo-router';
 import { type ReactNode, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Spacing } from '@/constants/theme';
-import { useProfile, useSession, useSignOut } from '@/data/auth';
+import { useSession, useSignOut } from '@/data/auth';
 import { useTheme } from '@/hooks/use-theme';
-import { Loading } from '@/ui/components';
+import { IconButton, Loading } from '@/ui/components';
 import { Display, NO_CLICK_FOCUS } from '@/ui/home/kit';
 import type { IconName } from '@/ui/profile/kit';
 import { EmailForm, PasswordForm } from '@/ui/settings/account-forms';
@@ -26,8 +27,10 @@ import {
   PrivacyLegalRows,
   ProfileCard,
   ScansRows,
+  useShowsScans,
 } from '@/ui/settings/sections';
 import { AppText } from '@/ui/text';
+import { useBack } from '@/ui/top-bar';
 
 /** From this width the sections sit in a list down the left with the picked one beside it. */
 const WIDE = 860;
@@ -43,36 +46,19 @@ export default function SettingsIndex() {
 }
 
 function PhoneSettings() {
-  const { profile } = useProfile();
   const [deleting, setDeleting] = useState(false);
+  const scans = useShowsScans();
   return (
-    <SettingsScreen title="Settings">
+    <SettingsScreen title="Settings" up="/(tabs)/profile">
       <ProfileCard onEdit={() => openSettings('profile')} />
       <AccountRows />
       <PreferencesRows />
-      <ScansRows />
+      {scans ? <ScansRows /> : null}
       <PrivacyLegalRows />
       <MoreRows />
-      {profile?.is_moderator && Platform.OS !== 'web' ? (
-        <AppText type="small" color="textSecondary">
-          Moderator tools are in the web app. Open it in a browser on a laptop.
-        </AppText>
-      ) : null}
-      {profile?.is_moderator && Platform.OS === 'web' ? <ModeratorLink /> : null}
       <Ending onDelete={() => setDeleting(true)} />
       {deleting ? <DeleteAccount onClose={() => setDeleting(false)} /> : null}
     </SettingsScreen>
-  );
-}
-
-function ModeratorLink() {
-  const theme = useTheme();
-  return (
-    <Pressable role="link" onPress={() => router.push('/moderate')} {...NO_CLICK_FOCUS} style={[styles.item, { backgroundColor: theme.backgroundElement }]}>
-      <Ionicons name="construct-outline" size={20} color={theme.text} />
-      <AppText style={styles.itemText}>Moderator tools</AppText>
-      <Ionicons name="chevron-forward" size={18} color={theme.textSecondary} />
-    </Pressable>
   );
 }
 
@@ -90,14 +76,19 @@ const SECTIONS: { key: Section; icon: IconName; label: string; lead: string }[] 
 
 function WideSettings() {
   const theme = useTheme();
+  const safe = useSafeAreaInsets();
   const { session, loading } = useSession();
-  const { profile } = useProfile();
   const signOut = useSignOut();
-  const [picked, setPicked] = useState<Section>('profile');
+  const back = useBack('/(tabs)/profile');
+  const [chosen, setChosen] = useState<Section>('profile');
+  const scans = useShowsScans();
   if (loading) return <Loading />;
   if (!session) return <Redirect href="/(tabs)/profile" />;
 
-  const section = SECTIONS.find((s) => s.key === picked) ?? SECTIONS[0];
+  const sections = scans ? SECTIONS : SECTIONS.filter((s) => s.key !== 'scans');
+  // A section that isn't offered falls back to the first.
+  const section = sections.find((s) => s.key === chosen) ?? sections[0];
+  const picked = section.key;
   const version = Constants.expoConfig?.version;
   const panes: Record<Section, ReactNode> = {
     profile: (
@@ -132,17 +123,18 @@ function WideSettings() {
 
   return (
     <>
-      <Stack.Screen options={{ headerShown: true, title: 'Settings' }} />
-      <View style={[styles.wide, { backgroundColor: theme.background }]}>
+      {/* The app's own round Back, as on a phone, in place of the navigator's header. */}
+      <Stack.Screen options={{ headerShown: false, title: 'Settings' }} />
+      <View style={[styles.wide, { backgroundColor: theme.background, paddingTop: safe.top }]}>
         <View style={[styles.side, { borderRightColor: theme.border }]}>
-          <Display style={styles.sideTitle}>Settings</Display>
+          <View style={styles.sideTop}>
+            {back ? <IconButton icon="chevron-back" label="Back" onPress={back} /> : null}
+            <Display style={styles.sideTitle}>Settings</Display>
+          </View>
           <View role="tablist" style={styles.items}>
-            {SECTIONS.map(({ key, icon, label }) => (
-              <Item key={key} icon={icon} label={label} on={key === picked} onPress={() => setPicked(key)} />
+            {sections.map(({ key, icon, label }) => (
+              <Item key={key} icon={icon} label={label} on={key === picked} onPress={() => setChosen(key)} />
             ))}
-            {profile?.is_moderator && Platform.OS === 'web' ? (
-              <Item icon="construct-outline" label="Moderator tools" onPress={() => router.push('/moderate')} />
-            ) : null}
           </View>
           <View style={styles.sideEnd}>
             {signOut.error ? <AppText color="danger">{signOut.error.message}</AppText> : null}
@@ -195,7 +187,8 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   wide: { flex: 1, flexDirection: 'row' },
   side: { width: 290, borderRightWidth: StyleSheet.hairlineWidth, paddingHorizontal: Spacing.three, paddingVertical: Spacing.four },
-  sideTitle: { fontSize: 30, lineHeight: 34, letterSpacing: -1, paddingHorizontal: Spacing.two + Spacing.half, marginBottom: Spacing.three },
+  sideTop: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one, marginBottom: Spacing.three },
+  sideTitle: { fontSize: 30, lineHeight: 34, letterSpacing: -1, paddingHorizontal: Spacing.two + Spacing.half },
   items: { gap: Spacing.one },
   sideEnd: { marginTop: 'auto', gap: Spacing.one },
   item: { minHeight: 48, borderRadius: 12, flexDirection: 'row', alignItems: 'center', gap: Spacing.three - Spacing.one, paddingHorizontal: Spacing.three - Spacing.one },

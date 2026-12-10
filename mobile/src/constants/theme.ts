@@ -8,9 +8,14 @@ export const Colors = {
     textSecondary: '#3A3D42',
     background: '#FFFFFF',
     backgroundElement: '#EEEFF2',
+    /** A surface that floats over the 3D model: just off the page's white, so it doesn't glare. */
+    raised: '#F7F8FA',
     border: '#C9CCD1',
     accent: '#0B57D0',
     accentText: '#FFFFFF',
+    /** The Save line button: the dark theme's softer blue in both themes, calmer than the accent. */
+    save: '#8AB4F8',
+    saveText: '#000000',
     danger: '#B3261E',
   },
   dark: {
@@ -18,9 +23,12 @@ export const Colors = {
     textSecondary: '#C8CBD0',
     background: '#000000',
     backgroundElement: '#1C1D20',
+    raised: '#232428',
     border: '#3A3D42',
     accent: '#8AB4F8',
     accentText: '#000000',
+    save: '#8AB4F8',
+    saveText: '#000000',
     danger: '#F2B8B5',
   },
 } as const;

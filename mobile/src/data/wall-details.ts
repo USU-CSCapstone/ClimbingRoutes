@@ -1,4 +1,4 @@
-// The team's own names and descriptions for walls, from Supabase. Anyone can
+// The team's own descriptions for walls, from Supabase. Anyone can
 // read them; only the moderator writes them (see data/review.ts).
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
@@ -7,14 +7,14 @@ import type { WallDetails } from '@/core/walls';
 import { deviceCached } from '@/data/device-cache';
 import { supabase } from '@/data/supabase';
 
-/** A changed name shows up within this long, the same wait as for a new model. */
+/** A changed description shows up within this long, the same wait as for a new model. */
 const DETAILS_STALE_MS = 5 * 60 * 1000;
 
 export const WALL_DETAILS_KEY = ['wall-details'];
 
 /**
  * Every wall's own details, by wall. All of them in one request: few walls have
- * any, and one saved copy lets every wall page open with the right name when
+ * any, and one saved copy lets every wall page open with the right text when
  * there's no signal. Undefined until loaded, and if it can't be, so pages fall
  * back to OpenBeta's text rather than wait.
  */
@@ -23,9 +23,9 @@ export function useAllWallDetails(): Record<Uuid, WallDetails> | undefined {
 }
 
 const ALL_DETAILS = deviceCached(WALL_DETAILS_KEY, async ({ signal }): Promise<Record<Uuid, WallDetails>> => {
-  const { data, error } = await supabase.from('wall_details').select('wall_uuid, name, description').abortSignal(signal);
-  if (error) throw new Error(`Couldn't load the wall names: ${error.message}`);
-  return Object.fromEntries(data.map((d) => [d.wall_uuid, { name: d.name, description: d.description }]));
+  const { data, error } = await supabase.from('wall_details').select('wall_uuid, description').abortSignal(signal);
+  if (error) throw new Error(`Couldn't load the wall descriptions: ${error.message}`);
+  return Object.fromEntries(data.map((d) => [d.wall_uuid, { description: d.description }]));
 });
 
 /**

@@ -150,7 +150,7 @@ export type Database = {
       wall_details: {
         Row: {
           wall_uuid: string;
-          /** The team's own name for the wall. Null means OpenBeta's is shown. */
+          /** Unused: the app shows OpenBeta's name and never writes this (#84). */
           name: string | null;
           /** The team's own description. Null means OpenBeta's is shown. */
           description: string | null;

@@ -10,6 +10,7 @@ import type {
   CleanUpInfo,
   CleanUpState,
   CleanUpSummary,
+  CropDrag,
   Insets,
   ModelCacheKey,
   ModelInfo,
@@ -55,6 +56,7 @@ export function ModelLayer({
   onCleanUpReady,
   onPieceTap,
   onCleanUpChange,
+  onCropDrag,
 }: {
   /** The model file's URL. */
   url: string;
@@ -82,6 +84,7 @@ export function ModelLayer({
   onCleanUpReady?: (info: CleanUpInfo) => void;
   onPieceTap?: (piece: number) => void;
   onCleanUpChange?: (summary: CleanUpSummary) => void;
+  onCropDrag?: (drag: CropDrag) => void;
 }) {
   // Messages sit in the middle of the area the page's controls leave uncovered.
   const area = {
@@ -115,6 +118,7 @@ export function ModelLayer({
           onCleanUpReady={onCleanUpReady}
           onPieceTap={onPieceTap}
           onCleanUpChange={onCleanUpChange}
+          onCropDrag={onCropDrag}
           dom={{ ...DOM_WEBVIEW, style: styles.fill, scrollEnabled: false }}
         />
       </Suspense>

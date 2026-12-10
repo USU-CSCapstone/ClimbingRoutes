@@ -4,7 +4,7 @@ import { useEffect, useEffectEvent, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 
 import { SerifFont, Spacing } from '@/constants/theme';
-import type { ModelStatus, WallModel } from '@/core/database';
+import type { WallModel } from '@/core/database';
 import type { DrawnLine } from '@/core/models';
 import type { Uuid } from '@/core/types';
 import { wallRoutes } from '@/core/walls';
@@ -24,24 +24,24 @@ import { CleanUpPanel } from '@/ui/review/clean-up-panel';
 import { DecisionPanel } from '@/ui/review/decision-panel';
 import { DrawPanel } from '@/ui/review/draw-panel';
 import { modelSummary } from '@/ui/review/model-summary';
+import { MODEL_STATUS, ReviewBar } from '@/ui/review/review-bar';
 import { WallDetailsEditor } from '@/ui/review/wall-details-editor';
 import { AppText } from '@/ui/text';
 import { ModelLayer, type ModelStatus as LoadStatus, VIEWER_BACKGROUND } from '@/ui/wall/model-layer';
 import { GlassButton, lineColor, OnModel, RouteList } from '@/ui/wall/parts';
 import type { ShownRoute } from '@/ui/wall/types';
-import type { CleanUpInfo, CleanUpState, CleanUpSummary, Insets, SurfaceHit, ViewerRoute } from '@/viewer/types';
+import type { CleanUpInfo, CleanUpState, CleanUpSummary, CropDrag, CropSide, Insets, SurfaceHit, ViewerRoute } from '@/viewer/types';
 
-const STATUS: Record<ModelStatus, string> = {
-  needs_review: 'Waiting for review',
-  published: 'Published',
-  rejected: 'Rejected',
-};
 const PANEL_WIDTH = 360;
 const NO_INSETS: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
 
 type Line = Pick<DrawnLine, 'points' | 'normals'>;
 
 const NOTHING_MARKED: CleanUpState = { marked: [], crop: null };
+
+function sameLine(a: Line, b: Line): boolean {
+  return JSON.stringify(a.points) === JSON.stringify(b.points) && JSON.stringify(a.normals) === JSON.stringify(b.normals);
+}
 
 /** A clean-up in progress: what is marked now, and the states before it, for Undo. */
 interface CleanUpDraft {
@@ -76,14 +76,19 @@ function Review({ model }: { model: WallModel }) {
   const [selected, setSelected] = useState<Uuid | null>(null);
   const [load, setLoad] = useState<LoadStatus>({ attempt: 0, percent: null, info: null, error: null });
   const [wholeWall, setWholeWall] = useState(0);
-  // Lines changed since they were last saved, by route. An empty one was cleared.
+  // Lines changed since they were last saved, by route. An empty one was cleared. A route whose
+  // line is back to what's saved has none, so it doesn't count as unsaved.
   const [drafts, setDrafts] = useState<Record<Uuid, Line>>({});
   const [drawing, setDrawing] = useState(false);
+  // The model area's width, which the drawing pill fits itself to.
+  const [modelWidth, setModelWidth] = useState(0);
   const [status, setStatus] = useState<{ text: string; error?: boolean } | null>(null);
   // Cleaning up the model. Null while the page is in its normal state.
   const [cleanUp, setCleanUp] = useState<CleanUpDraft | null>(null);
   const [cleanInfo, setCleanInfo] = useState<CleanUpInfo | null>(null);
   const [cleanSummary, setCleanSummary] = useState<CleanUpSummary | null>(null);
+  // The crop box side whose ball is held in the viewer, so its slider lights up.
+  const [cropSide, setCropSide] = useState<CropSide | null>(null);
   const saveCleaned = useSaveCleanedModel(model);
   const nextVersion = useNextModelVersion(model.wall_uuid, cleanUp != null);
 
@@ -115,13 +120,17 @@ function Review({ model }: { model: WallModel }) {
   /**
    * Changes the selected route's line, starting from its latest draft, or its
    * saved line if it has none. Clicks can arrive faster than the screen renders,
-   * so the change mustn't start from the line as last drawn.
+   * so the change mustn't start from the line as last drawn. A change that ends
+   * where the saved line is, like clearing a route with none saved, drops the draft.
    */
   function edit(change: (line: Line) => Line) {
     if (!active) return;
     const uuid = active.uuid;
     const base = savedLine ?? { points: [], normals: [] };
-    setDrafts((d) => ({ ...d, [uuid]: change(d[uuid] ?? base) }));
+    setDrafts(({ [uuid]: draft, ...rest }) => {
+      const line = change(draft ?? base);
+      return sameLine(line, base) ? rest : { ...rest, [uuid]: line };
+    });
     setStatus(null);
   }
 
@@ -177,10 +186,11 @@ function Review({ model }: { model: WallModel }) {
     cleanUp && cleanSummary && JSON.stringify(cleanSummary.state) === JSON.stringify(cleanUp.state) ? cleanSummary : null;
 
   function openCleanUp() {
-    if (unsaved) return alert('Save or clear your unsaved lines first. Only saved lines are copied to the cleaned version.');
+    if (unsaved) return alert('Save or clear your unsaved lines first. Only saved lines are copied to the cleaned model.');
     select(null);
     setCleanInfo(null);
     setCleanSummary(null);
+    setCropSide(null);
     saveCleaned.reset();
     setCleanUp({ state: NOTHING_MARKED, history: [] });
   }
@@ -208,6 +218,13 @@ function Review({ model }: { model: WallModel }) {
     });
   }
 
+  /** A crop box side dragged by its ball in the viewer. Each drag is one Undo step. */
+  function dragCrop({ side, trim, drag, phase }: CropDrag) {
+    setCropSide(phase === 'end' ? null : side);
+    if (phase === 'start' || cleanUp?.state.crop?.[side] === trim) return;
+    changeCleanUp((state) => (state.crop ? { ...state, crop: { ...state.crop, [side]: trim } } : state), `crop-${side}-ball-${drag}`);
+  }
+
   function togglePiece(piece: number) {
     changeCleanUp(
       (state) => ({
@@ -231,6 +248,15 @@ function Review({ model }: { model: WallModel }) {
     setCleanUp(null);
     repeat();
   });
+
+  // A saved clean-up has taken this model's place, so the page moves to it. Replaced rather than
+  // pushed, so Back doesn't come here. This runs after the guard above has seen the save.
+  const cleaned = saveCleaned.data;
+  useEffect(() => {
+    if (!cleaned) return;
+    if (cleaned.oldKept) alert(`Saved as v${cleaned.model.version}, but v${model.version} couldn't be removed, so both are listed on Profile.`);
+    router.replace(`/moderate/${cleaned.model.id}` as Href);
+  }, [cleaned, model.version]);
 
   // Keyboard shortcuts while drawing. Web only.
   const keyDown = useEffectEvent((e: KeyboardEvent) => {
@@ -290,6 +316,7 @@ function Review({ model }: { model: WallModel }) {
           onCleanUpReady={setCleanInfo}
           onPieceTap={togglePiece}
           onCleanUpChange={setCleanSummary}
+          onCropDrag={dragCrop}
         />
         <View style={styles.tools}>
           <GlassButton
@@ -304,9 +331,27 @@ function Review({ model }: { model: WallModel }) {
           <View style={styles.hint}>
             <Ionicons name="hand-left-outline" size={16} color={OnModel.text} />
             <AppText type="small" style={styles.hintText}>
-              Click a piece to mark or unmark it
+              {cleanUp.state.crop ? 'Drag a ball to move that side' : 'Click a piece to mark or unmark it'}
             </AppText>
           </View>
+        ) : null}
+        {active && !cleanUp ? (
+          <DrawPanel
+            route={active}
+            points={activePoints}
+            drawing={drawing}
+            unsaved={active.uuid in drafts}
+            savedLine={savedLine != null}
+            status={status}
+            busy={saveLine.isPending || deleteLine.isPending}
+            width={modelWidth}
+            onDraw={setDrawing}
+            onUndo={undo}
+            onClear={clear}
+            onSave={save}
+            onDelete={remove}
+            onClose={() => select(null)}
+          />
         ) : null}
       </>
     );
@@ -314,29 +359,31 @@ function Review({ model }: { model: WallModel }) {
 
   return (
     <>
-      <Stack.Screen options={{ title: `Review · ${name} v${model.version}` }} />
+      {/* The browser tab keeps the title. The page's own bar replaces the header, which ran into the white panel. */}
+      <Stack.Screen options={{ title: `Review · ${name} v${model.version}`, headerShown: false }} />
+      <ReviewBar title={`${name} v${model.version}`} status={model.status} />
       <View style={styles.row}>
         <View style={[styles.panel, { backgroundColor: theme.background, borderRightColor: theme.border }]}>
           {cleanUp ? (
             <CleanUpPanel
               name={name}
               version={model.version}
-              nextVersion={saveCleaned.data?.version ?? nextVersion.data ?? null}
+              published={model.status === 'published'}
+              nextVersion={cleaned?.model.version ?? nextVersion.data ?? null}
               info={cleanInfo}
               state={cleanUp.state}
+              activeSide={cropSide}
               summary={summary}
               crossed={(summary?.crossed ?? []).map((uuid) => routes.find((r) => r.uuid === uuid)?.name ?? 'A route')}
               canUndo={cleanUp.history.length > 0}
               saving={saveCleaned.isPending}
               error={saveCleaned.error?.message ?? nextVersion.error?.message ?? null}
-              savedVersion={saveCleaned.data?.version ?? null}
+              savedVersion={cleaned?.model.version ?? null}
               onChange={(next, kind) => changeCleanUp(() => next, kind)}
               onUndo={undoCleanUp}
               onReset={() => changeCleanUp(() => NOTHING_MARKED, 'reset')}
               onCancel={closeCleanUp}
               onSave={saveCleanUp}
-              onOpenSaved={() => saveCleaned.data && router.push(`/moderate/${saveCleaned.data.id}` as Href)}
-              onClose={() => setCleanUp(null)}
             />
           ) : (
             <>
@@ -350,7 +397,7 @@ function Review({ model }: { model: WallModel }) {
                     <View style={styles.header}>
                       <AppText style={[styles.wall, { fontFamily: SerifFont }]}>{name}</AppText>
                       <AppText color="textSecondary">{modelSummary(model)}</AppText>
-                      <AppText style={styles.status}>{STATUS[model.status]}</AppText>
+                      <AppText style={styles.status}>{MODEL_STATUS[model.status].label}</AppText>
                       {model.review_note ? <AppText color="textSecondary">{model.review_note}</AppText> : null}
                       {model.status === 'needs_review' ? (
                         <DecisionPanel
@@ -371,22 +418,8 @@ function Review({ model }: { model: WallModel }) {
                   }
                 />
               </View>
-              {active ? (
-                <DrawPanel
-                  route={active}
-                  points={activePoints}
-                  drawing={drawing}
-                  unsaved={active.uuid in drafts}
-                  savedLine={savedLine != null}
-                  status={status}
-                  busy={saveLine.isPending || deleteLine.isPending}
-                  onDraw={setDrawing}
-                  onUndo={undo}
-                  onClear={clear}
-                  onSave={save}
-                  onDelete={remove}
-                />
-              ) : (
+              {/* The drawing tools float over the model, so a picked route leaves the list the whole height. */}
+              {active ? null : (
                 <AppText type="small" color="textSecondary" style={styles.pick}>
                   Pick a route to draw or check its line.
                 </AppText>
@@ -394,7 +427,9 @@ function Review({ model }: { model: WallModel }) {
             </>
           )}
         </View>
-        <View style={styles.model}>{viewer}</View>
+        <View style={styles.model} onLayout={(e) => setModelWidth(e.nativeEvent.layout.width)}>
+          {viewer}
+        </View>
       </View>
     </>
   );
