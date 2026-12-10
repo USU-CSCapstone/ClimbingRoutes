@@ -41,7 +41,7 @@ Also enforced in the database:
 
 The app's model clean-up (#84) uses rights the moderator already has: it uploads the cleaned file to `review/`, adds a `wall_models` row and copies the saved `route_lines`. If the source was published, it then publishes the new row, the same step as Approve. If the source was unpublished, it deletes that row (and its lines) and its `review` file. It also reads the uploaded file's info, to check its size. No rule changed.
 
-The `wall_details` migration (`20261207000001_wall_details.sql`, #84) has to be applied to the live project before description editing works. Until then the form doesn't open: the description form loads the wall's current details first, and if that fails a red line under the button says so. Wall pages still show OpenBeta's text.
+The `wall_details` migration (`20261207000001_wall_details.sql`, #84) was applied to the live project on Dec 10, 2026.
 
 Paths: profile photos at `avatars/<user id>/<file>`, scan photos at `captures/<user id>/<capture id>/<file>`, models at `review/` or `models/` + `<wall uuid>/v<N>.glb`.
 
@@ -77,7 +77,7 @@ The team's project already exists. These steps are for making a new one; to work
 
 ## Test plan
 
-`npm run check` signs in signed-out, as `REGULAR_EMAIL` and as the moderator. It runs 108 checks (counted, not yet run: the `wall_details` migration isn't applied to the live project), makes its own fixtures under a made-up wall, and removes them afterwards. It exits non-zero if anything fails. Run it after every migration. It covers:
+`npm run check` signs in signed-out, as `REGULAR_EMAIL` and as the moderator. It runs 108 checks, makes its own fixtures under a made-up wall, and removes them afterwards. It exits non-zero if anything fails. Run it after every migration. It covers:
 
 - **Signed out and regular:** can't see unpublished models, their route lines or `review` files. Can't add model rows, upload to `models` or `review`, see anyone else's captures or photos, or claim captures
 - **Regular:**

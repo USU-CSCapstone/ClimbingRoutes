@@ -69,8 +69,6 @@ Outdoor climbers, starting with single-pitch sport climbers. Boulderers come lat
   - The phone app sheet can't copy a link: there is no clipboard package and no web address is set yet
   - Regular accounts see a brief spinner while their profile loads
   - If the team PC adds a model to the same wall while a clean-up is saving, the worker can overwrite the cleaned file. A size check on the uploaded file narrows this but doesn't close it. The full fix is a change to the team PC worker: claim its version row before uploading (#84)
-  - Editing needs the `wall_details` migration applied to the live project. Until then the form doesn't open: the description form loads the wall's current details first, and if that fails a red line under the button says so. Wall pages still show OpenBeta's text
-
 ### Accounts and profiles (#83)
 
 An account is optional: everything in the guide works signed out.
