@@ -13,11 +13,13 @@ import { CSS2DObject, CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer
 import { acceleratedRaycast, MeshBVH } from 'three-mesh-bvh';
 
 import type { Uuid } from '@/core/types';
+import { type CleanUp, createCleanUp } from '@/viewer/clean-up';
 import { ROUTE_COLORS } from '@/viewer/colors';
 import { drape, findCapturedFace, typicalEdge } from '@/viewer/geometry';
 import { forgetModel, loadModelBytes } from '@/viewer/model-cache';
 import { limitTextures, textureLimit } from '@/viewer/textures';
 import type {
+  CleanUpState,
   DrapeStats,
   Insets,
   ModelInfo,
@@ -135,6 +137,10 @@ export function createViewer(container: HTMLElement, options: ViewerOptions): Vi
   /** A route to fly to once the model and its line have loaded. */
   let focusWanted: Uuid | null = null;
   let insets = options.insets ?? NO_INSETS;
+  /** The moderator's clean-up mode. Null, and costing nothing, unless it's turned on. */
+  let cleanUp: CleanUp | null = null;
+  /** The clean-up state to show once the model has loaded. */
+  let cleanUpWanted: CleanUpState | null = null;
   let disposed = false;
 
   function resize() {
@@ -263,6 +269,7 @@ export function createViewer(container: HTMLElement, options: ViewerOptions): Vi
     };
     applyFrontArc();
     setRoutes(pendingRoutes);
+    if (cleanUpWanted) setCleanUp(cleanUpWanted);
 
     const box = new THREE.Box3().setFromObject(wall).getSize(new THREE.Vector3());
     options.onLoad?.({
@@ -282,11 +289,42 @@ export function createViewer(container: HTMLElement, options: ViewerOptions): Vi
 
   function applyFrontArc() {
     if (!controls || !home) return;
-    controls.minAzimuthAngle = frontArc ? home.azimuth - ARC_AZIMUTH : -Infinity;
-    controls.maxAzimuthAngle = frontArc ? home.azimuth + ARC_AZIMUTH : Infinity;
-    controls.minPolarAngle = frontArc ? Math.max(0, home.polar - ARC_POLAR) : 0;
-    controls.maxPolarAngle = frontArc ? Math.min(Math.PI, home.polar + ARC_POLAR) : Math.PI;
+    // Cleaning up needs a look at the sides and back, where loose pieces hide.
+    const arc = frontArc && !cleanUp;
+    controls.minAzimuthAngle = arc ? home.azimuth - ARC_AZIMUTH : -Infinity;
+    controls.maxAzimuthAngle = arc ? home.azimuth + ARC_AZIMUTH : Infinity;
+    controls.minPolarAngle = arc ? Math.max(0, home.polar - ARC_POLAR) : 0;
+    controls.maxPolarAngle = arc ? Math.min(Math.PI, home.polar + ARC_POLAR) : Math.PI;
     controls.update();
+  }
+
+  // Clean-up
+
+  function setCleanUp(state: CleanUpState | null) {
+    cleanUpWanted = state;
+    if (!home) return;
+    if (!state) {
+      if (!cleanUp) return;
+      cleanUp.dispose();
+      cleanUp = null;
+      applyFrontArc();
+      return;
+    }
+    if (!cleanUp) {
+      cleanUp = createCleanUp({
+        scene,
+        camera,
+        meshes,
+        size,
+        facing: home.facing,
+        edge,
+        lines: () => [...routes.values()].map((r) => ({ uuid: r.route.uuid, line: r.line })),
+        onReady: (info) => options.onCleanUpReady?.(info),
+        onChange: (summary) => options.onCleanUpChange?.(summary),
+      });
+      applyFrontArc();
+    }
+    cleanUp?.set(state);
   }
 
   // Routes
@@ -499,13 +537,18 @@ export function createViewer(container: HTMLElement, options: ViewerOptions): Vi
 
   // Taps
 
-  function pick(clientX: number, clientY: number): SurfaceHit | null {
+  /** Points the raycaster through a place on the screen. */
+  function aim(clientX: number, clientY: number) {
     const rect = canvas.getBoundingClientRect();
     const ndc = new THREE.Vector2(
       ((clientX - rect.left) / rect.width) * 2 - 1,
       -((clientY - rect.top) / rect.height) * 2 + 1,
     );
     raycaster.setFromCamera(ndc, camera);
+  }
+
+  function pick(clientX: number, clientY: number): SurfaceHit | null {
+    aim(clientX, clientY);
     const hit = raycaster.intersectObjects(meshes, false)[0];
     if (!hit?.face) return null;
     const normal = hit.face.normal.clone().transformDirection(hit.object.matrixWorld);
@@ -565,6 +608,14 @@ export function createViewer(container: HTMLElement, options: ViewerOptions): Vi
     if (!home) return;
     // Timed by when the events happened, not when they're handled, so a busy page doesn't turn a click into a hold.
     if (Math.hypot(e.clientX - p.x, e.clientY - p.y) > TAP_SLOP || e.timeStamp - p.time > TAP_MS) {
+      return;
+    }
+    if (cleanUp) {
+      // While cleaning up, a tap marks a loose piece and nothing else.
+      const rect = canvas.getBoundingClientRect();
+      aim(e.clientX, e.clientY);
+      const piece = cleanUp.pieceAt(raycaster, e.clientX - rect.left, e.clientY - rect.top);
+      if (piece != null) options.onPieceTap?.(piece);
       return;
     }
     options.onSurfaceTap?.(pick(e.clientX, e.clientY));
@@ -641,6 +692,7 @@ export function createViewer(container: HTMLElement, options: ViewerOptions): Vi
     if (gl.isContextLost()) return;
     stepFlight(performance.now());
     controls?.update();
+    cleanUp?.frame();
     renderer.render(scene, camera);
     labelRenderer.render(scene, camera);
     declutterLabels();
@@ -684,6 +736,7 @@ export function createViewer(container: HTMLElement, options: ViewerOptions): Vi
     routeStats(uuid) {
       return routes.get(uuid)?.stats ?? null;
     },
+    setCleanUp,
     dispose() {
       if (disposed) return;
       disposed = true;
@@ -695,6 +748,9 @@ export function createViewer(container: HTMLElement, options: ViewerOptions): Vi
       canvas.removeEventListener('pointercancel', onPointerCancel);
       canvas.removeEventListener('wheel', cancelFlight);
       controls?.dispose();
+      // First, so the meshes get their own materials back before those are freed.
+      cleanUp?.dispose();
+      cleanUp = null;
       for (const state of [...routes.values()]) removeRoute(state);
       disposeObject(scene);
       dotMaterial.dispose();

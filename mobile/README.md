@@ -61,7 +61,7 @@ Then open http://localhost:8081/author. Pick a route, click **Draw**, and click 
 - `src/data/` React Query hooks and caching, the Supabase client (`supabase.ts`) and sign-in (`auth.ts`), and what's kept on the device: scans, the upload queue, preferences and filters
 - `src/ui/` shared components, with a folder for each screen's parts (`home/`, `wall/`, `scan/`, `profile/`, `settings/`, `review/`, `tips/`). The look comes from Home: `kit.tsx` has its type, motion and press feedback, and `components.tsx` the pieces every screen is built from (titles, chips, pill buttons, rows, grade pills, placeholders). Pages draw their own top with `top-bar.tsx` instead of the navigation library's header
 - `src/constants/` and `src/hooks/` the theme and the light or dark helpers
-- `src/viewer/` the 3D wall viewer, on three.js. It needs a browser, so screens show it through the `wall-viewer.tsx` DOM component, which runs in a webview on iOS and Android
+- `src/viewer/` the 3D wall viewer, on three.js. It needs a browser, so screens show it through the `wall-viewer.tsx` DOM component, which runs in a webview on iOS and Android. `clean-up.ts` there is the moderator's clean-up mode (floating pieces, crop box), loaded only while the mode is on (#84). The trimming itself is `src/core/glb-trim.ts`: it keeps images byte for byte, never moves a vertex and drops the unused ones. The panel is `src/ui/review/clean-up-panel.tsx`
 - `src/author/` the route author tool behind `/author`, built on the viewer
 
 ## Data

@@ -39,6 +39,8 @@ Also enforced in the database:
 - A profile's photo path has to be inside the account's own folder of `avatars`, and its color a hex color
 - Deleting an account removes its profile, saved and climbed routes and captures with it. Models already made from its captures stay. The app removes the profile photo first, through the Storage API, because files can't be deleted from SQL
 
+The app's model clean-up (#84) uses rights the moderator already has: it uploads the cleaned file to `review/`, adds a `wall_models` row and copies the saved `route_lines`. No rule changed.
+
 The `wall_details` migration (`20261207000001_wall_details.sql`, #84) has to be applied to the live project before name and description editing works. Until then the form doesn't open: "Edit name and description" loads the wall's current details first, and if that fails a red line under the button says so. Wall pages still show OpenBeta's text.
 
 Paths: profile photos at `avatars/<user id>/<file>`, scan photos at `captures/<user id>/<capture id>/<file>`, models at `review/` or `models/` + `<wall uuid>/v<N>.glb`.

@@ -6,7 +6,16 @@ import { Colors, Spacing } from '@/constants/theme';
 import type { Uuid } from '@/core/types';
 import { DOM_WEBVIEW } from '@/ui/dom';
 import { AppText } from '@/ui/text';
-import type { Insets, ModelCacheKey, ModelInfo, SurfaceHit, ViewerRoute } from '@/viewer/types';
+import type {
+  CleanUpInfo,
+  CleanUpState,
+  CleanUpSummary,
+  Insets,
+  ModelCacheKey,
+  ModelInfo,
+  SurfaceHit,
+  ViewerRoute,
+} from '@/viewer/types';
 
 // Loaded on demand so three.js stays out of the app's main web bundle.
 const WallViewer = lazy(() => import('@/viewer/wall-viewer'));
@@ -42,6 +51,10 @@ export function ModelLayer({
   showPoints,
   flyToHighlight,
   onFps,
+  cleanUp,
+  onCleanUpReady,
+  onPieceTap,
+  onCleanUpChange,
 }: {
   /** The model file's URL. */
   url: string;
@@ -64,6 +77,11 @@ export function ModelLayer({
   showPoints?: boolean;
   flyToHighlight?: boolean;
   onFps?: (fps: number) => void;
+  /** The moderator's clean-up mode: what is marked for removal. Left out everywhere else. */
+  cleanUp?: CleanUpState | null;
+  onCleanUpReady?: (info: CleanUpInfo) => void;
+  onPieceTap?: (piece: number) => void;
+  onCleanUpChange?: (summary: CleanUpSummary) => void;
 }) {
   // Messages sit in the middle of the area the page's controls leave uncovered.
   const area = {
@@ -93,6 +111,10 @@ export function ModelLayer({
           showPoints={showPoints}
           flyToHighlight={flyToHighlight}
           onFps={onFps}
+          cleanUp={cleanUp}
+          onCleanUpReady={onCleanUpReady}
+          onPieceTap={onPieceTap}
+          onCleanUpChange={onCleanUpChange}
           dom={{ ...DOM_WEBVIEW, style: styles.fill, scrollEnabled: false }}
         />
       </Suspense>

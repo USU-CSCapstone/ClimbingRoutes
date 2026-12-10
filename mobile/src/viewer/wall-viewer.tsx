@@ -4,7 +4,17 @@ import type { DOMProps } from 'expo/dom';
 import { useEffect, useEffectEvent, useRef } from 'react';
 
 import type { Uuid } from '@/core/types';
-import type { Insets, ModelCacheKey, ModelInfo, SurfaceHit, Viewer, ViewerRoute } from '@/viewer/types';
+import type {
+  CleanUpInfo,
+  CleanUpState,
+  CleanUpSummary,
+  Insets,
+  ModelCacheKey,
+  ModelInfo,
+  SurfaceHit,
+  Viewer,
+  ViewerRoute,
+} from '@/viewer/types';
 import { createViewer } from '@/viewer/viewer';
 
 export interface WallViewerProps {
@@ -35,6 +45,14 @@ export interface WallViewerProps {
   /** Every tap, with the point on the rock under it, or null if it missed the wall. */
   onSurfaceTap?: (hit: SurfaceHit | null) => void;
   onFps?: (fps: number) => void;
+  /**
+   * The moderator's clean-up: what is marked for removal, or null or left out
+   * when the mode is off. Keep the same object between renders unless it changed.
+   */
+  cleanUp?: CleanUpState | null;
+  onCleanUpReady?: (info: CleanUpInfo) => void;
+  onPieceTap?: (piece: number) => void;
+  onCleanUpChange?: (summary: CleanUpSummary) => void;
   dom?: DOMProps;
 }
 
@@ -61,6 +79,10 @@ export default function WallViewer({
   onEmptyTap,
   onSurfaceTap,
   onFps,
+  cleanUp = null,
+  onCleanUpReady,
+  onPieceTap,
+  onCleanUpChange,
 }: WallViewerProps) {
   const container = useRef<HTMLDivElement>(null);
   const viewer = useRef<Viewer | null>(null);
@@ -74,6 +96,9 @@ export default function WallViewer({
   const missed = useEffectEvent(() => onEmptyTap?.());
   const surface = useEffectEvent((hit: SurfaceHit | null) => onSurfaceTap?.(hit));
   const measured = useEffectEvent((fps: number) => onFps?.(fps));
+  const cleanReady = useEffectEvent((info: CleanUpInfo) => onCleanUpReady?.(info));
+  const pieceTapped = useEffectEvent((piece: number) => onPieceTap?.(piece));
+  const cleanChanged = useEffectEvent((summary: CleanUpSummary) => onCleanUpChange?.(summary));
 
   useEffect(() => {
     if (!container.current) return;
@@ -88,6 +113,9 @@ export default function WallViewer({
       onEmptyTap: () => missed(),
       onSurfaceTap: (hit) => surface(hit),
       onFps: (fps) => measured(fps),
+      onCleanUpReady: (info) => cleanReady(info),
+      onPieceTap: (piece) => pieceTapped(piece),
+      onCleanUpChange: (summary) => cleanChanged(summary),
     });
     viewer.current = v;
     return () => {
@@ -110,6 +138,8 @@ export default function WallViewer({
   useEffect(() => {
     if (showWholeWall) viewer.current?.focus(null);
   }, [model, showWholeWall]);
+  // After the routes, so clean-up can tell which lines run over removed rock.
+  useEffect(() => viewer.current?.setCleanUp(cleanUp), [model, cleanUp]);
 
   return <div ref={container} style={{ position: 'absolute', inset: 0 }} />;
 }

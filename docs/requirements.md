@@ -45,12 +45,19 @@ Outdoor climbers, starting with single-pitch sport climbers. Boulderers come lat
 - **Published walls:** `/moderate` lists them under the review queue, each at its newest published version and sorted by name, like "v2 · 9 of 12 routes drawn". A row opens the wall's review page, where its route lines can be edited. Saved lines go live at once, with no draft, and reach everyone within about 5 minutes
 - **Wall details:** on a wall's review page, "Edit name and description" opens a form for the team's own name and description. They replace OpenBeta's text for that wall; an empty field shows OpenBeta's, and "Use OpenBeta's" clears both. A name is up to 200 characters, a description up to 4000
 - **Where the new name shows:** wherever a wall is looked up by itself: its area page, 3D wall page, Home's wall list, the moderator pages, Saved headings, Scans, Settings downloads and the scan start page. Routes saved or climbed afterwards record the new name; earlier ones keep the name they were logged with
-- **Profile tiles:** the moderator's Profile shows "Models published" (models this account approved and published) and "Route lines drawn" (lines it first created) above the lists. Other accounts see nothing new
+- **Clean up a model:** on a wall's review page, "Clean up" beside "Whole wall" opens a panel with two tools. "Floating pieces" marks any part of the mesh not joined to the biggest part; "Mark all" selects them, and a click toggles one. "Crop box" is a switch with six sliders, up to 45% off each side. The panel's footer shows the triangles removed, warns which route lines sit over removed rock, and has Save, Undo, Reset and Cancel
+- **Saving a clean-up:** Save trims the file in the browser and uploads it as the wall's next version (highest existing + 1). If that number is taken at save time, the save moves to the next free one, up to 5 tries, so a cleaned model can get a later number than the button showed and numbers can have gaps. Saving doesn't depend on how long the page has been open. It is added waiting for review, with the same source scan, and every saved route line is copied to it. The moderator then publishes it with "Approve and publish". The old version stays stored and a published file never changes. Clean up is refused while route lines have unsaved changes, because only saved lines are copied. Cleaning a model that is still waiting leaves the old one in the queue; the moderator rejects it by hand
+- **Profile tiles:** the moderator's Profile shows "Models published" (models this account approved and published) and "Route lines drawn" (lines it first created, each route counted once per wall, so copied lines don't raise it) above the lists. Other accounts see nothing new
 - **Limits:**
   - A renamed wall shows OpenBeta's name in search, on the map, in breadcrumbs and in its crag's wall list, and the new name once opened
   - A new name can take up to 5 minutes to reach other devices
   - A moderator can replace an OpenBeta description but not hide it
   - The form doesn't warn about unsaved text when leaving
+  - If a newer scan already waits and the moderator publishes a cleaned older version, then publishes the newer scan, climbers see whichever has the higher version number
+  - Each published clean-up keeps the old file in storage (12 to 36 MB each)
+  - A crop edge is jagged at triangle size, and the sliders work by mouse or touch only
+  - Copied route lines are credited to the moderator who cleaned, not who drew them
+  - If the team PC adds a model to the same wall while a clean-up is saving, the cleaned version can end up with no file. It shows "Couldn't open the model file" and must be rejected and cleaned again. The full fix is a change to the team PC worker (add the row before uploading) (#84)
   - Editing needs the `wall_details` migration applied to the live project. Until then the form doesn't open: "Edit name and description" loads the wall's current details first, and if that fails a red line under the button says so. Wall pages still show OpenBeta's text
 
 ### Accounts and profiles (#83)

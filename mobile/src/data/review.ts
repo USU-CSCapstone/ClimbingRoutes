@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import type { WallModel } from '@/core/database';
+import { type CleanUpEdit, trimGlb } from '@/core/glb-trim';
 import { type DrawnLine, modelUrl, type Vec3 } from '@/core/models';
 import type { Uuid } from '@/core/types';
 import type { WallDetails } from '@/core/walls';
@@ -87,9 +88,14 @@ export function usePublishedWallList() {
   return { walls: query.data ? walls : undefined, isPending: query.isPending, error: query.error };
 }
 
+/** The server's cap on rows in one response (max_rows in supabase/config.toml). */
+const STATS_PAGE = 1000;
+
 /**
  * What the moderator account has done, for its Profile: models it approved and
- * route lines it drew. A line counts for whoever first drew it, on any version.
+ * route lines it drew. A route counts once per wall, however many versions
+ * carry its line: cleaning up a model copies every line to the new version
+ * under the account that cleaned it, and a copy isn't a line drawn.
  */
 export function useModeratorStats(userId: string, enabled: boolean) {
   return useQuery({
@@ -103,13 +109,22 @@ export function useModeratorStats(userId: string, enabled: boolean) {
         .eq('status', 'published')
         .abortSignal(signal);
       if (models.error) throw new Error(`Couldn't count the models: ${models.error.message}`);
-      const lines = await supabase
-        .from('route_lines')
-        .select('id', { count: 'exact', head: true })
-        .eq('created_by', userId)
-        .abortSignal(signal);
-      if (lines.error) throw new Error(`Couldn't count the route lines: ${lines.error.message}`);
-      return { models: models.count ?? 0, lines: lines.count ?? 0 };
+      // A response holds at most 1000 rows, so read the lines a page at a time.
+      const routes = new Set<string>();
+      for (let from = 0; ; from += STATS_PAGE) {
+        const lines = await supabase
+          .from('route_lines')
+          .select('climb_uuid, wall_models!inner(wall_uuid)')
+          .eq('created_by', userId)
+          // A fixed order, so no row is skipped or read twice between pages.
+          .order('id')
+          .range(from, from + STATS_PAGE - 1)
+          .abortSignal(signal);
+        if (lines.error) throw new Error(`Couldn't count the route lines: ${lines.error.message}`);
+        for (const l of lines.data) routes.add(`${l.wall_models.wall_uuid}/${l.climb_uuid}`);
+        if (lines.data.length < STATS_PAGE) break;
+      }
+      return { models: models.count ?? 0, lines: routes.size };
     },
     enabled,
     staleTime: 30 * 1000,
@@ -286,6 +301,143 @@ export function useRejectModel(model: WallModel) {
     },
     onSettled: () => refreshModels(queryClient, model),
   });
+}
+
+/** The version number a cleaned-up copy of this wall's model would get: one past the newest, in any status. */
+export function useNextModelVersion(wallUuid: Uuid, enabled: boolean) {
+  return useQuery({
+    queryKey: ['next-model-version', wallUuid],
+    queryFn: ({ signal }) => nextVersion(wallUuid, signal),
+    enabled,
+    // The team PC can add a version at any time.
+    staleTime: 0,
+  });
+}
+
+async function nextVersion(wallUuid: Uuid, signal?: AbortSignal): Promise<number> {
+  let query = supabase.from('wall_models').select('version').eq('wall_uuid', wallUuid).order('version', { ascending: false }).limit(1);
+  if (signal) query = query.abortSignal(signal);
+  const { data, error } = await query;
+  if (error) throw new Error(`Couldn't look up the wall's versions: ${error.message}`);
+  return (data[0]?.version ?? 0) + 1;
+}
+
+const GLB_TYPE = 'model/gltf-binary';
+
+/**
+ * The model's file, fetched fresh. The viewer's signed link can be hours old
+ * by the time a clean-up is saved, so the save doesn't use it.
+ */
+async function downloadModel(model: WallModel): Promise<Uint8Array> {
+  if (model.status === 'published') {
+    const response = await fetch(modelUrl(model.glb_path));
+    if (!response.ok) throw new Error(`Couldn't download the model to clean it (HTTP ${response.status}).`);
+    return new Uint8Array(await response.arrayBuffer());
+  }
+  const { data, error } = await supabase.storage.from('review').download(model.glb_path);
+  if (error) throw new Error(`Couldn't download the model to clean it: ${error.message}`);
+  return new Uint8Array(await data.arrayBuffer());
+}
+
+/**
+ * Saves a cleaned-up copy of a model as the wall's next version, waiting for
+ * review, with every route line copied over. Cleaning only removes triangles,
+ * so the lines' points are still on the rock. The model it was made from is
+ * left alone: a published file can never change, because phones keep each
+ * version for good.
+ *
+ * The file is downloaded again and trimmed here, from the plain list of what
+ * was marked, and is only saved if that removes exactly as many triangles as
+ * the screen showed. If a later step fails, the earlier ones are taken back.
+ */
+export function useSaveCleanedModel(model: WallModel) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ edit, removed }: { edit: CleanUpEdit; removed: number }): Promise<WallModel> => {
+      const trimmed = trimGlb(await downloadModel(model), edit);
+      if (trimmed.before - trimmed.triangles !== removed) {
+        throw new Error("The cleaned file didn't match what was marked on screen. Nothing was saved.");
+      }
+
+      const lines = await supabase
+        .from('route_lines')
+        .select('climb_uuid, name, grade, points, normals')
+        .eq('wall_model_id', model.id);
+      if (lines.error) throw new Error(`Couldn't read the route lines to copy: ${lines.error.message}`);
+
+      const { path, added } = await addCleanedVersion(model, trimmed);
+
+      if (lines.data.length) {
+        const copied = await supabase
+          .from('route_lines')
+          .insert(lines.data.map((line) => ({ ...line, wall_model_id: added.id })));
+        if (copied.error) {
+          // Deleting the model deletes any lines that did get copied.
+          const undone = await supabase.from('wall_models').delete().eq('id', added.id);
+          // This save's row held the number, so the file is the one it uploaded. If the row is still
+          // there, the file stays with it, so the model can still be opened and rejected.
+          if (!undone.error) await supabase.storage.from('review').remove([path]);
+          throw new Error(`Couldn't copy the route lines, so nothing was saved: ${copied.error.message}`);
+        }
+      }
+      return added;
+    },
+    onSuccess: () => {
+      for (const queryKey of [['review-queue'], ['next-model-version', model.wall_uuid], ['moderator-stats']]) {
+        void queryClient.invalidateQueries({ queryKey });
+      }
+    },
+  });
+}
+
+/** How many version numbers a save tries before giving up, when others keep taking them. */
+const VERSION_TRIES = 5;
+/** Postgres's error code for a duplicate key. */
+const UNIQUE_VIOLATION = '23505';
+
+/**
+ * Uploads a cleaned file to review and adds its row, as the wall's next free
+ * version. The team PC adds versions the same way and may pick the same
+ * number at the same moment. So this never replaces a file and never removes
+ * one it didn't upload: when the number or its file is taken, it moves on to
+ * the next number. A file left there by a failed run is skipped, not removed,
+ * which can leave a gap in the numbers.
+ */
+async function addCleanedVersion(model: WallModel, trimmed: { file: Uint8Array; triangles: number }) {
+  const review = supabase.storage.from('review');
+  const file = new Blob([trimmed.file as BlobPart], { type: GLB_TYPE });
+  let skipTo = 0;
+  for (let attempt = 0; attempt < VERSION_TRIES; attempt++) {
+    const version = Math.max(await nextVersion(model.wall_uuid), skipTo);
+    skipTo = version + 1;
+    const path = `${model.wall_uuid}/v${version}.glb`;
+    const uploaded = await review.upload(path, file, { contentType: GLB_TYPE });
+    if (uploaded.error && /exists/i.test(uploaded.error.message)) continue;
+    if (uploaded.error) throw new Error(`Couldn't upload the cleaned model: ${uploaded.error.message}`);
+
+    const added = await supabase
+      .from('wall_models')
+      .insert({
+        wall_uuid: model.wall_uuid,
+        version,
+        glb_path: path,
+        bytes: trimmed.file.byteLength,
+        triangles: trimmed.triangles,
+        // Still made from the same scan, so whoever scanned the wall sees this version's review.
+        source_capture: model.source_capture,
+      })
+      .select()
+      .single();
+    // The number was taken after this file went up. Whoever took it also wrote this path (the
+    // team PC replaces files), so the file is theirs now and stays.
+    if (added.error?.code === UNIQUE_VIOLATION) continue;
+    if (added.error) {
+      await review.remove([path]);
+      throw new Error(`Couldn't add the cleaned model: ${added.error.message}`);
+    }
+    return { path, added: added.data };
+  }
+  throw new Error("Couldn't find a free version number for the cleaned model. Nothing was saved. Try again in a minute.");
 }
 
 /** To 4 decimals, as the author tool saved them. */

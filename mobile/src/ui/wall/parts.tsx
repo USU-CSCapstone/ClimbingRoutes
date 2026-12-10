@@ -234,19 +234,23 @@ export function GlassButton({
   icon,
   label,
   onPress,
+  active,
 }: {
   icon: ComponentProps<typeof Ionicons>['name'];
   label: string;
   onPress: () => void;
+  /** The mode this button turns on is on: drawn light, with dark words. */
+  active?: boolean;
 }) {
   return (
     <Pressable
       role="button"
+      aria-pressed={active}
       onPress={onPress}
       hitSlop={6}
-      style={({ pressed }) => [styles.glass, pressed && styles.pressed]}>
-      <Ionicons name={icon} size={16} color={OnModel.text} />
-      <AppText type="small" style={styles.glassText}>
+      style={({ pressed }) => [styles.glass, active && styles.glassActive, pressed && styles.pressed]}>
+      <Ionicons name={icon} size={16} color={active ? Colors.light.text : OnModel.text} />
+      <AppText type="small" style={[styles.glassText, active && styles.glassActiveText]}>
         {label}
       </AppText>
     </Pressable>
@@ -410,6 +414,8 @@ const styles = StyleSheet.create({
     backgroundColor: OnModel.background,
   },
   glassText: { color: OnModel.text, fontWeight: '600' },
+  glassActive: { backgroundColor: OnModel.text },
+  glassActiveText: { color: Colors.light.text },
   pressed: { opacity: 0.7 },
   disabled: { opacity: 0.35 },
   row: {
