@@ -16,7 +16,7 @@ import type { Uuid } from '@/core/types';
 import { type CleanUp, createCleanUp } from '@/viewer/clean-up';
 import { ROUTE_COLORS } from '@/viewer/colors';
 import { drape, findCapturedFace, typicalEdge } from '@/viewer/geometry';
-import { forgetModel, loadModelBytes } from '@/viewer/model-cache';
+import { forgetModel, loadModelBytes, markWontOpen } from '@/viewer/model-cache';
 import { limitTextures, textureLimit } from '@/viewer/textures';
 import type {
   CleanUpState,
@@ -191,9 +191,16 @@ export function createViewer(container: HTMLElement, options: ViewerOptions): Vi
   };
   const maxTexture = textureLimit(renderer.capabilities.maxTextureSize);
 
-  /** Downloads or reads the saved model and parses it. A saved copy that won't parse is dropped and downloaded again, once. */
-  function load(retry: boolean) {
-    loadModelBytes(options.model, options.cache, (loaded, total) => options.onProgress?.(loaded / total), download.signal)
+  /**
+   * Downloads or reads the saved model and opens it. A model is only kept on the device once it has
+   * opened, so one that won't open is never saved (#81).
+   *
+   * A saved copy that won't open any more is dropped and downloaded again, once. A fresh download that
+   * won't open would fail the same way every time, so that's remembered instead, and the next visit
+   * says so without downloading it again. `force` skips that memory: someone asked to try again.
+   */
+  function load(force: boolean, again: boolean) {
+    loadModelBytes(options.model, options.cache, (loaded, total) => options.onProgress?.(loaded / total), download.signal, force)
       .then(async (file) => {
         if (disposed) return;
         bytes = file.bytes.byteLength;
@@ -202,16 +209,22 @@ export function createViewer(container: HTMLElement, options: ViewerOptions): Vi
           // parseAsync, because parse throws some errors rather than passing them on.
           gltf = await new GLTFLoader().register(limitTextures(maxTexture)).parseAsync(file.bytes, '');
         } catch (err) {
-          if (!(file.fromCache && retry && options.cache)) throw err;
-          await forgetModel(options.cache.key);
-          load(false);
-          return;
+          const reason = err instanceof Error ? err.message : String(err);
+          if (file.fromCache && again && options.cache) {
+            console.warn(`The saved copy of this model wouldn't open, so it's being downloaded again: ${reason}`);
+            await forgetModel(options.cache.key);
+            load(force, false);
+            return;
+          }
+          if (!file.fromCache && options.cache) await markWontOpen(options.cache, reason);
+          throw err;
         }
         onModel(gltf);
+        void file.save();
       })
       .catch(failed);
   }
-  load(true);
+  load(options.retry ?? false, true);
 
   function onModel(gltf: GLTF) {
     const wall = gltf.scene;

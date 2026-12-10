@@ -6,11 +6,12 @@ import { type Href, router } from 'expo-router';
 import { type ReactNode, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { Difficulty, MaxContentWidth, Spacing } from '@/constants/theme';
 import type { DifficultyBand } from '@/core/grades';
 import { cleanUsername, USERNAME_HINT, usernameProblem } from '@/core/username';
 import { useSignIn, useSignUp, useUsernameAvailable } from '@/data/auth';
 import { useTheme } from '@/hooks/use-theme';
+import { BackButton } from '@/ui/components';
 import { FEATURED_WALL } from '@/ui/home/featured-wall';
 import { SHEET_OVERLAP } from '@/ui/home/hero';
 import { CLIP, Display, Fade } from '@/ui/home/kit';
@@ -19,7 +20,7 @@ import { ActionButton } from '@/ui/scan/controls';
 import { AppText } from '@/ui/text';
 import { WallCut } from '@/ui/tips/art';
 import { VIEWER_BACKGROUND } from '@/ui/wall/model-layer';
-import { OnModel, RoundButton } from '@/ui/wall/parts';
+import { OnModel } from '@/ui/wall/parts';
 
 /** The shortest password the server takes. */
 const PASSWORD_MIN = 6;
@@ -28,10 +29,11 @@ const HERO = 300;
 /** The forms keep to a column this wide on a big screen. */
 const FORM_WIDTH = 480;
 
-const PERKS: { band: DifficultyBand; icon: IconName; title: string; detail: string }[] = [
-  { band: 1, icon: 'bookmark', title: 'Save routes', detail: 'Line up what you want to climb next.' },
-  { band: 0, icon: 'checkmark-circle', title: 'Mark what you’ve climbed', detail: 'Watch your grades stack up.' },
-  { band: 2, icon: 'cube', title: 'Scan a wall', detail: 'Follow it until it’s a wall in 3D.' },
+/** What an account is for, named and nothing more. */
+const PERKS: { band: DifficultyBand; icon: IconName; title: string }[] = [
+  { band: 1, icon: 'bookmark', title: 'Save routes' },
+  { band: 0, icon: 'checkmark-circle', title: 'Mark what you’ve climbed' },
+  { band: 2, icon: 'cube', title: 'Scan a wall' },
 ];
 
 type Page = 'welcome' | 'create' | 'sign-in';
@@ -48,7 +50,6 @@ function Welcome({ width, wide, onCreate, onSignIn }: { width: number; wide: boo
   const title = (
     <>
       <Display style={[styles.title, wide && styles.titleWide]}>{'Keep track of\nyour climbing'}</Display>
-      <AppText style={styles.lead}>One free account for all of it.</AppText>
     </>
   );
   const buttons = (
@@ -121,19 +122,14 @@ function Welcome({ width, wide, onCreate, onSignIn }: { width: number; wide: boo
   );
 }
 
-function Perk({ band, icon, title, detail, stacked }: (typeof PERKS)[number] & { stacked?: boolean }) {
+function Perk({ band, icon, title, stacked }: (typeof PERKS)[number] & { stacked?: boolean }) {
   const tint = useTint(band);
   return (
     <View style={stacked ? styles.perkStacked : styles.perk}>
       <View style={[styles.perkIcon, { backgroundColor: tint.bg }]}>
         <Ionicons name={icon} size={22} color={tint.text} />
       </View>
-      <View style={stacked ? null : styles.flex}>
-        <AppText style={styles.bold}>{title}</AppText>
-        <AppText type="small" color="textSecondary">
-          {detail}
-        </AppText>
-      </View>
+      <AppText style={[styles.bold, stacked ? null : styles.flex]}>{title}</AppText>
     </View>
   );
 }
@@ -175,7 +171,7 @@ function CreateAccount({ width, wide, onBack, onSignIn }: { width: number; wide:
         textContentType="username"
         maxLength={20}
         returnKeyType="next"
-        end={free === true ? <Ionicons name="checkmark-circle" size={22} color="#639922" /> : null}
+        end={free === true ? <Ionicons name="checkmark-circle" size={22} color={Difficulty[0].mark} /> : null}
       />
       {problem ? (
         <Help tone="bad">{problem}</Help>
@@ -239,7 +235,7 @@ function SignIn({ width, wide, onBack, onCreate }: { width: number; wide: boolea
     signIn.reset();
   };
   return (
-    <FormPage width={width} wide={wide} title="Welcome back" lead="Sign in to see your climbs, saves and scans." onBack={onBack}>
+    <FormPage width={width} wide={wide} title="Sign in" onBack={onBack}>
       <Field
         icon="mail-outline"
         value={email}
@@ -270,7 +266,7 @@ function SignIn({ width, wide, onBack, onCreate }: { width: number; wide: boolea
   );
 }
 
-/** A form under a dark top with a Back button, a title and a line about it. */
+/** A form under a dark top with a Back button, a title and, where there's something to explain, a line about it. */
 function FormPage({
   width,
   wide,
@@ -282,7 +278,7 @@ function FormPage({
   width: number;
   wide: boolean;
   title: string;
-  lead: string;
+  lead?: string;
   onBack: () => void;
   children: ReactNode;
 }) {
@@ -301,9 +297,9 @@ function FormPage({
           ]}
         />
         <View style={[styles.formTop, wide && styles.column]}>
-          <RoundButton icon="chevron-back" label="Back" onPress={onBack} onModel size={42} />
+          <BackButton onPress={onBack} variant="glass" />
           <Display style={styles.formTitle}>{title}</Display>
-          <AppText style={styles.lead}>{lead}</AppText>
+          {lead ? <AppText style={styles.lead}>{lead}</AppText> : null}
         </View>
       </View>
       <View style={[styles.sheet, { backgroundColor: theme.background }]}>

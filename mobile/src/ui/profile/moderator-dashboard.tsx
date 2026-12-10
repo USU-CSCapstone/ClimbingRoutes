@@ -153,9 +153,7 @@ function Heading({ label, count, detail, wide }: { label: string; count?: number
   return (
     <View style={[styles.heading, wide ? styles.wideInset : styles.phoneInset]}>
       <View style={styles.headingLabel}>
-        <AppText type="label" color="textSecondary">
-          {label}
-        </AppText>
+        <AppText style={styles.headingText}>{label}</AppText>
         {count ? (
           <View style={[styles.count, { backgroundColor: amber.bg }]}>
             <AppText style={[styles.countText, { color: amber.text }]}>{count}</AppText>
@@ -222,7 +220,7 @@ function WallRow({ wall, first, wide, onOpen }: { wall: PublishedWall; first: bo
       {known ? (
         <View style={styles.progress}>
           <View style={[styles.track, { backgroundColor: theme.backgroundElement }]}>
-            <View style={[styles.fill, { width: `${share * 100}%`, backgroundColor: Difficulty[done ? 0 : 1].bar }]} />
+            <View style={[styles.fill, { width: `${share * 100}%`, backgroundColor: Difficulty[done ? 0 : 1].mark }]} />
           </View>
           <AppText type="small" color="textSecondary" numberOfLines={1} style={styles.shrink}>
             {`${wall.drawn} of ${wall.total} routes drawn`}
@@ -366,6 +364,7 @@ const styles = StyleSheet.create({
     paddingBottom: Spacing.one + Spacing.half,
   },
   headingLabel: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two - Spacing.half },
+  headingText: { fontWeight: '700' },
   count: { minWidth: 22, height: 20, paddingHorizontal: Spacing.two - Spacing.half, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   countText: { fontSize: 13, lineHeight: 18, fontWeight: '700' },
   note: { paddingVertical: Spacing.two },

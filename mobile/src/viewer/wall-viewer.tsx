@@ -23,6 +23,8 @@ export interface WallViewerProps {
   model: string;
   /** Keep the file on the device under this key. Should change only when `model` does. */
   cache?: ModelCacheKey;
+  /** Someone asked to try again, so load the model even if this version is remembered as one that won't open. Read when the viewer is built. */
+  retry?: boolean;
   routes: ViewerRoute[];
   /** Route to highlight. The others dim and the camera flies to it. */
   highlighted?: Uuid | null;
@@ -38,6 +40,8 @@ export interface WallViewerProps {
   insets?: Insets;
   /** Change this number to fly the camera back to the whole wall. */
   showWholeWall?: number;
+  /** Change this number to frame the highlighted route again, or the whole wall with none, as after the insets change. */
+  reframe?: number;
   onProgress?: (fraction: number) => void;
   onLoad?: (info: ModelInfo) => void;
   onError?: (message: string) => void;
@@ -67,6 +71,7 @@ export interface WallViewerProps {
 export default function WallViewer({
   model,
   cache,
+  retry,
   routes,
   highlighted = null,
   flyToHighlight = true,
@@ -75,6 +80,7 @@ export default function WallViewer({
   showPoints = false,
   insets,
   showWholeWall = 0,
+  reframe = 0,
   onProgress,
   onLoad,
   onError,
@@ -110,6 +116,7 @@ export default function WallViewer({
     const v = createViewer(container.current, {
       model,
       cache,
+      retry,
       dimOthers,
       onProgress: (fraction) => progressed(fraction),
       onLoad: (info) => loaded(info),
@@ -128,7 +135,7 @@ export default function WallViewer({
       v.dispose();
       viewer.current = null;
     };
-    // The cache key and dimOthers are read when the model loads, so changing them alone doesn't reload it.
+    // The cache key, retry and dimOthers are read when the model loads, so changing them alone doesn't reload it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [model]);
 
@@ -146,6 +153,11 @@ export default function WallViewer({
   }, [model, showWholeWall]);
   // After the routes, so clean-up can tell which lines run over removed rock.
   useEffect(() => viewer.current?.setCleanUp(cleanUp), [model, cleanUp]);
+  // After the insets above, so the new frame is for the new layout.
+  const frameAgain = useEffectEvent(() => viewer.current?.focus(highlighted));
+  useEffect(() => {
+    if (reframe) frameAgain();
+  }, [model, reframe]);
 
   return <div ref={container} style={{ position: 'absolute', inset: 0 }} />;
 }

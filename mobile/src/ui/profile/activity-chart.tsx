@@ -17,7 +17,7 @@ const RANGES: { value: ActivityRange; label: string }[] = [
   { value: 'month', label: 'By month' },
   { value: 'all', label: 'All time' },
 ];
-const BAR_COLOR = Difficulty[1].bar;
+const BAR_COLOR = Difficulty[1].mark;
 const HEIGHT = 84;
 /** The bars stand on this line; the labels go under it. */
 const BASE = 62;

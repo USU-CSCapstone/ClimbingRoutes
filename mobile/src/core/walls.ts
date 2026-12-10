@@ -2,6 +2,7 @@
 // team's own description for a wall laid over OpenBeta's.
 import { gradeFromText } from './grades';
 import type { DrawnLine } from './models';
+import { displayName } from './names';
 import type { Area, ClimbSummary, Discipline, Grade, GradeSystem, Uuid } from './types';
 
 /**
@@ -60,7 +61,7 @@ export function wallRoutes(climbs: ClimbSummary[], saved: DrawnLine[]): WallRout
         const grade = gradeFromText(s.grade);
         return {
           uuid: s.climbUuid,
-          name: s.name,
+          name: displayName(s.name),
           grade,
           allGrades: grade ? { [grade.system]: grade.text } : {},
           disciplines: [],

@@ -2,9 +2,10 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { lazy, Suspense, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Difficulty, SerifFont, Spacing } from '@/constants/theme';
+import { Difficulty, Spacing } from '@/constants/theme';
 import { useArea } from '@/data/queries';
 import { useTheme } from '@/hooks/use-theme';
+import { IconButton } from '@/ui/components';
 import { DOM_WEBVIEW } from '@/ui/dom';
 import { Display } from '@/ui/home/kit';
 import { Busy } from '@/ui/profile/kit';
@@ -12,7 +13,7 @@ import { ActionButton } from '@/ui/scan/controls';
 import { Group } from '@/ui/settings/kit';
 import { AppText } from '@/ui/text';
 import { VIEWER_BACKGROUND } from '@/ui/wall/model-layer';
-import { OnModel, RoundButton } from '@/ui/wall/parts';
+import { OnModel } from '@/ui/wall/parts';
 import type { SavedModel } from '@/viewer/model-cache';
 import type { SavedModelsCommand } from '@/viewer/saved-models';
 
@@ -54,7 +55,7 @@ export function Downloads() {
             {models.length ? (
               <View style={[styles.bar, { backgroundColor: theme.backgroundElement }]}>
                 {models.map((model, i) => (
-                  <View key={model.key} style={{ flex: model.bytes, backgroundColor: Difficulty[(i + 1) % Difficulty.length].bar }} />
+                  <View key={model.key} style={{ flex: model.bytes, backgroundColor: Difficulty[(i + 1) % Difficulty.length].mark }} />
                 ))}
               </View>
             ) : null}
@@ -91,14 +92,14 @@ function ModelRow({ model, first, onRemove }: { model: SavedModel; first: boolea
         <Ionicons name="cube-outline" size={22} color={OnModel.muted} />
       </View>
       <View style={styles.flex}>
-        <AppText numberOfLines={1} style={[styles.name, { fontFamily: SerifFont }]}>
+        <AppText numberOfLines={1} style={styles.name}>
           {name}
         </AppText>
         <AppText style={styles.detail} color="textSecondary">
           {[megabytes(model.bytes), version ? `version ${version}` : null].filter(Boolean).join(' · ')}
         </AppText>
       </View>
-      <RoundButton icon="trash-outline" label={`Remove ${name} from this device`} onPress={onRemove} />
+      <IconButton icon="trash-outline" label={`Remove ${name} from this device`} onPress={onRemove} variant="onCard" />
     </View>
   );
 }
@@ -111,6 +112,6 @@ const styles = StyleSheet.create({
   bar: { height: 10, borderRadius: 5, marginTop: Spacing.three - Spacing.one, overflow: 'hidden', flexDirection: 'row', gap: 2 },
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three - Spacing.one, paddingHorizontal: Spacing.three - Spacing.half, paddingVertical: Spacing.two + 1 },
   cube: { width: 64, height: 48, borderRadius: 10, backgroundColor: VIEWER_BACKGROUND, alignItems: 'center', justifyContent: 'center' },
-  name: { fontSize: 19, lineHeight: 24 },
+  name: { fontWeight: '600' },
   detail: { fontSize: 13, lineHeight: 17 },
 });

@@ -74,7 +74,7 @@ export function WallDetailsEditor({ wallUuid }: { wallUuid: Uuid }) {
 
   return (
     <View style={styles.form}>
-      <AppText type="label" color="textSecondary">
+      <AppText type="small" color="textSecondary">
         Description
       </AppText>
       <TextInput

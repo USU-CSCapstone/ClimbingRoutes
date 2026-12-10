@@ -3,14 +3,16 @@ import { Platform } from 'react-native';
 
 import { useProfile } from '@/data/auth';
 import { Loading, Message } from '@/ui/components';
+import { backOr } from '@/ui/nav';
+import { PageFrame } from '@/ui/page';
 
 const LAPTOP = 'Moderator tools are in the web app. Open it in a browser on a laptop.';
 
 /**
  * The moderator section, for the moderator account on a laptop browser: its
- * screens need a mouse and a wide screen, and use the browser's dialogs. Only
- * the screens are kept from everyone else here; row-level security is what
- * stops other accounts from seeing or changing anything.
+ * screens are made for a mouse and a wide screen, and use the browser's
+ * dialogs. Only the screens are kept from everyone else here; row-level
+ * security is what stops other accounts from seeing or changing anything.
  */
 export default function ModerateLayout() {
   const { profile, loading, error } = useProfile();
@@ -24,17 +26,11 @@ export default function ModerateLayout() {
 
   if (gate) {
     return (
-      <>
-        <Stack.Screen options={{ headerShown: true, title: 'Moderator tools' }} />
+      <PageFrame title="Moderator tools" onBack={() => backOr('/(tabs)/profile')}>
         {gate}
-      </>
+      </PageFrame>
     );
   }
-  return (
-    <>
-      {/* The section's own stack shows the headers, so the gate's header goes. */}
-      <Stack.Screen options={{ headerShown: false }} />
-      <Stack screenOptions={{ headerShown: true }} />
-    </>
-  );
+  // Each screen draws its own top, as the rest of the app does.
+  return <Stack screenOptions={{ headerShown: false }} />;
 }

@@ -1,12 +1,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 
-import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
 import { UNKNOWN_SIZE_MINIMUM } from '@/core/scan-plan';
 import { useTheme } from '@/hooks/use-theme';
-import { Button } from '@/ui/components';
+import { PhotoTipsButton } from '@/ui/components';
+import { Page } from '@/ui/page';
 import { ActionButton, scanHref } from '@/ui/scan/controls';
 import { pickPhotos, skippedText } from '@/ui/scan/library';
 import { AppText } from '@/ui/text';
@@ -46,54 +47,41 @@ export default function UploadScreen() {
   }
 
   return (
-    <>
-      <Stack.Screen options={{ title: 'Upload photos' }} />
-      <ScrollView contentContainerStyle={styles.page}>
-        <AppText>
-          Choose the photos of this wall from {from}. You can pick them all at once, and you&apos;ll need at least{' '}
-          {UNKNOWN_SIZE_MINIMUM}.
+    <Page title="Upload photos" up={scanHref(wall)}>
+      <AppText>
+        Choose the photos of this wall from {from}. You can pick them all at once, and you&apos;ll need at least{' '}
+        {UNKNOWN_SIZE_MINIMUM}.
+      </AppText>
+      <ActionButton
+        label={busy ? 'Adding photos…' : 'Choose photos'}
+        icon="images-outline"
+        primary
+        disabled={busy}
+        onPress={choose}
+      />
+      {note ? (
+        <AppText type="small" color="danger" style={styles.center}>
+          {note}
         </AppText>
-        <ActionButton
-          label={busy ? 'Adding photos…' : 'Choose photos'}
-          icon="images-outline"
-          primary
-          disabled={busy}
-          onPress={choose}
-        />
-        {note ? (
-          <AppText type="small" color="danger" style={styles.center}>
-            {note}
-          </AppText>
-        ) : null}
-        <View style={[styles.tips, { backgroundColor: theme.backgroundElement }]}>
-          <View style={styles.tipsHeading}>
-            <Ionicons name="bulb-outline" size={22} color={theme.text} />
-            <AppText type="heading">For the best model</AppText>
-          </View>
-          <AppText color="textSecondary">How the photos are taken makes a big difference to the model.</AppText>
-          {/* `from` has the tips page's last card lead back here rather than off to find a wall. */}
-          <Button
-            label="See the photo tips"
-            trailingIcon="chevron-forward"
-            onPress={() => router.push({ pathname: '/photo-tips', params: { from: 'upload' } })}
-            variant="secondary"
-            style={{ backgroundColor: theme.background }}
-          />
+      ) : null}
+      <View style={[styles.tips, { backgroundColor: theme.backgroundElement }]}>
+        <View style={styles.tipsHeading}>
+          <Ionicons name="bulb-outline" size={22} color={theme.text} />
+          <AppText type="heading">For the best model</AppText>
         </View>
-      </ScrollView>
-    </>
+        <AppText color="textSecondary">How the photos are taken makes a big difference to the model.</AppText>
+        {/* `from` has the tips page's last card lead back here rather than off to find a wall. */}
+        <View style={styles.tipsButton}>
+          <PhotoTipsButton from="upload" onCard />
+        </View>
+      </View>
+    </Page>
   );
 }
 
 const styles = StyleSheet.create({
-  page: {
-    width: '100%',
-    maxWidth: MaxContentWidth,
-    alignSelf: 'center',
-    padding: Spacing.three,
-    gap: Spacing.three,
-  },
   center: { textAlign: 'center' },
   tips: { gap: Spacing.two, padding: Spacing.three, borderRadius: 24, marginTop: Spacing.two },
   tipsHeading: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+  tipsButton: { alignSelf: 'flex-start', marginTop: Spacing.one },
 });

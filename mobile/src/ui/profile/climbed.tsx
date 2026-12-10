@@ -51,9 +51,7 @@ export function ClimbedTab({ wide }: { wide: boolean }) {
   const chart = (
     <View style={styles.chart}>
       <View style={styles.chartHead}>
-        <AppText type="label" color="textSecondary">
-          By grade
-        </AppText>
+        <AppText style={styles.bold}>By grade</AppText>
         {top ? (
           <AppText type="small" color="textSecondary">
             Hardest <AppText type="small" style={styles.bold}>{top}</AppText>

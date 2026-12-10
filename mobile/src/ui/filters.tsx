@@ -8,7 +8,7 @@ import { clearFilters, setFilters, useFilters } from '@/data/filters';
 import { usePreferences } from '@/data/preferences';
 import { useUserLocation } from '@/data/location';
 import { useTheme } from '@/hooks/use-theme';
-import { disciplineLabel } from '@/ui/components';
+import { disciplineLabel, IconButton } from '@/ui/components';
 import { AppText } from '@/ui/text';
 
 export function openFilters() {
@@ -82,6 +82,26 @@ export function FilterBar({ style }: { style?: StyleProp<ViewStyle> }) {
   );
 }
 
+/**
+ * Filters as one round button, for over the map, where the bar and its chips
+ * covered the names under them. A number on it says how many filters are on.
+ */
+export function FilterButton() {
+  const theme = useTheme();
+  const { units } = usePreferences();
+  const on = filterChips(useFilters(), disciplineLabel, units).length;
+  return (
+    <View>
+      <IconButton icon="options-outline" label={on ? `Filters, ${on} on` : 'Filters'} onPress={openFilters} variant="raised" />
+      {on ? (
+        <View pointerEvents="none" style={[styles.count, { backgroundColor: theme.text, borderColor: theme.background }]}>
+          <AppText style={[styles.countText, { color: theme.background }]}>{on}</AppText>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingHorizontal: Spacing.three },
   chip: {
@@ -97,4 +117,6 @@ const styles = StyleSheet.create({
   clear: { minHeight: 40, justifyContent: 'center', paddingHorizontal: Spacing.one },
   pressed: { opacity: 0.7 },
   problem: { paddingHorizontal: Spacing.three, paddingTop: Spacing.one },
+  count: { position: 'absolute', top: -5, right: -5, minWidth: 20, height: 20, borderRadius: 10, borderWidth: 2, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3 },
+  countText: { fontSize: 11, lineHeight: 14, fontWeight: '800', fontVariant: ['tabular-nums'] },
 });

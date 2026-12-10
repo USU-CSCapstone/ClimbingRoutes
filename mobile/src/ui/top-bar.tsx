@@ -3,9 +3,9 @@ import { type ReactNode, useState } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Spacing } from '@/constants/theme';
+import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { contentWidth, IconButton } from '@/ui/components';
+import { BackButton } from '@/ui/components';
 import { NATIVE_DRIVER } from '@/ui/kit';
 import { AppText } from '@/ui/text';
 
@@ -22,46 +22,54 @@ export function usePageScroll() {
 }
 
 /**
- * Where a page's Back goes: back in this page's own stack, or to `up` when
- * there's nowhere to go back to, as when the page was opened from a link.
- * `back` is undefined when there's neither, so no Back button shows.
- */
-export function useBack(up?: Href): (() => void) | undefined {
-  // Only this page's own stack counts: the tabs could also go "back", to the last tab, which isn't what Back means here.
-  const navigation = useNavigation();
-  const canGoBack = (navigation.getState()?.index ?? 0) > 0;
-  if (canGoBack) return () => navigation.goBack();
-  if (up) return () => router.replace(up);
-  return undefined;
-}
-
-/**
- * The top of a page: a round back button, then the page's title once its big
- * title has scrolled away, with a hairline under it from then on. With nowhere
- * to go back to, as when the page was opened from a link, Back goes to `up`.
+ * The top of a page: the round Back button, then the page's title once its big
+ * title has scrolled away, with a hairline under it from then on.
+ *
+ * Back returns to the page before this one. With no page before it, as when it
+ * was opened from a link, Back goes to `up` instead. A page inside a flow of
+ * its own, like a scan, passes `onBack` to say what leaving means there.
  */
 export function TopBar({
   title,
   scrollY,
   up,
+  onBack,
   right,
+  width = MaxContentWidth,
+  lively,
 }: {
   title?: string;
   scrollY?: Animated.Value;
-  /** Where Back goes when there's no page to go back to. No Back button without one or the other. */
+  /** Where Back goes when there's no page to go back to. There's no Back button without this or `onBack`. */
   up?: Href;
+  onBack?: () => void;
+  /** What sits at the right end, like Close. */
   right?: ReactNode;
+  /** The width of the page's column, which the bar lines up with on a wide screen. */
+  width?: number;
+  /** Back grows and nudges under the mouse, as on the moderator's Settings (#84). */
+  lively?: boolean;
 }) {
   const theme = useTheme();
   const safe = useSafeAreaInsets();
-  const back = useBack(up);
+  const navigation = useNavigation();
   const shown = scrollY
     ? scrollY.interpolate({ inputRange: [TITLE_GONE - 24, TITLE_GONE], outputRange: [0, 1], extrapolate: 'clamp' })
     : 1;
+
+  function back() {
+    if (onBack) return onBack();
+    // Read when Back is pressed, not while drawing: a page that has only just opened still sees the stack as it
+    // was before it. Only this page's own stack counts. The tabs could go "back" too, to the last tab, which
+    // isn't what Back means here.
+    if ((navigation.getState()?.index ?? 0) > 0) navigation.goBack();
+    else if (up) router.replace(up);
+  }
+
   return (
     <View style={[styles.bar, { paddingTop: safe.top + Spacing.two, backgroundColor: theme.background }]}>
-      <View style={styles.row}>
-        {back ? <IconButton icon="chevron-back" label="Back" onPress={back} /> : null}
+      <View style={[styles.row, { maxWidth: width }]}>
+        {up || onBack ? <BackButton onPress={back} lively={lively} /> : null}
         <Animated.View style={[styles.title, { opacity: shown }]}>
           {title ? (
             <AppText numberOfLines={1} style={styles.titleText}>
@@ -80,7 +88,8 @@ const styles = StyleSheet.create({
   bar: { zIndex: 1 },
   // Lined up with the page's content, which keeps to a readable width on wide screens.
   row: {
-    ...contentWidth,
+    width: '100%',
+    alignSelf: 'center',
     height: 48,
     flexDirection: 'row',
     alignItems: 'center',

@@ -1,7 +1,8 @@
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
 import { hasSeenGuide, markGuideSeen } from '@/data/scan-guide';
+import { Page, PageFrame, PageHeading } from '@/ui/page';
 import { scanHref } from '@/ui/scan/controls';
 import { GuideCards, GuideReminder } from '@/ui/scan/guide';
 
@@ -19,10 +20,17 @@ export default function GuideScreen() {
     router.push(scanHref(wall, 'prepare'));
   }
 
+  if (!full) {
+    return (
+      <Page title="Quick reminder" up={scanHref(wall)}>
+        <GuideReminder onContinue={next} onShowAll={() => setFull(true)} />
+      </Page>
+    );
+  }
   return (
-    <>
-      <Stack.Screen options={{ title: full ? 'How to scan' : 'Quick reminder' }} />
-      {full ? <GuideCards onDone={next} /> : <GuideReminder onContinue={next} onShowAll={() => setFull(true)} />}
-    </>
+    <PageFrame up={scanHref(wall)}>
+      <PageHeading>How to scan</PageHeading>
+      <GuideCards onDone={next} />
+    </PageFrame>
   );
 }

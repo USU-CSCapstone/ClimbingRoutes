@@ -7,7 +7,7 @@ A climbing guide app for outdoor climbers, built as a USU Computer Science capst
 It has two parts:
 
 1. **A guide.** Search, browse from a state down to a single wall, a map, and route pages, all on [OpenBeta](https://openbeta.io)'s open route data (CC0). It covers the USA and runs on iOS, Android and the web from one Expo codebase
-2. **3D walls.** Models of real walls made from phone photos, with each route drawn on the rock. A climber photographs a wall in the app ("Scan this wall"), the photos upload to Supabase, a worker on the team's Windows PC runs RealityScan on them, and the moderator account reviews the model, draws its route lines and publishes it in `/moderate`. The wall's page then offers "View in 3D"
+2. **3D walls.** Models of real walls made from phone photos, with each route drawn on the rock. A climber photographs a wall in the app ("Scan this wall"), the photos upload to Supabase, a worker on the team's Windows PC runs RealityScan on them, and the moderator account reviews the model, draws its route lines and publishes it in `/moderate`. The wall's page then opens with the model
 
 An account is optional. Signed in, a climber gets saved and climbed routes, their scans, and Settings.
 

@@ -5,6 +5,7 @@ import { Animated, Pressable, StyleSheet, View } from 'react-native';
 
 import { Difficulty, MaxContentWidth, Spacing } from '@/constants/theme';
 import type { Profile } from '@/core/database';
+import { IconButton } from '@/ui/components';
 import { SHEET_OVERLAP } from '@/ui/home/hero';
 import { CLIP, Display, Fade, INK, NO_CLICK_FOCUS } from '@/ui/home/kit';
 import { Avatar } from '@/ui/profile/avatar';
@@ -13,7 +14,7 @@ import { GUTTER } from '@/ui/profile/kit';
 import { AppText } from '@/ui/text';
 import { WallCut } from '@/ui/tips/art';
 import { VIEWER_BACKGROUND } from '@/ui/wall/model-layer';
-import { OnModel, RoundButton } from '@/ui/wall/parts';
+import { OnModel } from '@/ui/wall/parts';
 
 const AVATAR = 56;
 /** The band's height on a phone, including the part the page's rounded top rides over. */
@@ -112,7 +113,7 @@ export function ProfileTop({
         </View>
         {stats && wide ? <Stats stats={stats} picked={picked} onPick={onPick} inline /> : null}
         {/* The gear turns under the mouse on the moderator's Profile only (#84). */}
-        <RoundButton icon="settings-outline" label="Settings" onPress={onAccount} onModel spin={moderator} />
+        <IconButton icon="settings-outline" label="Settings" onPress={onAccount} variant="glass" spin={moderator} />
       </View>
       {stats && !wide ? <Stats stats={stats} picked={picked} onPick={onPick} /> : null}
     </View>

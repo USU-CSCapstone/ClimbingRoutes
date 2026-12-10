@@ -32,7 +32,11 @@ export interface ModelStatus {
   error: string | null;
 }
 
-/** The 3D model behind everything else on the Wall page, with its loading and error states. */
+/**
+ * The 3D model behind everything else on the wall page, with its loading and
+ * error states. It starts loading as soon as it's shown. If it can't load, it
+ * says why and waits for Try again: nothing here retries by itself.
+ */
 export function ModelLayer({
   url,
   cache,
@@ -40,6 +44,7 @@ export function ModelLayer({
   highlighted,
   insets,
   showWholeWall,
+  reframe,
   status,
   onProgress,
   onLoad,
@@ -66,6 +71,8 @@ export function ModelLayer({
   highlighted: Uuid | null;
   insets: Insets;
   showWholeWall: number;
+  /** Change this number to frame the picked route again, or the whole wall with none, after the layout around the model changes. */
+  reframe?: number;
   status: ModelStatus;
   onProgress: (percent: number) => void;
   onLoad: (info: ModelInfo) => void;
@@ -100,10 +107,13 @@ export function ModelLayer({
           key={status.attempt}
           model={url}
           cache={cache}
+          // After Try again, a version remembered as one that won't open gets one more go.
+          retry={status.attempt > 0}
           routes={lines}
           highlighted={highlighted}
           insets={insets}
           showWholeWall={showWholeWall}
+          reframe={reframe}
           onProgress={(fraction) => onProgress(Math.floor(fraction * 100))}
           onLoad={onLoad}
           onError={onError}

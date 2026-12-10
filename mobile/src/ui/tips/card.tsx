@@ -15,8 +15,8 @@ import { OnModel } from '@/ui/wall/parts';
 
 /** The newest photo's frame: the blue the 3D view draws routes in. */
 export const FRAME = Difficulty[1].line;
-const RIGHT = Difficulty[0].bar;
-export const WRONG = Difficulty[3].bar;
+const RIGHT = Difficulty[0].mark;
+export const WRONG = Difficulty[3].mark;
 export const CARD_RADIUS = 28;
 
 /** Whether what a card shows is the right way, the wrong way, or neither yet. */
@@ -134,7 +134,8 @@ export function Seg<T extends string>({
   plain?: boolean;
 }) {
   const theme = useTheme();
-  const picked = plain ? { fill: theme.accent, ink: theme.accentText } : { fill: '#FFFFFF', ink: INK };
+  // Picked is ink on the page, as a picked filter is, and white on a picture.
+  const picked = plain ? { fill: theme.text, ink: theme.background } : { fill: '#FFFFFF', ink: INK };
   const rest = plain ? theme.text : OnModel.text;
   return (
     <View role="group" aria-label={label} style={[styles.seg, plain ? [styles.segPlain, { backgroundColor: theme.background }] : null]}>

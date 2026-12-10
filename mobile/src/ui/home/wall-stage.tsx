@@ -10,9 +10,9 @@ import { useHasModel } from '@/data/models';
 import { useArea } from '@/data/queries';
 import { tap } from '@/ui/haptics';
 import { FEATURED_ROUTES, FEATURED_WALL, type FeaturedRoute } from '@/ui/home/featured-wall';
-import { EASE_OUT, INK, NATIVE_DRIVER, NO_CLICK_FOCUS, Pressy, useReduceMotion } from '@/ui/home/kit';
+import { EASE_OUT, INK, NATIVE_DRIVER, NO_CLICK_FOCUS, useReduceMotion } from '@/ui/home/kit';
 import { AppText } from '@/ui/text';
-import { OnModel } from '@/ui/wall/parts';
+import { GlassButton, OnModel } from '@/ui/wall/parts';
 
 /** The stills are this many units across and down, which the routes are drawn in. */
 const UNITS = { width: 1500, height: 1000 };
@@ -33,13 +33,13 @@ const TAG_STEP = 27;
  * the 3D wall. Until someone taps, it steps through the routes by itself.
  *
  * `width` and `height` are the space to fill. The picture covers it, shifted so
- * `focusX` of its overflow is cut from the left.
+ * `focusX` of its overflow is cut from the left and `focusY` of it from the top.
  */
-export function WallStage({ width, height, focusX = 0.5 }: { width: number; height: number; focusX?: number }) {
+export function WallStage({ width, height, focusX = 0.5, focusY = 0.5 }: { width: number; height: number; focusX?: number; focusY?: number }) {
   const picWidth = Math.max(width, height * FEATURED_WALL.aspect);
   const picHeight = picWidth / FEATURED_WALL.aspect;
   const picLeft = -(picWidth - width) * focusX;
-  const picTop = -(picHeight - height) / 2;
+  const picTop = -(picHeight - height) * focusY;
 
   const published = useHasModel(FEATURED_WALL.uuid);
   const area = useArea(FEATURED_WALL.uuid);
@@ -230,7 +230,7 @@ function RouteTag({
       ]}>
       <Pressable
         role="button"
-        accessibilityLabel={`${route.name}, ${route.grade}${picked && opens ? ', open on the 3D wall' : ''}`}
+        accessibilityLabel={`${route.name}, ${route.grade}${picked && opens ? ', view in 3D' : ''}`}
         accessibilityState={{ selected: picked }}
         hitSlop={4}
         onPress={onPress}
@@ -248,7 +248,7 @@ function RouteTag({
   );
 }
 
-/** Names the wall in the picture and opens it in 3D. */
+/** Opens the wall in the picture, with the same words as every other way into a 3D model. */
 function WallChip({ top }: { top: number }) {
   const reduce = useReduceMotion();
   const [pop] = useState(() => new Animated.Value(0));
@@ -261,18 +261,12 @@ function WallChip({ top }: { top: number }) {
   }, [pop, reduce]);
   return (
     <Animated.View style={[styles.chipSpot, { top, opacity: pop }]}>
-      <Pressy
-        role="link"
+      <GlassButton
+        icon="cube-outline"
+        label="View in 3D"
         accessibilityLabel={`View ${FEATURED_WALL.name} in 3D`}
         onPress={() => router.push(`/walls/${FEATURED_WALL.uuid}` as Href)}
-        {...NO_CLICK_FOCUS}
-        style={styles.chip}>
-        <Ionicons name="cube-outline" size={15} color={OnModel.text} />
-        <AppText allowFontScaling={false} style={styles.tagText}>
-          {FEATURED_WALL.name}
-        </AppText>
-        <Ionicons name="arrow-forward" size={14} color={OnModel.text} style={styles.upRight} />
-      </Pressy>
+      />
     </Animated.View>
   );
 }
@@ -296,14 +290,4 @@ const styles = StyleSheet.create({
   ink: { color: INK },
   upRight: { transform: [{ rotate: '-45deg' }] },
   chipSpot: { position: 'absolute', right: Spacing.three - Spacing.one },
-  chip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    backgroundColor: OnModel.background,
-    borderRadius: 999,
-    paddingLeft: Spacing.three - Spacing.one,
-    paddingRight: Spacing.three - Spacing.one - 1,
-    paddingVertical: 7,
-  },
 });

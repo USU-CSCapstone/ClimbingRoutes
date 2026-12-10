@@ -1,9 +1,9 @@
 // The top of the photo tips page, dark like Home's: the Date Wall still with a
 // row of overlapping photos across it, which is the whole idea in one picture.
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { Animated, Pressable, StyleSheet, View } from 'react-native';
+import { Animated, StyleSheet, View } from 'react-native';
 
 import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { BackButton } from '@/ui/components';
 import { SHEET_OVERLAP } from '@/ui/home/hero';
 import { CLIP, Display, Fade, useRise } from '@/ui/home/kit';
 import { AppText } from '@/ui/text';
@@ -91,10 +91,9 @@ export function WideTop({ width, onBack }: { width: number; onBack: () => void }
     <View style={styles.band}>
       <View style={styles.wideRow}>
         <View style={styles.wideText}>
-          <Pressable role="button" onPress={onBack} hitSlop={12} style={({ pressed }) => [styles.crumb, pressed && styles.pressed]}>
-            <Ionicons name="chevron-back" size={18} color={OnModel.muted} />
-            <AppText style={styles.crumbText}>Back</AppText>
-          </Pressable>
+          <View style={styles.back}>
+            <BackButton onPress={onBack} variant="glass" />
+          </View>
           <Display style={[styles.name, styles.nameWide]}>{TITLE}</Display>
           <AppText style={[styles.lead, styles.leadWide]}>{LEAD}</AppText>
         </View>
@@ -115,7 +114,7 @@ const styles = StyleSheet.create({
   shadeTop: { position: 'absolute', top: 0, left: 0, right: 0 },
   shadeBottom: { position: 'absolute', left: 0, right: 0 },
   dim: { backgroundColor: VIEWER_BACKGROUND },
-  titles: { position: 'absolute', left: Spacing.three + Spacing.one, right: Spacing.three + Spacing.one },
+  titles: { position: 'absolute', left: Spacing.three, right: Spacing.three },
   name: { color: OnModel.text, fontSize: 40, lineHeight: 42, letterSpacing: -1.4 },
   nameWide: { fontSize: 42, lineHeight: 46, letterSpacing: -1.5 },
   lead: { color: OnModel.muted, fontSize: 17, lineHeight: 24, marginTop: 6 },
@@ -132,9 +131,7 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.four,
   },
   wideText: { flex: 1 },
-  crumb: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one, alignSelf: 'flex-start', marginBottom: Spacing.three },
-  crumbText: { color: OnModel.muted, fontSize: 15, lineHeight: 20, fontWeight: '600' },
-  pressed: { opacity: 0.7 },
+  back: { alignSelf: 'flex-start', marginBottom: Spacing.three },
   widePicture: { borderRadius: 22, overflow: CLIP },
   center: { alignItems: 'center', justifyContent: 'center' },
 });

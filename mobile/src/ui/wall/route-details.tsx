@@ -4,10 +4,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Spacing } from '@/constants/theme';
 import { useClimb } from '@/data/queries';
 import { ClimbFacts, ClimbText } from '@/ui/climb-details';
-import { disciplineText, Skeleton } from '@/ui/components';
+import { CloseButton, Credit, disciplineText, Skeleton } from '@/ui/components';
 import { Display } from '@/ui/kit';
 import { AppText } from '@/ui/text';
-import { GradePill, NumberBadge, RoundButton } from '@/ui/wall/parts';
+import { GradePill, NumberBadge } from '@/ui/wall/parts';
 import { Sheet } from '@/ui/wall/sheet';
 import type { ShownRoute } from '@/ui/wall/types';
 
@@ -43,7 +43,7 @@ export function RouteDetailsSheet({
             ) : null}
           </View>
           <GradePill grade={route.grade} large />
-          <RoundButton icon="close" label="Close route details" onPress={dismiss} size={34} />
+          <CloseButton label="Close route details" onPress={dismiss} />
         </View>
       )}>
       {() => (
@@ -62,9 +62,7 @@ export function RouteDetailsSheet({
             <>
               <ClimbText climb={climb.data} />
               <ClimbFacts climb={climb.data} />
-              <AppText type="small" color="textSecondary">
-                Route data from OpenBeta (CC0)
-              </AppText>
+              <Credit />
             </>
           )}
         </ScrollView>

@@ -13,7 +13,7 @@ import { cancelUpload, hasUploadConsent, kickUploads, startUpload, useUploadProg
 import { useTheme } from '@/hooks/use-theme';
 import { ActionButton, scanHref } from '@/ui/scan/controls';
 import { CAPTURE_STATUS, uploadText } from '@/ui/scan/upload-status';
-import { Button } from '@/ui/components';
+import { Button, PhotoTipsButton } from '@/ui/components';
 import { Display } from '@/ui/kit';
 import { AppText } from '@/ui/text';
 
@@ -102,7 +102,7 @@ export function ScanCard({ wallUuid }: { wallUuid: Uuid }) {
         ) : null}
         <View style={styles.buttons}>
           <Button icon="scan-outline" label="Scan this wall" onPress={start} size="small" />
-          <Button label="Photo tips" icon="bulb-outline" onPress={() => router.push('/photo-tips')} variant="secondary" size="small" />
+          <PhotoTipsButton />
         </View>
       </>
     );

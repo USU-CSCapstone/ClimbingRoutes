@@ -3,6 +3,7 @@
 import { ROOT_AREA, TYPESENSE_KEY, TYPESENSE_URL } from '../config';
 import { hasFilters, matchesClimb, NO_FILTERS, rangesInUse, type RouteFilters } from '../filters';
 import { gradeFromText } from '../grades';
+import { displayName } from '../names';
 import { gql } from '../openbeta/graphql';
 import type { Discipline, LatLng, SearchResults } from '../types';
 
@@ -113,10 +114,10 @@ async function searchTypesense(
     return {
       kind: 'area' as const,
       uuid: a.areaUUID,
-      name: a.name,
+      name: displayName(a.name),
       totalClimbs: a.totalClimbs,
       isLeaf: a.leaf === true,
-      path: a.pathTokens.slice(0, -1),
+      path: a.pathTokens.slice(0, -1).map(displayName),
     };
   });
 
@@ -133,7 +134,7 @@ async function searchTypesense(
       const grade = gradeFromText(c.grade);
       if (!matchesClimb({ grade, disciplines }, filters)) continue;
       topClimb ??= text_match;
-      climbs.push({ kind: 'climb', uuid: c.climbUUID, name: c.climbName, grade, disciplines, path: c.areaNames });
+      climbs.push({ kind: 'climb', uuid: c.climbUUID, name: displayName(c.climbName), grade, disciplines, path: c.areaNames.map(displayName) });
     }
   };
   take(climbResult.hits);
@@ -204,9 +205,9 @@ async function searchAreasGraphql(q: string, signal?: AbortSignal) {
     .map((a) => ({
       kind: 'area' as const,
       uuid: a.uuid,
-      name: a.area_name,
+      name: displayName(a.area_name),
       totalClimbs: a.totalClimbs,
       isLeaf: a.metadata?.leaf ?? false,
-      path: a.pathTokens.slice(0, -1),
+      path: a.pathTokens.slice(0, -1).map(displayName),
     }));
 }

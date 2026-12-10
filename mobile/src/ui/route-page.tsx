@@ -1,4 +1,4 @@
-import { type Href, router } from 'expo-router';
+import { router } from 'expo-router';
 import { Animated, StyleSheet, View } from 'react-native';
 
 import { Spacing } from '@/constants/theme';
@@ -10,6 +10,7 @@ import {
   Breadcrumb,
   Button,
   contentWidth,
+  Credit,
   disciplineText,
   GradePill,
   IconTile,
@@ -18,7 +19,7 @@ import {
   Message,
   PageTitle,
 } from '@/ui/components';
-import { useHrefs, wallHref } from '@/ui/nav';
+import { EXPLORE, useHrefs, wallHref } from '@/ui/nav';
 import { AppText } from '@/ui/text';
 import { TopBar, usePageScroll } from '@/ui/top-bar';
 
@@ -32,7 +33,7 @@ export function RoutePage({ uuid }: { uuid: Uuid }) {
   const page = usePageScroll();
   const wall = climb?.path.at(-1);
   const hasModel = useHasModel(wall?.uuid);
-  const up = (wall ? hrefs.wall(wall.uuid) : '/(tabs)/(explore)/explore') as Href;
+  const up = wall ? wallHref(wall.uuid) : EXPLORE;
 
   let body;
   if (isPending) body = <Loading />;
@@ -55,7 +56,7 @@ export function RoutePage({ uuid }: { uuid: Uuid }) {
           ) : null}
         </View>
         {wall && hasModel ? (
-          <Button label="See it on the 3D wall" icon="cube-outline" onPress={() => router.push(wallHref(wall.uuid, climb.uuid))} />
+          <Button label="View in 3D" icon="cube-outline" onPress={() => router.push(wallHref(wall.uuid, climb.uuid))} />
         ) : null}
         <ClimbFacts climb={climb} />
         <ClimbText climb={climb} />
@@ -65,14 +66,12 @@ export function RoutePage({ uuid }: { uuid: Uuid }) {
               href={hrefs.wall(wall.uuid)}
               leading={<IconTile icon={hasModel ? 'cube' : 'flag-outline'} tone={hasModel ? 'model' : 'plain'} />}
               title={wall.name}
-              subtitle={hasModel ? 'Its routes, and the wall in 3D' : 'Its routes, left to right'}
+              subtitle={hasModel ? 'The wall in 3D, and its routes' : 'Its routes, left to right'}
               divider={false}
             />
           </View>
         ) : null}
-        <AppText type="small" color="textSecondary">
-          Route data from OpenBeta (CC0)
-        </AppText>
+        <Credit />
       </Animated.ScrollView>
     );
   }

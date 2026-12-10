@@ -1,15 +1,14 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import Constants from 'expo-constants';
-import { Redirect, Stack } from 'expo-router';
+import { Redirect } from 'expo-router';
 import { type ReactNode, useState } from 'react';
 import { Animated, Platform, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Difficulty, Spacing } from '@/constants/theme';
 import { useProfile, useSession, useSignOut } from '@/data/auth';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
-import { IconButton, Loading } from '@/ui/components';
+import { Loading } from '@/ui/components';
 import { Display, NO_CLICK_FOCUS } from '@/ui/home/kit';
 import { MotionPressable, PRESS } from '@/ui/motion';
 import type { IconName } from '@/ui/profile/kit';
@@ -32,12 +31,14 @@ import {
   useShowsScans,
 } from '@/ui/settings/sections';
 import { AppText } from '@/ui/text';
-import { useBack } from '@/ui/top-bar';
+import { TopBar } from '@/ui/top-bar';
 
 const ITEM_RADIUS = 12;
 
 /** From this width the sections sit in a list down the left with the picked one beside it. */
 const WIDE = 860;
+/** Wider than any window, so the top bar's Back keeps to the left edge instead of a centered column. */
+const FULL_WIDTH = 10000;
 
 /**
  * /settings, opened by the gear on Profile. On a phone it's one page of
@@ -74,16 +75,14 @@ const SECTIONS: { key: Section; icon: IconName; label: string; lead: string }[] 
   { key: 'preferences', icon: 'options-outline', label: 'Preferences', lead: 'How the app shows things on this device.' },
   { key: 'scans', icon: 'download-outline', label: 'Scans and downloads', lead: 'What’s kept on this device.' },
   { key: 'privacy', icon: 'shield-checkmark-outline', label: 'Privacy', lead: 'Who sees what, and what leaves your device.' },
-  { key: 'legal', icon: 'reader-outline', label: 'Legal', lead: 'The rules in plain words.' },
+  { key: 'legal', icon: 'reader-outline', label: 'Legal', lead: 'The privacy policy and the terms.' },
   { key: 'more', icon: 'help-circle-outline', label: 'More', lead: 'Help, and where the data comes from.' },
 ];
 
 function WideSettings() {
   const theme = useTheme();
-  const safe = useSafeAreaInsets();
   const { session, loading } = useSession();
   const signOut = useSignOut();
-  const back = useBack('/(tabs)/profile');
   const [chosen, setChosen] = useState<Section>('profile');
   const scans = useShowsScans();
   // The moderator's Settings moves under the mouse (#84). Everyone else's stays as it was.
@@ -128,15 +127,12 @@ function WideSettings() {
   };
 
   return (
-    <>
-      {/* The app's own round Back, as on a phone, in place of the navigator's header. */}
-      <Stack.Screen options={{ headerShown: false, title: 'Settings' }} />
-      <View style={[styles.wide, { backgroundColor: theme.background, paddingTop: safe.top }]}>
+    <View style={[styles.flex, { backgroundColor: theme.background }]}>
+      {/* Back sits at the window's left edge here, over the list of sections. */}
+      <TopBar up="/(tabs)/profile" width={FULL_WIDTH} lively={lively} />
+      <View style={styles.wide}>
         <View style={[styles.side, { borderRightColor: theme.border }]}>
-          <View style={styles.sideTop}>
-            {back ? <IconButton icon="chevron-back" label="Back" onPress={back} lively={lively} /> : null}
-            <Display style={styles.sideTitle}>Settings</Display>
-          </View>
+          <Display style={styles.sideTitle}>Settings</Display>
           <View role="tablist" style={styles.items}>
             {sections.map(({ key, icon, label }) => (
               <Item key={key} icon={icon} label={label} on={key === picked} lively={lively} onPress={() => setChosen(key)} />
@@ -166,16 +162,12 @@ function WideSettings() {
           {panes[picked]}
         </ScrollView>
       </View>
-    </>
+    </View>
   );
 }
 
 function Heading({ children }: { children: string }) {
-  return (
-    <AppText type="label" color="textSecondary" style={styles.heading}>
-      {children}
-    </AppText>
-  );
+  return <Display style={styles.heading}>{children}</Display>;
 }
 
 /**
@@ -237,17 +229,16 @@ function Item({
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   wide: { flex: 1, flexDirection: 'row' },
-  side: { width: 290, borderRightWidth: StyleSheet.hairlineWidth, paddingHorizontal: Spacing.three, paddingVertical: Spacing.four },
-  sideTop: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one, marginBottom: Spacing.three },
-  sideTitle: { fontSize: 30, lineHeight: 34, letterSpacing: -1, paddingHorizontal: Spacing.two + Spacing.half },
+  side: { width: 290, borderRightWidth: StyleSheet.hairlineWidth, paddingHorizontal: Spacing.three, paddingTop: Spacing.two, paddingBottom: Spacing.four },
+  sideTitle: { fontSize: 30, lineHeight: 34, letterSpacing: -1, paddingHorizontal: Spacing.two + Spacing.half, marginBottom: Spacing.three },
   items: { gap: Spacing.one },
-  sideEnd: { marginTop: 'auto', gap: Spacing.one },
+  sideEnd: { marginTop: Spacing.four, gap: Spacing.one },
   item: { minHeight: 48, borderRadius: ITEM_RADIUS, flexDirection: 'row', alignItems: 'center', gap: Spacing.three - Spacing.one, paddingHorizontal: Spacing.three - Spacing.one },
   itemText: { flex: 1, fontWeight: '600' },
   version: { fontSize: 13, lineHeight: 17, paddingHorizontal: Spacing.three - Spacing.one, paddingTop: Spacing.two },
-  pane: { width: '100%', maxWidth: 820, paddingHorizontal: Spacing.five + Spacing.two, paddingVertical: Spacing.four + Spacing.one, gap: Spacing.four },
+  pane: { width: '100%', maxWidth: 820, paddingHorizontal: Spacing.five + Spacing.two, paddingTop: Spacing.two, paddingBottom: Spacing.four + Spacing.one, gap: Spacing.four },
   paneTitle: { fontSize: 26, lineHeight: 30, letterSpacing: -0.8 },
   // Forms read better at the width they have on a phone.
   narrow: { width: '100%', maxWidth: 460, gap: Spacing.three },
-  heading: { marginTop: Spacing.two, marginBottom: -Spacing.one },
+  heading: { fontSize: 19, lineHeight: 24, letterSpacing: -0.4, marginTop: Spacing.two, marginBottom: -Spacing.one },
 });

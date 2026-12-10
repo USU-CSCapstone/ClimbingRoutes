@@ -1,34 +1,53 @@
-import { type Href, useSegments } from 'expo-router';
+import { type Href, router, useSegments } from 'expo-router';
 
+import { ROOT_AREA } from '@/core/config';
 import type { Uuid } from '@/core/types';
 import { usePublishedWalls } from '@/data/models';
 
 type TabGroup = '(explore)' | '(map)' | '(search)';
 
-/** A wall's full-screen 3D model, with one of its routes picked if given. */
+/** The top of Explore, which is the USA's own page. */
+export const EXPLORE = '/(tabs)/(explore)/explore' as Href;
+
+/**
+ * A wall's page, with one of its routes picked if given. It's the same page for
+ * every wall, with or without a 3D model, and it opens over the tabs, so Back
+ * returns to wherever it was opened from.
+ */
 export function wallHref(uuid: Uuid, route?: Uuid): Href {
   return (route ? `/walls/${uuid}?route=${route}` : `/walls/${uuid}`) as Href;
 }
 
-/** A wall's page, for links from outside the tabs, like the 3D view's Back. Opens in Explore. */
-export function wallPageHref(uuid: Uuid, group: TabGroup = '(explore)'): Href {
-  return `/(tabs)/${group}/wall/${uuid}` as Href;
+/** An area's page in Explore, for links from outside the tabs, like a wall page's way up. */
+export function areaHref(uuid: Uuid): Href {
+  return uuid === ROOT_AREA.uuid ? EXPLORE : (`/(tabs)/(explore)/area/${uuid}` as Href);
 }
 
 /**
- * Area, wall and route pages are shared by the Explore, Map and Search tabs. Links
+ * Back for a screen that opens over the tabs: to wherever it was opened from.
+ * Opened from a link there's nowhere to go back to, so it goes to `up`.
+ */
+export function backOr(up: Href) {
+  if (router.canGoBack()) router.back();
+  else router.replace(up);
+}
+
+/**
+ * Area and route pages are shared by the Explore, Map and Search tabs. Links
  * must name the current tab's group so the page opens inside that tab's stack.
  */
 export function useHrefs() {
   const segments = useSegments() as string[];
   const { data: published } = usePublishedWalls();
   const group = (segments.find((s) => s === '(search)' || s === '(map)') ?? '(explore)') as TabGroup;
-  const wall = (uuid: Uuid) => wallPageHref(uuid, group);
   return {
-    /** A wall opens its wall page; other areas list what's in them. */
-    area: (uuid: Uuid, isWall = false) =>
-      isWall || published?.has(uuid) ? wall(uuid) : (`/(tabs)/${group}/area/${uuid}` as Href),
-    wall,
+    /** A wall opens its wall page, and the USA is Explore itself. Other areas list what's in them. */
+    area: (uuid: Uuid, isWall = false): Href => {
+      if (isWall || published?.has(uuid)) return wallHref(uuid);
+      if (uuid === ROOT_AREA.uuid) return EXPLORE;
+      return `/(tabs)/${group}/area/${uuid}` as Href;
+    },
+    wall: wallHref,
     climb: (uuid: Uuid) => `/(tabs)/${group}/climb/${uuid}` as Href,
   };
 }

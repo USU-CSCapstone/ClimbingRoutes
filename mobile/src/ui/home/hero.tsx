@@ -1,14 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 
+import type { ReactNode } from 'react';
+
 import { MaxContentWidth, Spacing } from '@/constants/theme';
-import { ROOT_AREA } from '@/core/config';
-import { usePublishedWalls } from '@/data/models';
-import { useArea } from '@/data/queries';
 import { FEATURED_WALL } from '@/ui/home/featured-wall';
 import { CLIP, Display, EASE_OUT, Fade, NATIVE_DRIVER, useReduceMotion, useRise } from '@/ui/home/kit';
 import { WallStage } from '@/ui/home/wall-stage';
-import { AppText } from '@/ui/text';
 import { VIEWER_BACKGROUND } from '@/ui/wall/model-layer';
 import { OnModel } from '@/ui/wall/parts';
 
@@ -22,8 +20,10 @@ const STRETCH_ROOM = 400;
 const SHADE_HEIGHT = 190;
 /** The share of the picture's overflow cut from its left, which centers the routes on a phone. */
 const FOCUS_X = 0.3;
-/** The share of a wide screen's content width the picture takes. */
+/** The share of a wide screen's content width the picture takes, beside the app's name. */
 const WIDE_PICTURE = 0.55;
+/** The widest the picture gets in a wide browser window, where it sits beside the search box. */
+const WEB_PICTURE = 600;
 
 /**
  * The top of Home on a phone: the wall fills the screen's width and stays where
@@ -76,7 +76,6 @@ export function PhoneHero({ width, height, scrollY }: { width: number; height: n
           pointerEvents="none"
           style={[styles.titles, { opacity: Animated.multiply(title.opacity, titleFade), transform: title.transform }]}>
           <Display style={styles.name}>Climbing Routes</Display>
-          <AppText style={styles.tagline}>Find a route. See it on the rock.</AppText>
         </Animated.View>
       </Animated.View>
     </View>
@@ -84,11 +83,31 @@ export function PhoneHero({ width, height, scrollY }: { width: number; height: n
 }
 
 /**
- * The top of Home on a wide screen: a dark band with the app's name on the
- * left and the wall beside it. The search box isn't in here: the page lays it
- * over the band's bottom edge, which is what the extra room at the bottom is for.
+ * The top of Home on a wide screen: a dark band with the wall in it. The search
+ * box isn't in here: the page lays it over the band's bottom edge, which is
+ * what the extra room at the bottom is for.
+ *
+ * With no `children`, the app's name is on the left with the wall beside it.
+ * A wide browser window already has the name in the bar across its top, so
+ * there the page passes the search box and the ways into the guide as
+ * `children`, which take the left side.
  */
-export function WideHero({ width }: { width: number }) {
+export function WideHero({ width, children }: { width: number; children?: ReactNode }) {
+  if (children) {
+    const room = Math.min(width, MaxContentWidth) - Spacing.three * 2;
+    const pictureWidth = Math.min(WEB_PICTURE, Math.round(room * 0.5));
+    const pictureHeight = Math.round(pictureWidth / FEATURED_WALL.aspect);
+    return (
+      <View style={styles.band}>
+        <View style={[styles.wideRow, styles.webRow]}>
+          <View style={styles.webSide}>{children}</View>
+          <View style={[styles.widePicture, { width: pictureWidth, height: pictureHeight }]}>
+            <WallStage width={pictureWidth} height={pictureHeight} />
+          </View>
+        </View>
+      </View>
+    );
+  }
   const inner = Math.min(width, MaxContentWidth) - Spacing.three * 2;
   const pictureWidth = Math.round(inner * WIDE_PICTURE);
   const pictureHeight = Math.round(pictureWidth / FEATURED_WALL.aspect);
@@ -99,8 +118,6 @@ export function WideHero({ width }: { width: number }) {
           <Display numberOfLines={1} adjustsFontSizeToFit style={[styles.name, styles.nameWide]}>
             Climbing Routes
           </Display>
-          <AppText style={[styles.tagline, styles.taglineWide]}>Find a route. See it on the rock.</AppText>
-          <Counts />
         </View>
         <View style={[styles.widePicture, { width: pictureWidth, height: pictureHeight }]}>
           <WallStage width={pictureWidth} height={pictureHeight} />
@@ -110,37 +127,14 @@ export function WideHero({ width }: { width: number }) {
   );
 }
 
-/** How much is in the guide, from the same data Explore and the map use. Blank until at least one count has loaded. */
-function Counts() {
-  const usa = useArea(ROOT_AREA.uuid);
-  const walls = usePublishedWalls();
-  const counts: [string, string][] = [];
-  if (usa.data) counts.push([usa.data.totalClimbs.toLocaleString(), usa.data.totalClimbs === 1 ? 'route' : 'routes']);
-  if (walls.data?.size) counts.push([String(walls.data.size), walls.data.size === 1 ? 'wall in 3D' : 'walls in 3D']);
-  return (
-    <AppText style={styles.counts}>
-      {counts.map(([number, what], i) => (
-        <AppText key={what} style={styles.counts}>
-          {i ? ' · ' : ''}
-          <AppText style={[styles.counts, styles.countNumber]}>{number}</AppText> {what}
-        </AppText>
-      ))}
-    </AppText>
-  );
-}
-
 const styles = StyleSheet.create({
   pinned: { position: 'absolute', top: 0, left: 0, right: 0, overflow: CLIP, backgroundColor: VIEWER_BACKGROUND },
   art: { transformOrigin: 'top' },
   shade: { position: 'absolute', top: 0, left: 0, right: 0, height: SHADE_HEIGHT },
   dim: { backgroundColor: VIEWER_BACKGROUND },
-  titles: { position: 'absolute', top: Spacing.three, left: Spacing.three + Spacing.one, right: Spacing.three + Spacing.one },
+  titles: { position: 'absolute', top: Spacing.three, left: Spacing.three, right: Spacing.three },
   name: { color: OnModel.text, fontSize: 40, lineHeight: 42, letterSpacing: -1.4 },
   nameWide: { fontSize: 42, lineHeight: 46, letterSpacing: -1.5 },
-  tagline: { color: OnModel.muted, fontSize: 17, lineHeight: 24, marginTop: 6 },
-  taglineWide: { fontSize: 19, lineHeight: 26, marginTop: Spacing.two },
-  counts: { color: '#9CA1AA', fontSize: 13, lineHeight: 18, marginTop: Spacing.three - Spacing.half },
-  countNumber: { color: '#E3E5E9', fontWeight: '600' },
   band: { backgroundColor: VIEWER_BACKGROUND },
   wideRow: {
     width: '100%',
@@ -154,5 +148,7 @@ const styles = StyleSheet.create({
     paddingBottom: Spacing.three + Spacing.one + SEAM_OVERLAP,
   },
   wideText: { flex: 1 },
-  widePicture: { overflow: CLIP },
+  webRow: { gap: Spacing.five, paddingVertical: Spacing.four },
+  webSide: { flex: 1, gap: Spacing.three },
+  widePicture: { overflow: CLIP, borderRadius: 22 },
 });

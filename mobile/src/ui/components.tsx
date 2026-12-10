@@ -1,28 +1,20 @@
 // The app's building blocks, in Home's style: Inter ExtraBold titles, soft gray
-// cards and chips, pill buttons, round icon buttons and rows with a leading tile.
+// cards, pill buttons, round icon buttons and rows with a leading tile.
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { type Href, Link, router } from 'expo-router';
-import { type ComponentProps, type ComponentRef, type ReactNode, useEffect, useId, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  Animated,
-  Pressable,
-  ScrollView,
-  type StyleProp,
-  StyleSheet,
-  View,
-  type ViewStyle,
-} from 'react-native';
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+import { type Href, router, useNavigation } from 'expo-router';
+import { type ComponentProps, Fragment, type ReactNode, useEffect, useState } from 'react';
+import { ActivityIndicator, Animated, Pressable, type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Difficulty, MaxContentWidth, Spacing } from '@/constants/theme';
+import { Difficulty, MaxContentWidth, Spacing, TapTarget } from '@/constants/theme';
 import { difficultyBand } from '@/core/grades';
-import type { Crumb, Discipline, Grade, Uuid } from '@/core/types';
+import type { Crumb, Discipline, Grade } from '@/core/types';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
-import { Display, NATIVE_DRIVER, Pressy, SectionTitle, useReduceMotion } from '@/ui/kit';
+import { Display, NATIVE_DRIVER, OnModel, Pressy, SectionTitle, useReduceMotion } from '@/ui/kit';
+import { ROOT_AREA } from '@/core/config';
 import { MotionPressable, PRESS } from '@/ui/motion';
-import { useHrefs, wallHref } from '@/ui/nav';
+import { EXPLORE, useHrefs } from '@/ui/nav';
 import { AppText } from '@/ui/text';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
@@ -36,6 +28,19 @@ export function PageTitle({ children, style }: { children: string; style?: Style
     <Display accessibilityRole="header" style={[styles.pageTitle, style]}>
       {children}
     </Display>
+  );
+}
+
+/**
+ * The top of a tab's own page, which has nowhere to go back to: its big title
+ * right under the status bar. It stays put while the page scrolls under it.
+ */
+export function TabTitle({ children }: { children: string }) {
+  const safe = useSafeAreaInsets();
+  return (
+    <View style={[styles.tabTitle, { paddingTop: safe.top + Spacing.three }]}>
+      <PageTitle>{children}</PageTitle>
+    </View>
   );
 }
 
@@ -53,32 +58,23 @@ export function SectionHeader({ title, detail, style }: { title: string; detail?
   );
 }
 
-/** A small fact in a gray pill, like "6 sport" or "5.5 to 5.10a". */
-export function Chip({ label, icon, tone = 'plain' }: { label: string; icon?: IconName; tone?: 'plain' | 'model' }) {
-  const theme = useTheme();
-  const model = tone === 'model';
+/**
+ * Short facts on one line, like "6 sport · 5.5 to 5.10a · 3 in 3D". They're plain
+ * words rather than pills, so nobody takes them for buttons.
+ */
+export function Facts({ facts, style }: { facts: string[]; style?: StyleProp<ViewStyle> }) {
+  if (!facts.length) return null;
   return (
-    <View style={[styles.chip, { backgroundColor: model ? MODEL_DARK : theme.backgroundElement }]}>
-      {icon ? <Ionicons name={icon} size={14} color={model ? '#FFFFFF' : theme.text} /> : null}
-      <AppText style={[styles.chipText, model && styles.onDark]}>{label}</AppText>
-    </View>
-  );
-}
-
-export function Chips({ labels, style }: { labels: string[]; style?: StyleProp<ViewStyle> }) {
-  if (!labels.length) return null;
-  return (
-    <View style={[styles.chips, style]}>
-      {labels.map((label) => (
-        <Chip key={label} label={label} />
-      ))}
-    </View>
+    <AppText color="textSecondary" style={[styles.facts, style]}>
+      {facts.join('  ·  ')}
+    </AppText>
   );
 }
 
 /**
  * A pill button. Primary is the page's ink color, like Home's arrows; secondary is
- * soft gray; accent is the app's blue, for the one thing a page is for.
+ * soft gray, and onCard is the page's own color, for a button that sits on a gray
+ * card. Accent is the app's blue.
  */
 export function Button({
   label,
@@ -96,7 +92,7 @@ export function Button({
   icon?: IconName;
   trailingIcon?: IconName;
   onPress?: () => void;
-  variant?: 'primary' | 'secondary' | 'accent';
+  variant?: 'primary' | 'secondary' | 'onCard' | 'accent';
   size?: 'large' | 'small';
   disabled?: boolean;
   /** Working on it: a spinner in place of the icon, and not pressable. */
@@ -105,11 +101,14 @@ export function Button({
   style?: StyleProp<ViewStyle>;
 }) {
   const theme = useTheme();
-  const colors = {
-    primary: { bg: theme.text, fg: theme.background },
-    secondary: { bg: theme.backgroundElement, fg: theme.text },
-    accent: { bg: theme.accent, fg: theme.accentText },
-  }[variant];
+  const colors = disabled
+    ? disabledColors(theme)
+    : {
+        primary: { bg: theme.text, fg: theme.background },
+        secondary: { bg: theme.backgroundElement, fg: theme.text },
+        onCard: { bg: theme.background, fg: theme.text },
+        accent: { bg: theme.accent, fg: theme.accentText },
+      }[variant];
   const small = size === 'small';
   return (
     <Pressy
@@ -118,8 +117,8 @@ export function Button({
       accessibilityState={{ disabled: disabled || busy, busy }}
       disabled={disabled || busy}
       onPress={onPress}
-      hitSlop={4}
-      style={[styles.button, small && styles.buttonSmall, { backgroundColor: colors.bg }, disabled && styles.disabled, style]}>
+      hitSlop={small ? 8 : 4}
+      style={[styles.button, small && styles.buttonSmall, { backgroundColor: colors.bg }, style]}>
       {busy ? (
         <ActivityIndicator size="small" color={colors.fg} />
       ) : icon ? (
@@ -133,50 +132,89 @@ export function Button({
   );
 }
 
-/** A round button with an icon. Raised floats over the map; plain sits on the page. */
+/**
+ * How a button that can't be pressed yet looks: grayed, with words that are
+ * still easy to read. Fading the button instead left white words on mid-gray.
+ */
+export function disabledColors(theme: { border: string; textSecondary: string }) {
+  return { bg: theme.border, fg: theme.textSecondary };
+}
+
+type IconButtonVariant = 'plain' | 'onCard' | 'raised' | 'glass';
+
+/**
+ * A round button with an icon. Plain sits on the page and onCard on a gray
+ * card; raised floats over the map, and glass over a picture or the 3D model.
+ */
 export function IconButton({
   icon,
   label,
   onPress,
   variant = 'plain',
   size = 40,
+  disabled,
   lively,
+  spin,
 }: {
   icon: IconName;
   label: string;
   onPress: () => void;
-  variant?: 'plain' | 'raised';
+  variant?: IconButtonVariant;
   size?: number;
+  disabled?: boolean;
   /**
    * On the web it grows under the mouse with a soft shadow, and the icon
    * nudges the way it points (left for Back), as on the moderator's Settings.
    * Off elsewhere.
    */
   lively?: boolean;
+  /** On the web it grows under the mouse and the icon turns, like the moderator's Settings gear. Off elsewhere. */
+  spin?: boolean;
 }) {
   const theme = useTheme();
-  const look = variant === 'raised' ? [styles.raised, { backgroundColor: theme.background }] : { backgroundColor: theme.backgroundElement };
-  if (lively) {
+  const colors = {
+    plain: { bg: theme.backgroundElement, fg: theme.text },
+    onCard: { bg: theme.background, fg: theme.text },
+    raised: { bg: theme.background, fg: theme.text },
+    glass: { bg: OnModel.background, fg: OnModel.text },
+  }[variant];
+  // Small on screen, but as easy to hit as anything else.
+  const hitSlop = Math.max(4, Math.round((TapTarget - size) / 2));
+  const look = [
+    styles.iconButton,
+    { width: size, height: size, borderRadius: size / 2, backgroundColor: colors.bg },
+    variant === 'raised' && styles.raised,
+    disabled && styles.faded,
+  ];
+  if (lively || spin) {
+    const glass = variant === 'glass';
     return (
       <MotionPressable
         role="button"
         accessibilityLabel={label}
+        accessibilityState={{ disabled }}
+        disabled={disabled}
         onPress={onPress}
-        hitSlop={8}
+        hitSlop={hitSlop}
         press={PRESS.round}
         grow={1.1}
-        shadow="0 4px 12px rgba(0, 0, 0, 0.14)"
+        shadow={glass ? '0 5px 14px rgba(0, 0, 0, 0.35)' : '0 4px 12px rgba(0, 0, 0, 0.14)'}
         radius={size / 2}
         style={({ hovered }) => [
-          styles.iconButton,
-          { width: size, height: size, borderRadius: size / 2 },
           look,
           // The border color, part see-through: a shade darker than the button's own grey.
           hovered && variant === 'plain' && { backgroundColor: `${theme.border}8C` },
+          // Brighter glass under the mouse.
+          hovered && glass && styles.glassHover,
         ]}>
-        {({ by }) => (
-          <Animated.View style={{ transform: [{ translateX: by(icon.includes('back') ? -2.5 : 2.5) }] }}>
-            <Ionicons name={icon} size={Math.round(size * 0.5)} color={theme.text} />
+        {({ by, hover }) => (
+          <Animated.View
+            style={{
+              transform: spin
+                ? [{ rotate: hover.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '150deg'] }) }]
+                : [{ translateX: by(icon.includes('back') ? -2.5 : 2.5) }],
+            }}>
+            <Ionicons name={icon} size={Math.round(size * 0.5)} color={colors.fg} />
           </Animated.View>
         )}
       </MotionPressable>
@@ -186,12 +224,24 @@ export function IconButton({
     <Pressy
       role="button"
       accessibilityLabel={label}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
       onPress={onPress}
-      hitSlop={8}
-      style={[styles.iconButton, { width: size, height: size, borderRadius: size / 2 }, look]}>
-      <Ionicons name={icon} size={Math.round(size * 0.5)} color={theme.text} />
+      hitSlop={hitSlop}
+      style={look}>
+      <Ionicons name={icon} size={Math.round(size * 0.5)} color={colors.fg} />
     </Pressy>
   );
+}
+
+/** The app's one Back: a round chevron at the top left. */
+export function BackButton({ onPress, variant, lively }: { onPress: () => void; variant?: IconButtonVariant; lively?: boolean }) {
+  return <IconButton icon="chevron-back" label="Back" onPress={onPress} variant={variant} lively={lively} />;
+}
+
+/** The app's one Close: a round × at the top right of whatever it closes. */
+export function CloseButton({ onPress, label = 'Close', variant }: { onPress: () => void; label?: string; variant?: IconButtonVariant }) {
+  return <IconButton icon="close" label={label} onPress={onPress} variant={variant} size={36} />;
 }
 
 /** A square with an icon that starts a row. Walls with a 3D model are dark, like everything that opens in 3D. */
@@ -215,7 +265,9 @@ export function IconTile({ icon, tone = 'plain', size = 44 }: { icon: IconName; 
 
 /**
  * A tappable row: an optional tile or badge, a title and a line under it, and
- * whatever goes at the end. Its divider starts under the title, past the tile.
+ * whatever goes at the end. Every row that opens a page ends in a chevron; one
+ * that opens in place ends in an up or down arrow instead. Its divider starts
+ * under the title, past the tile.
  */
 export function LinkRow({
   href,
@@ -224,7 +276,7 @@ export function LinkRow({
   title,
   subtitle,
   trailing,
-  chevron = !trailing,
+  chevron = 'forward',
   divider = true,
   accessibilityLabel,
   selected,
@@ -236,7 +288,7 @@ export function LinkRow({
   title: string;
   subtitle?: string;
   trailing?: ReactNode;
-  chevron?: boolean;
+  chevron?: 'forward' | 'down' | 'up' | 'none';
   /** The hairline under it, which a row on its own doesn't need. */
   divider?: boolean;
   accessibilityLabel?: string;
@@ -245,17 +297,18 @@ export function LinkRow({
   dimmed?: boolean;
 }) {
   const theme = useTheme();
+  const opens = chevron === 'forward' || chevron === 'none';
   return (
     // A plain Pressable rather than <Link asChild>: on the web the link wrapper drops the row's layout.
     <Pressable
-      role="link"
+      role={opens ? 'link' : 'button'}
       accessibilityLabel={accessibilityLabel}
-      accessibilityState={selected ? { selected } : undefined}
+      accessibilityState={opens ? (selected ? { selected } : undefined) : { expanded: chevron === 'up' }}
       onPress={onPress ?? (href ? () => router.push(href) : undefined)}
       style={({ pressed }) => [styles.row, (pressed || selected) && { backgroundColor: theme.backgroundElement }]}>
-      {leading ? <View style={[styles.rowLeading, dimmed && styles.dimmed]}>{leading}</View> : null}
+      {leading ? <View style={[styles.rowLeading, dimmed && styles.faded]}>{leading}</View> : null}
       <View style={[styles.rowBody, divider && { borderBottomColor: theme.border, borderBottomWidth: StyleSheet.hairlineWidth }]}>
-        <View style={[styles.rowText, dimmed && styles.dimmed]}>
+        <View style={[styles.rowText, dimmed && styles.faded]}>
           <AppText numberOfLines={2} style={styles.rowTitle}>
             {title}
           </AppText>
@@ -265,8 +318,8 @@ export function LinkRow({
             </AppText>
           ) : null}
         </View>
-        {trailing ? <View style={[styles.rowTrailing, dimmed && styles.dimmed]}>{trailing}</View> : null}
-        {chevron ? <Ionicons name="chevron-forward" size={18} color={theme.textSecondary} /> : null}
+        {trailing ? <View style={[styles.rowTrailing, dimmed && styles.faded]}>{trailing}</View> : null}
+        {chevron === 'none' ? null : <Ionicons name={`chevron-${chevron}`} size={18} color={theme.textSecondary} />}
       </View>
     </Pressable>
   );
@@ -284,9 +337,6 @@ export function GradePill({ grade, large }: { grade: Grade | null; large?: boole
     </View>
   );
 }
-
-/** The old name for the grade pill. */
-export const GradeBadge = GradePill;
 
 /** A route's place on its wall, counted from the left, like a guidebook topo. */
 export function TopoNumber({ n }: { n: number }) {
@@ -346,10 +396,13 @@ export function Skeleton({ width, height, radius = 8, style }: { width: number |
   );
 }
 
-/** Rows of gray shapes standing in for a list that's loading. */
+/**
+ * Rows of gray shapes standing in for a list that's loading. They sit exactly
+ * where the real rows will, so nothing jumps when the list arrives.
+ */
 export function SkeletonRows({ count = 6, tile = true }: { count?: number; tile?: boolean }) {
   return (
-    <View accessibilityLabel="Loading" style={styles.skeletonRows}>
+    <View accessibilityLabel="Loading">
       {Array.from({ length: count }, (_, i) => (
         <View key={i} style={styles.skeletonRow}>
           {tile ? <Skeleton width={44} height={44} radius={13} /> : null}
@@ -363,26 +416,15 @@ export function SkeletonRows({ count = 6, tile = true }: { count?: number; tile?
   );
 }
 
-/** A whole page loading: its title, a line of chips, then rows. */
+/** A whole page loading: its title, a line of facts, then rows. */
 export function Loading() {
   return (
     <View accessibilityLabel="Loading" style={styles.loadingPage}>
-      <Skeleton width="62%" height={34} radius={10} />
-      <View style={styles.skeletonChips}>
-        <Skeleton width={84} height={30} radius={15} />
-        <Skeleton width={104} height={30} radius={15} />
+      <View style={styles.loadingTop}>
+        <Skeleton width="62%" height={34} radius={10} />
+        <Skeleton width="44%" height={16} />
       </View>
       <SkeletonRows />
-    </View>
-  );
-}
-
-/** A small spinner, for the rare wait that has no shape to show. */
-export function Spinner() {
-  const theme = useTheme();
-  return (
-    <View style={styles.center}>
-      <ActivityIndicator color={theme.textSecondary} />
     </View>
   );
 }
@@ -425,66 +467,151 @@ export function Section({ label, children }: { label: string; children: ReactNod
   );
 }
 
+/** The room a chevron and the gaps either side of it take between two crumbs. */
+const CRUMB_STEP = 12 + 2 * 6;
+/** The room "…" and the chevron after it take. */
+const CRUMB_MORE = 16 + CRUMB_STEP;
+
 /**
- * The way back up the hierarchy, on one line that scrolls sideways and starts
- * scrolled to its end, nearest the page. `endsAtWall` when the last crumb is a
- * wall, as on a route's page.
+ * The way back up the hierarchy, on one line. When it's too long for the line,
+ * the nearest levels are kept whole and "…" stands in for the rest, so no name
+ * is ever cut mid-word. Tapping "…" shows the whole path. `endsAtWall` when the
+ * last crumb is a wall, as on a route's page.
  */
 export function Breadcrumb({ path, endsAtWall }: { path: Crumb[]; endsAtWall?: boolean }) {
   const hrefs = useHrefs();
   const theme = useTheme();
-  const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
+  const navigation = useNavigation();
+  const [room, setRoom] = useState(0);
+  const [widths, setWidths] = useState<Record<string, number>>({});
+  const [whole, setWhole] = useState(false);
   if (!path.length) return null;
+
+  // Each name is measured once, out of sight, to find how many of the last ones fit.
+  const measured = room > 0 && path.every((c) => widths[c.uuid] != null);
+  let first = 0;
+  if (measured && !whole) {
+    const fits = (from: number) => {
+      const names = path.slice(from).reduce((sum, c) => sum + widths[c.uuid], 0);
+      return names + (path.length - from - 1) * CRUMB_STEP + (from > 0 ? CRUMB_MORE : 0) <= room;
+    };
+    while (first < path.length - 1 && !fits(first)) first += 1;
+  }
+  const chevron = <Ionicons name="chevron-forward" size={12} color={theme.textSecondary} />;
+  const shown = path.slice(first);
+
+  /**
+   * Going up to a page that's already under this one steps back to it, so Back
+   * from there doesn't lead down again. Anywhere else, it opens as a new page.
+   */
+  function open(crumb: Crumb, isWall: boolean) {
+    if (isWall) return router.push(hrefs.wall(crumb.uuid));
+    const root = crumb.uuid === ROOT_AREA.uuid;
+    const state = navigation.getState();
+    const under = state?.routes.slice(0, state.index) ?? [];
+    const at = under.findLastIndex((r) =>
+      root ? r.name === 'explore' : r.name === 'area/[id]' && (r.params as { id?: string } | undefined)?.id === crumb.uuid,
+    );
+    if (state && at >= 0) router.dismiss(state.index - at);
+    // The USA is Explore itself, which may be another tab.
+    else if (root) router.navigate(EXPLORE);
+    else router.push(hrefs.area(crumb.uuid));
+  }
+
   return (
-    <View style={styles.crumbScroller}>
-      <ScrollView
-        ref={scroller}
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        onContentSizeChange={() => scroller.current?.scrollToEnd({ animated: false })}
-        contentContainerStyle={styles.crumbs}>
-        {path.map((c, i) => (
-          <View key={c.uuid} style={styles.crumb}>
-            {i > 0 ? <Ionicons name="chevron-forward" size={12} color={theme.textSecondary} /> : null}
-            <Link href={hrefs.area(c.uuid, endsAtWall && i === path.length - 1)} asChild>
-              <Pressable hitSlop={8}>
-                {({ pressed }) => (
-                  <AppText color="textSecondary" style={[styles.crumbText, pressed && { color: theme.text }]}>
-                    {c.name}
-                  </AppText>
-                )}
-              </Pressable>
-            </Link>
-          </View>
+    <View style={styles.crumbFrame}>
+      <View aria-hidden pointerEvents="none" style={styles.crumbMeasure}>
+        {path.map((c) => (
+          <AppText
+            key={c.uuid}
+            onLayout={(e) => {
+              const width = Math.ceil(e.nativeEvent.layout.width);
+              setWidths((known) => (known[c.uuid] === width ? known : { ...known, [c.uuid]: width }));
+            }}
+            style={styles.crumbText}>
+            {c.name}
+          </AppText>
         ))}
-      </ScrollView>
-      <EdgeFade color={theme.background} />
+      </View>
+      <View
+        onLayout={(e) => setRoom(e.nativeEvent.layout.width)}
+        style={[styles.crumbs, whole && styles.crumbsOpen, !measured && styles.unseen]}>
+        {first > 0 ? (
+          <>
+            <Pressable role="button" accessibilityLabel="Show the whole path" onPress={() => setWhole(true)} hitSlop={12}>
+              <AppText color="textSecondary" style={styles.crumbText}>
+                …
+              </AppText>
+            </Pressable>
+            {chevron}
+          </>
+        ) : null}
+        {shown.map((c, i) => (
+          <Fragment key={c.uuid}>
+            {i > 0 ? chevron : null}
+            {/* The last name gives way if even it is too long for the line. */}
+            <Pressable
+              role="link"
+              onPress={() => open(c, Boolean(endsAtWall) && first + i === path.length - 1)}
+              hitSlop={8}
+              style={i === shown.length - 1 && !whole ? styles.crumbLast : null}>
+              {({ pressed }) => (
+                <AppText numberOfLines={whole ? undefined : 1} color="textSecondary" style={[styles.crumbText, pressed && { color: theme.text }]}>
+                  {c.name}
+                </AppText>
+              )}
+            </Pressable>
+          </Fragment>
+        ))}
+      </View>
     </View>
   );
 }
 
-/** The page's color fading out over the left edge, so text scrolled under it doesn't end mid-letter. */
-function EdgeFade({ color }: { color: string }) {
-  // Gradient ids are global on the web, so each fade needs its own.
-  const id = useId();
+/** Text longer than this starts folded. */
+const LONG_TEXT = 240;
+
+/** A long passage, like an area's description, folded to a few lines until More is tapped. */
+export function LongText({ text, lines = 4 }: { text: string; lines?: number }) {
+  const long = text.length > LONG_TEXT;
+  const [open, setOpen] = useState(false);
   return (
-    <Svg pointerEvents="none" width={EDGE_FADE} height="100%" style={styles.edgeFade}>
-      <Defs>
-        <LinearGradient id={id} x1="0" y1="0" x2="1" y2="0">
-          <Stop offset="0.35" stopColor={color} stopOpacity={1} />
-          <Stop offset="1" stopColor={color} stopOpacity={0} />
-        </LinearGradient>
-      </Defs>
-      <Rect x="0" y="0" width="100%" height="100%" fill={`url(#${id})`} />
-    </Svg>
+    <Pressable disabled={!long} onPress={() => setOpen((o) => !o)} accessibilityRole={long ? 'button' : undefined}>
+      <AppText numberOfLines={long && !open ? lines : undefined} style={styles.longText}>
+        {text}
+      </AppText>
+      {long ? (
+        <AppText color="accent" style={styles.more}>
+          {open ? 'Less' : 'More'}
+        </AppText>
+      ) : null}
+    </Pressable>
   );
 }
 
-const EDGE_FADE = Spacing.four;
+/** Where the route data comes from, in the same words wherever it's said. */
+export function Credit({ style }: { style?: StyleProp<ViewStyle> }) {
+  return (
+    <AppText type="small" color="textSecondary" style={style}>
+      Route data from OpenBeta
+    </AppText>
+  );
+}
 
-/** Opens a wall's 3D model, with one of its routes picked if given. */
-export function WallLink({ wallUuid, route, label }: { wallUuid: Uuid; route?: Uuid; label: string }) {
-  return <Button label={label} icon="cube-outline" onPress={() => router.push(wallHref(wallUuid, route))} />;
+/**
+ * The one way to the photo tips page, wherever it's offered. `from` tells the
+ * page where it was opened, so its last card can lead back there.
+ */
+export function PhotoTipsButton({ from, onCard }: { from?: 'upload'; onCard?: boolean }) {
+  return (
+    <Button
+      label="Photo tips"
+      icon="bulb-outline"
+      variant={onCard ? 'onCard' : 'secondary'}
+      size="small"
+      onPress={() => router.push(from ? { pathname: '/photo-tips', params: { from } } : '/photo-tips')}
+    />
+  );
 }
 
 const DISCIPLINE_LABELS: Record<Discipline, string> = {
@@ -522,11 +649,9 @@ export const contentWidth: ViewStyle = { width: '100%', maxWidth: MaxContentWidt
 
 const styles = StyleSheet.create({
   pageTitle: { fontSize: 34, lineHeight: 40, letterSpacing: -1 },
+  tabTitle: { ...contentWidth, paddingHorizontal: Spacing.three, paddingBottom: Spacing.one },
   sectionHeader: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: Spacing.two },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two - Spacing.half },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 30, paddingHorizontal: 12, borderRadius: 15 },
-  chipText: { fontSize: 14, lineHeight: 18, fontWeight: '600' },
-  onDark: { color: '#FFFFFF' },
+  facts: { fontSize: 15.5, lineHeight: 21, fontWeight: '600' },
   button: {
     height: 52,
     flexDirection: 'row',
@@ -539,9 +664,10 @@ const styles = StyleSheet.create({
   buttonSmall: { height: 40, borderRadius: 20, paddingHorizontal: Spacing.three, gap: 6 },
   buttonText: { fontSize: 16.5, lineHeight: 21, fontWeight: '700' },
   buttonTextSmall: { fontSize: 14.5, lineHeight: 19 },
-  disabled: { opacity: 0.4 },
+  faded: { opacity: 0.4 },
   iconButton: { alignItems: 'center', justifyContent: 'center' },
   raised: { boxShadow: '0 2px 10px rgba(0, 0, 0, 0.18)' },
+  glassHover: { backgroundColor: 'rgba(48, 50, 56, 0.92)' },
   tile: { alignItems: 'center', justifyContent: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', paddingLeft: Spacing.three },
   rowLeading: { marginRight: 14 },
@@ -558,7 +684,6 @@ const styles = StyleSheet.create({
   rowTitle: { fontSize: 17, lineHeight: 22, fontWeight: '600' },
   rowSubtitle: { fontSize: 14.5, lineHeight: 19 },
   rowTrailing: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
-  dimmed: { opacity: 0.4 },
   grade: { minWidth: 52, paddingHorizontal: Spacing.two, paddingVertical: 3, borderRadius: 8, alignItems: 'center' },
   gradeLarge: { minWidth: 64, paddingHorizontal: Spacing.three - Spacing.one, paddingVertical: 6, borderRadius: 10 },
   gradeText: { fontSize: 15, lineHeight: 20, fontWeight: '700', fontVariant: ['tabular-nums'] },
@@ -570,11 +695,11 @@ const styles = StyleSheet.create({
   stat: { flexGrow: 1, flexBasis: '45%', borderRadius: 18, paddingHorizontal: 14, paddingVertical: Spacing.three - Spacing.one, gap: 2 },
   statLabel: { fontSize: 13.5, lineHeight: 17 },
   statValue: { fontSize: 17, lineHeight: 22, fontWeight: '700' },
-  skeletonRows: { paddingTop: Spacing.two },
-  skeletonRow: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: Spacing.three, paddingVertical: 14 },
+  // The same inset, tile and height as a real row.
+  skeletonRow: { height: 68, flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: Spacing.three },
   skeletonText: { flex: 1, gap: Spacing.two },
-  skeletonChips: { flexDirection: 'row', gap: Spacing.two, marginTop: Spacing.three, marginBottom: Spacing.two },
-  loadingPage: { ...{ width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center' }, paddingTop: Spacing.three, paddingHorizontal: Spacing.three },
+  loadingPage: { ...contentWidth, paddingTop: Spacing.three },
+  loadingTop: { paddingHorizontal: Spacing.three, gap: Spacing.three - Spacing.one, marginBottom: Spacing.three },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: Spacing.five, gap: Spacing.two },
   messageIcon: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center', marginBottom: Spacing.two },
   messageTitle: { fontSize: 22, lineHeight: 27, letterSpacing: -0.5, textAlign: 'center' },
@@ -582,9 +707,14 @@ const styles = StyleSheet.create({
   messageAction: { marginTop: Spacing.three },
   section: { gap: Spacing.two },
   sectionLabel: { fontSize: 19, lineHeight: 24, letterSpacing: -0.4 },
-  crumbScroller: { marginHorizontal: -Spacing.three },
-  edgeFade: { position: 'absolute', left: 0, top: 0, bottom: 0 },
-  crumbs: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: Spacing.three, gap: 6 },
-  crumb: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  crumbFrame: { overflow: 'hidden' },
+  // Wide enough that no name wraps or shrinks while it's measured.
+  crumbMeasure: { position: 'absolute', top: 0, left: 0, width: 4000, flexDirection: 'row', alignItems: 'flex-start', opacity: 0 },
+  crumbs: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  crumbsOpen: { flexWrap: 'wrap' },
+  crumbLast: { flexShrink: 1 },
   crumbText: { fontSize: 14.5, lineHeight: 20, fontWeight: '600' },
+  unseen: { opacity: 0 },
+  longText: { fontSize: 16, lineHeight: 23 },
+  more: { fontSize: 15, lineHeight: 20, fontWeight: '600', marginTop: Spacing.one },
 });

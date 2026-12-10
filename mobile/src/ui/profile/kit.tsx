@@ -14,7 +14,7 @@ export type IconName = ComponentProps<typeof Ionicons>['name'];
 /** From this width the page is a centered column under a band, as Home changes at. */
 export const WIDE = 700;
 /** The page's side margin. */
-export const GUTTER = Spacing.three + Spacing.half;
+export const GUTTER = Spacing.three;
 
 /** A soft background and a readable text color in one of the four difficulty colors, for this theme. */
 export function useTint(band: DifficultyBand): { bg: string; text: string } {

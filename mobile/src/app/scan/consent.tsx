@@ -1,8 +1,10 @@
-import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { router, useLocalSearchParams } from 'expo-router';
+import { StyleSheet, View } from 'react-native';
 
-import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
 import { giveUploadConsent, startUpload } from '@/data/uploads';
+import { backOr } from '@/ui/nav';
+import { Page } from '@/ui/page';
 import { ActionButton } from '@/ui/scan/controls';
 import { AppText } from '@/ui/text';
 
@@ -25,27 +27,23 @@ export default function UploadConsentScreen() {
   }
 
   return (
-    <>
-      <Stack.Screen options={{ title: 'Before you upload' }} />
-      <ScrollView contentContainerStyle={styles.page}>
-        <AppText type="heading">What happens to your photos</AppText>
-        {POINTS.map((point) => (
-          <View key={point} style={styles.point}>
-            <AppText>•</AppText>
-            <AppText style={styles.flex}>{point}</AppText>
-          </View>
-        ))}
-        <View style={styles.actions}>
-          <ActionButton icon="cloud-upload-outline" label="Agree and upload" onPress={agree} primary />
-          <ActionButton label="Not now" onPress={() => router.back()} />
+    <Page title="Before you upload" onBack={() => backOr('/')}>
+      <AppText type="heading">What happens to your photos</AppText>
+      {POINTS.map((point) => (
+        <View key={point} style={styles.point}>
+          <AppText>•</AppText>
+          <AppText style={styles.flex}>{point}</AppText>
         </View>
-      </ScrollView>
-    </>
+      ))}
+      <View style={styles.actions}>
+        <ActionButton icon="cloud-upload-outline" label="Agree and upload" onPress={agree} primary />
+        <ActionButton label="Not now" onPress={() => router.back()} />
+      </View>
+    </Page>
   );
 }
 
 const styles = StyleSheet.create({
-  page: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', padding: Spacing.three, gap: Spacing.three },
   point: { flexDirection: 'row', gap: Spacing.two },
   flex: { flex: 1 },
   actions: { gap: Spacing.two, marginTop: Spacing.two },

@@ -1,14 +1,13 @@
 // The app's plain-words pages: the privacy policy, the terms, what a scan
 // shares, and where the route data comes from. Each is a title and a few short
 // headed sections, readable signed in or out.
-import { Animated, Linking, Pressable, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Linking, Pressable, StyleSheet, View } from 'react-native';
 
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { Display } from '@/ui/home/kit';
+import { backOr } from '@/ui/nav';
+import { Page } from '@/ui/page';
 import { AppText } from '@/ui/text';
-import { TopBar, usePageScroll } from '@/ui/top-bar';
 
 export interface DocSection {
   heading: string;
@@ -148,35 +147,25 @@ export const ROUTE_DATA: Doc = {
   ],
 };
 
-/** One of the pages above, as a scrolling page. */
+/** One of the pages above, as a page of its own, open to everyone. */
 export function DocPage({ doc }: { doc: Doc }) {
-  const theme = useTheme();
-  const safe = useSafeAreaInsets();
-  const page = usePageScroll();
   return (
-    <View style={[styles.flex, { backgroundColor: theme.background }]}>
-      {/* With nowhere to go back to, as when opened from a link, Back goes to Profile, which links here signed in or out. */}
-      <TopBar title={doc.title} scrollY={page.scrollY} up="/(tabs)/profile" />
-      <Animated.ScrollView {...page} contentContainerStyle={[styles.page, { paddingBottom: Spacing.five + safe.bottom }]}>
-        <DocBody doc={doc} />
-      </Animated.ScrollView>
-    </View>
+    <Page title={doc.title} onBack={() => backOr('/')} width={640}>
+      <DocBody doc={doc} />
+    </Page>
   );
 }
 
-/** The page's words, for placing inside another layout. */
+/** The page's words, under the page's own title. */
 export function DocBody({ doc }: { doc: Doc }) {
   const theme = useTheme();
   return (
     <View style={styles.body}>
-      <View>
-        <Display style={styles.title}>{doc.title}</Display>
-        {doc.note ? (
-          <AppText type="small" color="textSecondary">
-            {doc.note}
-          </AppText>
-        ) : null}
-      </View>
+      {doc.note ? (
+        <AppText type="small" color="textSecondary">
+          {doc.note}
+        </AppText>
+      ) : null}
       {doc.sections.map((section) => (
         <View key={section.heading} style={styles.section}>
           <AppText style={styles.heading}>{section.heading}</AppText>
@@ -197,10 +186,7 @@ export function DocBody({ doc }: { doc: Doc }) {
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  page: { width: '100%', maxWidth: 640, alignSelf: 'center', padding: Spacing.three + Spacing.one },
   body: { gap: Spacing.three + Spacing.one },
-  title: { fontSize: 28, lineHeight: 32, letterSpacing: -0.9 },
   section: { gap: Spacing.two },
   heading: { fontWeight: '700' },
   link: { fontWeight: '700' },

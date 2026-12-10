@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { ROOT_AREA } from '@/core/config';
 import { areaMayMatch, type AreaStats, rangesInUse, type RouteFilters, withinDistance } from '@/core/filters';
 import { type MapView, visibleNodes } from '@/core/map';
+import { compareNames } from '@/core/names';
 import { fetchArea, fetchChildStats, fetchClimb, fetchMapArea } from '@/core/openbeta/api';
 import { MIN_QUERY_LENGTH, search } from '@/core/search';
 import type { Area, LatLng, MapArea, MapNode, Uuid } from '@/core/types';
@@ -129,7 +130,7 @@ function mapAreaQuery(uuid: Uuid) {
 }
 
 function childrenByName(area: MapArea | null): MapArea | null {
-  return area && { ...area, children: [...area.children].sort((a, b) => a.name.localeCompare(b.name)) };
+  return area && { ...area, children: [...area.children].sort((a, b) => compareNames(a.name, b.name)) };
 }
 
 /** Grade and type filters need the climb counts of each area, which are fetched separately. */

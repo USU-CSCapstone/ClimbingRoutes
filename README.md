@@ -24,7 +24,7 @@ USU Computer Science capstone project.
 - Map of the USA that groups walls into their areas when zoomed out, with walls that have a 3D model marked. Tapping one opens a panel with its routes
 - Filters for route type, grade and distance, shared by Explore, the map, search and the 3D wall
 - Route pages with grade, type, length, bolts, description and first ascent when OpenBeta has them
-- A page for every wall, with its routes left to right and a card that opens it in 3D: the wall's model with each route drawn on the rock, numbered to match the route list. Tap a route in the list or its line to select it. Date Wall in Logan Canyon is the first
+- A page for every wall, with its routes left to right. A wall with a model opens with it: each route drawn on the rock, numbered to match the route list. Tap a route in the list or its line to select it. Date Wall in Logan Canyon is the first
 - Photographing a wall in the app ("Scan this wall"), or uploading photos already taken, with a page of photo tips. The team PC makes the model, and it's published after review
 - A moderator account, with a dashboard as its Profile, that reviews each new model in the web app, draws its routes and publishes or rejects it, then edits published walls' lines, gives a wall its own description, and cleans up a model by removing floating pieces or cropping it, and the cleaned model replaces the old one (#84)
 

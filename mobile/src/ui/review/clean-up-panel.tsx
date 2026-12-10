@@ -2,9 +2,10 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { type ComponentProps, useState } from 'react';
 import { ActivityIndicator, type GestureResponderEvent, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
-import { Difficulty, SerifFont, Spacing, TapTarget } from '@/constants/theme';
+import { Difficulty, Spacing, TapTarget } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
+import { PageTitle } from '@/ui/components';
 import { Toggle } from '@/ui/settings/kit';
 import { AppText } from '@/ui/text';
 import { type CleanUpInfo, type CleanUpState, type CleanUpSummary, type CropSide, type CropTrims, MAX_CROP_TRIM } from '@/viewer/types';
@@ -101,9 +102,7 @@ export function CleanUpPanel({
   ) : (
     <>
       <View style={styles.section}>
-        <AppText type="label" color="textSecondary">
-          Floating pieces
-        </AppText>
+        <AppText style={styles.bold}>Floating pieces</AppText>
         {info ? (
           <AppText>
             <AppText style={styles.bold}>{`${count(found)} found`}</AppText>
@@ -153,7 +152,7 @@ export function CleanUpPanel({
         {/* Locked while saving and once saved: the marks shown are the ones that were saved. */}
         <View style={locked ? styles.locked : undefined}>
           <View style={styles.header}>
-            <AppText style={[styles.title, { fontFamily: SerifFont }]}>Clean up</AppText>
+            <PageTitle>Clean up</PageTitle>
             <AppText color="textSecondary">{lead(name, version, published)}</AppText>
           </View>
           {body}
@@ -346,7 +345,6 @@ const styles = StyleSheet.create({
   scroll: { paddingBottom: Spacing.three },
   locked: { opacity: 0.45, pointerEvents: 'none' },
   header: { padding: Spacing.three, paddingBottom: Spacing.two, gap: Spacing.one },
-  title: { fontSize: 30, lineHeight: 36 },
   section: { paddingHorizontal: Spacing.three, paddingVertical: Spacing.two, gap: Spacing.two },
   divided: { borderTopWidth: StyleSheet.hairlineWidth, marginTop: Spacing.two, paddingTop: Spacing.three },
   bold: { fontWeight: '700' },
