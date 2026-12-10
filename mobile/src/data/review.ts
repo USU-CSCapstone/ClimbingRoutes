@@ -4,7 +4,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import type { WallModel } from '@/core/database';
 import { type DrawnLine, modelUrl, type Vec3 } from '@/core/models';
+import type { Uuid } from '@/core/types';
+import type { WallDetails } from '@/core/walls';
+import { useAreas } from '@/data/queries';
 import { supabase } from '@/data/supabase';
+import { WALL_DETAILS_KEY } from '@/data/wall-details';
 
 /** Models waiting for review, newest first. */
 export function useReviewQueue() {
@@ -22,6 +26,119 @@ export function useReviewQueue() {
     },
     // New models arrive whenever the team PC finishes one.
     staleTime: 30 * 1000,
+  });
+}
+
+export interface PublishedWall {
+  /** The wall's newest published version. */
+  model: WallModel;
+  /** Null while OpenBeta's answer is on its way, or if it has no such wall. */
+  name: string | null;
+  /** Routes with a line on that version, out of `total`. Null until the routes are known. */
+  drawn: number | null;
+  total: number | null;
+}
+
+/**
+ * Every wall with a published model, by name, for the moderator to reopen and
+ * fix its lines or text. Each wall is listed at its newest published version,
+ * even when a newer one waits in the queue: the published one is what climbers see.
+ */
+export function usePublishedWallList() {
+  const query = useQuery({
+    queryKey: ['published-wall-list'],
+    queryFn: async ({ signal }): Promise<{ model: WallModel; lineClimbs: Uuid[] }[]> => {
+      const models = await supabase
+        .from('wall_models')
+        .select()
+        .eq('status', 'published')
+        .order('version', { ascending: false })
+        .abortSignal(signal);
+      if (models.error) throw new Error(`Couldn't load the published walls: ${models.error.message}`);
+      // Newest first, so the first row seen for a wall is the one to keep.
+      const latest = new Map<Uuid, WallModel>();
+      for (const m of models.data) if (!latest.has(m.wall_uuid)) latest.set(m.wall_uuid, m);
+      const kept = [...latest.values()];
+      if (!kept.length) return [];
+      const lines = await supabase
+        .from('route_lines')
+        .select('wall_model_id, climb_uuid')
+        .in('wall_model_id', kept.map((m) => m.id))
+        .abortSignal(signal);
+      if (lines.error) throw new Error(`Couldn't load the published walls: ${lines.error.message}`);
+      return kept.map((model) => ({
+        model,
+        lineClimbs: lines.data.filter((l) => l.wall_model_id === model.id).map((l) => l.climb_uuid),
+      }));
+    },
+    staleTime: 30 * 1000,
+  });
+  const areas = useAreas((query.data ?? []).map((w) => w.model.wall_uuid));
+  const walls: PublishedWall[] = (query.data ?? []).map(({ model, lineClimbs }, i) => {
+    const area = areas[i];
+    if (!area) return { model, name: null, drawn: null, total: null };
+    // Counted as the review page counts them: a line for a route OpenBeta dropped is still a route there.
+    const listed = new Set(area.climbs.map((c) => c.uuid));
+    const total = area.climbs.length + lineClimbs.filter((uuid) => !listed.has(uuid)).length;
+    return { model, name: area.name, drawn: lineClimbs.length, total };
+  });
+  // Walls whose name isn't known yet go last, rather than jumping around as names arrive.
+  walls.sort((a, b) => (a.name == null ? (b.name == null ? 0 : 1) : b.name == null ? -1 : a.name.localeCompare(b.name)));
+  return { walls: query.data ? walls : undefined, isPending: query.isPending, error: query.error };
+}
+
+/**
+ * What the moderator account has done, for its Profile: models it approved and
+ * route lines it drew. A line counts for whoever first drew it, on any version.
+ */
+export function useModeratorStats(userId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: ['moderator-stats', userId],
+    queryFn: async ({ signal }): Promise<{ models: number; lines: number }> => {
+      // The reviewer is recorded on a rejection too, so ask for published ones only.
+      const models = await supabase
+        .from('wall_models')
+        .select('id', { count: 'exact', head: true })
+        .eq('reviewed_by', userId)
+        .eq('status', 'published')
+        .abortSignal(signal);
+      if (models.error) throw new Error(`Couldn't count the models: ${models.error.message}`);
+      const lines = await supabase
+        .from('route_lines')
+        .select('id', { count: 'exact', head: true })
+        .eq('created_by', userId)
+        .abortSignal(signal);
+      if (lines.error) throw new Error(`Couldn't count the route lines: ${lines.error.message}`);
+      return { models: models.count ?? 0, lines: lines.count ?? 0 };
+    },
+    enabled,
+    staleTime: 30 * 1000,
+  });
+}
+
+/**
+ * Saves the team's own name and description for a wall, or removes them when
+ * `details` is null, which puts the wall back on OpenBeta's. Like a route
+ * line, it updates or inserts rather than upserting, because an upsert would
+ * need permission to change the row's wall.
+ */
+export function useSaveWallDetails(wallUuid: Uuid) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (details: WallDetails | null) => {
+      if (!details) {
+        const { error } = await supabase.from('wall_details').delete().eq('wall_uuid', wallUuid);
+        if (error) throw new Error(`Couldn't go back to OpenBeta's: ${error.message}`);
+        return;
+      }
+      const updated = await supabase.from('wall_details').update(details).eq('wall_uuid', wallUuid).select('wall_uuid');
+      if (updated.error) throw new Error(`Couldn't save the wall: ${updated.error.message}`);
+      if (updated.data.length) return;
+      const { error } = await supabase.from('wall_details').insert({ wall_uuid: wallUuid, ...details });
+      if (error) throw new Error(`Couldn't save the wall: ${error.message}`);
+    },
+    // Waits for the new names, so the form closes onto the name just saved.
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: WALL_DETAILS_KEY }),
   });
 }
 
@@ -84,7 +201,7 @@ export function useSaveRouteLine(modelId: string) {
         : await supabase.from('route_lines').insert({ wall_model_id: modelId, climb_uuid: line.climbUuid, ...values });
       if (error) throw new Error(`Couldn't save the line: ${error.message}`);
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['route-lines', modelId] }),
+    onSuccess: () => refreshLines(queryClient, modelId),
   });
 }
 
@@ -96,8 +213,15 @@ export function useDeleteRouteLine(modelId: string) {
       const { error } = await supabase.from('route_lines').delete().eq('wall_model_id', modelId).eq('climb_uuid', climbUuid);
       if (error) throw new Error(`Couldn't delete the line: ${error.message}`);
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['route-lines', modelId] }),
+    onSuccess: () => refreshLines(queryClient, modelId),
   });
+}
+
+/** After a line is saved or deleted: the lines themselves, and the counts made from them. */
+function refreshLines(queryClient: ReturnType<typeof useQueryClient>, modelId: string) {
+  void queryClient.invalidateQueries({ queryKey: ['published-wall-list'] });
+  void queryClient.invalidateQueries({ queryKey: ['moderator-stats'] });
+  return queryClient.invalidateQueries({ queryKey: ['route-lines', modelId] });
 }
 
 /** After a decision, everything that lists or shows models is out of date. */
@@ -107,6 +231,8 @@ function refreshModels(queryClient: ReturnType<typeof useQueryClient>, model: Wa
     ['wall-model', model.id],
     ['model-file-url', model.id],
     ['published-walls'],
+    ['published-wall-list'],
+    ['moderator-stats'],
     ['latest-model', model.wall_uuid],
   ]) {
     void queryClient.invalidateQueries({ queryKey });

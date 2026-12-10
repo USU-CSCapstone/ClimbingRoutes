@@ -1,6 +1,6 @@
 # Supabase
 
-The backend for accounts and wall models: profiles, saved and climbed routes, the capture job queue, model versions, route lines and file storage. Free plan.
+The backend for accounts and wall models: profiles, saved and climbed routes, the capture job queue, model versions, route lines, the team's own wall names and descriptions, and file storage. Free plan.
 
 - `migrations/`: tables, statuses, row-level security and storage buckets
 - `seed.mjs`: publishes `data/models/wall47.glb` and its lines as Date Wall v1
@@ -15,6 +15,7 @@ The backend for accounts and wall models: profiles, saved and climbed routes, th
 | Unpublished models, their lines, `review` files | – | – | read | all |
 | Review a model (publish or reject, with a note) | – | – | yes | all |
 | Write route lines | – | – | yes | all |
+| Wall details (the team's own name and description for a wall) | read | read | read, add, change, remove | all |
 | Add files to `models` | – | – | only for an existing model row | all |
 | Remove files from `models` | – | – | only of unpublished models | all |
 | Captures, their photos and `scan.json` | – | own: start, upload while uploading, mark uploaded, cancel while uploading | read and delete any | all |
@@ -32,10 +33,13 @@ Also enforced in the database:
 - Review status only goes `needs_review` → `published` or `rejected`, once, and records who reviewed it and when
 - A model can't be published until its file is in `models`
 - `is_moderator` can only be changed in SQL
+- A wall's details record who last changed them and when, never move to another wall, and always fill in a name or a description: a name of 1 to 200 characters, a description of up to 4000. A field left null means OpenBeta's is shown
 - A username is 3 to 20 lowercase letters, numbers or underscores, and no two accounts share one. Sign-up sends it with the email and password; one that's taken or malformed still makes the account, without a username
 - A climbed route's day can't be in the future, and nothing else about a saved or climbed route can be edited
 - A profile's photo path has to be inside the account's own folder of `avatars`, and its color a hex color
 - Deleting an account removes its profile, saved and climbed routes and captures with it. Models already made from its captures stay. The app removes the profile photo first, through the Storage API, because files can't be deleted from SQL
+
+The `wall_details` migration (`20261207000001_wall_details.sql`, #84) has to be applied to the live project before name and description editing works. Until then the form doesn't open: "Edit name and description" loads the wall's current details first, and if that fails a red line under the button says so. Wall pages still show OpenBeta's text.
 
 Paths: profile photos at `avatars/<user id>/<file>`, scan photos at `captures/<user id>/<capture id>/<file>`, models at `review/` or `models/` + `<wall uuid>/v<N>.glb`.
 
@@ -71,7 +75,7 @@ The team's project already exists. These steps are for making a new one; to work
 
 ## Test plan
 
-`npm run check` signs in signed-out, as `REGULAR_EMAIL` and as the moderator. It runs 93 checks, makes its own fixtures under a made-up wall, and removes them afterwards. It exits non-zero if anything fails. Run it after every migration. It covers:
+`npm run check` signs in signed-out, as `REGULAR_EMAIL` and as the moderator. It runs 108 checks (counted, not yet run: the `wall_details` migration isn't applied to the live project), makes its own fixtures under a made-up wall, and removes them afterwards. It exits non-zero if anything fails. Run it after every migration. It covers:
 
 - **Signed out and regular:** can't see unpublished models, their route lines or `review` files. Can't add model rows, upload to `models` or `review`, see anyone else's captures or photos, or claim captures
 - **Regular:**
@@ -84,11 +88,13 @@ The team's project already exists. These steps are for making a new one; to work
   - Sets their own profile photo and color, with the photo only in their own folder, which nobody else can read
   - Sees the model made from their own capture while it waits for review and after it's rejected, with the reason, but can't change it, download its file or see its route lines
 - **Signed out and moderator:** can't read anyone else's saved or climbed routes
+- **Signed out and regular:** read a wall's details, but can't add, change or remove them
 - **Moderator:**
   - Sees unpublished models and every capture, and downloads from `review`
   - Rejecting a model records who and when, and the decision can't be changed afterwards
   - Can't publish before the file is in `models`, change a version's path, delete a published model, or claim captures
   - Can remove an unpublished model's file from `models`
+  - Adds, changes and removes a wall's details, stamped with who and when, but can't move them to another wall, say someone else changed them, save an empty name, or leave both fields empty
 
 Then by hand, in the app on web and in Expo Go:
 

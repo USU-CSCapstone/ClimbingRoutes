@@ -16,6 +16,7 @@ import { Loading, Message } from '@/ui/components';
 import { SHEET_OVERLAP } from '@/ui/home/hero';
 import { ClimbedTab } from '@/ui/profile/climbed';
 import { GUTTER, WIDE } from '@/ui/profile/kit';
+import { ModeratorStats } from '@/ui/profile/moderator-stats';
 import { SavedTab } from '@/ui/profile/saved';
 import { ScansTab } from '@/ui/profile/scans';
 import { SignedOut } from '@/ui/profile/signed-out';
@@ -88,6 +89,7 @@ function SignedIn({ session, width, wide }: { session: Session; width: number; w
           <ActionButton icon="refresh" label="Try again" onPress={() => refetch()} />
         </View>
       ) : null}
+      {profile?.is_moderator ? <ModeratorStats userId={session.user.id} wide={wide} /> : null}
       <ProfileTabs value={tab} counts={counts} onChange={setTab} />
       {tab === 'climbed' ? <ClimbedTab wide={wide} /> : tab === 'saved' ? <SavedTab /> : <ScansTab />}
     </>

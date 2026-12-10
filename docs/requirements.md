@@ -40,6 +40,19 @@ Outdoor climbers, starting with single-pitch sport climbers. Boulderers come lat
 - **Made by the team for now.** We photograph a wall, process it on the team PC with RealityScan ([ADR 0001](adr/0001-photogrammetry.md)), draw its routes, and publish it to the backend ([ADR 0006](adr/0006-supabase-backend.md)). Capture steps are in the [capture checklist](capture-checklist.md)
 - **Captured in the app.** Photos taken in the app upload for the team PC to process. The moderator account reviews each model, draws its routes and publishes or rejects it. A wall's page shows its 3D model once one is published
 
+### Moderator tools (#84)
+
+- **Published walls:** `/moderate` lists them under the review queue, each at its newest published version and sorted by name, like "v2 · 9 of 12 routes drawn". A row opens the wall's review page, where its route lines can be edited. Saved lines go live at once, with no draft, and reach everyone within about 5 minutes
+- **Wall details:** on a wall's review page, "Edit name and description" opens a form for the team's own name and description. They replace OpenBeta's text for that wall; an empty field shows OpenBeta's, and "Use OpenBeta's" clears both. A name is up to 200 characters, a description up to 4000
+- **Where the new name shows:** wherever a wall is looked up by itself: its area page, 3D wall page, Home's wall list, the moderator pages, Saved headings, Scans, Settings downloads and the scan start page. Routes saved or climbed afterwards record the new name; earlier ones keep the name they were logged with
+- **Profile tiles:** the moderator's Profile shows "Models published" (models this account approved and published) and "Route lines drawn" (lines it first created) above the lists. Other accounts see nothing new
+- **Limits:**
+  - A renamed wall shows OpenBeta's name in search, on the map, in breadcrumbs and in its crag's wall list, and the new name once opened
+  - A new name can take up to 5 minutes to reach other devices
+  - A moderator can replace an OpenBeta description but not hide it
+  - The form doesn't warn about unsaved text when leaving
+  - Editing needs the `wall_details` migration applied to the live project. Until then the form doesn't open: "Edit name and description" loads the wall's current details first, and if that fails a red line under the button says so. Wall pages still show OpenBeta's text
+
 ### Accounts and profiles (#83)
 
 An account is optional: everything in the guide works signed out.

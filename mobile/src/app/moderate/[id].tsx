@@ -15,6 +15,7 @@ import { Loading, Message } from '@/ui/components';
 import { DecisionPanel } from '@/ui/review/decision-panel';
 import { DrawPanel } from '@/ui/review/draw-panel';
 import { modelSummary } from '@/ui/review/model-summary';
+import { WallDetailsEditor } from '@/ui/review/wall-details-editor';
 import { AppText } from '@/ui/text';
 import { ModelLayer, type ModelStatus as LoadStatus, VIEWER_BACKGROUND } from '@/ui/wall/model-layer';
 import { GlassButton, lineColor, RouteList } from '@/ui/wall/parts';
@@ -238,6 +239,8 @@ function Review({ model }: { model: WallModel }) {
                       ready={area.data != null && linesKnown}
                     />
                   ) : null}
+                  {/* The text belongs to the wall, not this version. A rejected version is a dead end, so it isn't offered there. */}
+                  {model.status !== 'rejected' ? <WallDetailsEditor wallUuid={model.wall_uuid} /> : null}
                   <AppText type="label" color="textSecondary" style={styles.label}>
                     {routesMessage}
                   </AppText>

@@ -67,6 +67,8 @@ Supabase: accounts, the wall model list, route lines and model files. The schema
 
 **Applying a new migration:** add a file to `supabase/migrations/`, then from the repo root run `npx supabase login` once, `npx supabase link --project-ref ccflxypdobybekmsvbvn` once, and `npx supabase db push --remote` (without `--remote`, newer CLI versions push to a local stack).
 
+The `wall_details` migration (`20261207000001_wall_details.sql`, #84) has to be applied to the live project before name and description editing works. Until then the form doesn't open: "Edit name and description" loads the wall's current details first, and if that fails a red line under the button says so. Wall pages still show OpenBeta's text.
+
 **Starting a new project from scratch:** follow [supabase/README.md](../supabase/README.md#setting-up-the-project), then put its URL and publishable key in `mobile/src/core/config.ts`.
 
 Never put the secret key (`sb_secret_…`) in the app or the repo. It belongs only in the team PC's git-ignored `.env`.

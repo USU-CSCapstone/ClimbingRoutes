@@ -26,7 +26,7 @@ USU Computer Science capstone project.
 - Route pages with grade, type, length, bolts, description and first ascent when OpenBeta has them
 - A page for every wall, with its routes left to right and a card that opens it in 3D: the wall's model with each route drawn on the rock, numbered to match the route list. Tap a route in the list or its line to select it. Date Wall in Logan Canyon is the first
 - Photographing a wall in the app ("Scan this wall"), or uploading photos already taken, with a page of photo tips. The team PC makes the model, and it's published after review
-- A moderator account that reviews each new model in the web app, draws its routes and publishes or rejects it
+- A moderator account that reviews each new model in the web app, draws its routes and publishes or rejects it, then edits published walls' lines and gives a wall its own name and description (#84)
 
 **In progress**
 

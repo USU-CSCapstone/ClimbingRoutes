@@ -6,10 +6,12 @@ import { areaMayMatch, type AreaStats, rangesInUse, type RouteFilters, withinDis
 import { type MapView, visibleNodes } from '@/core/map';
 import { fetchArea, fetchChildStats, fetchClimb, fetchMapArea } from '@/core/openbeta/api';
 import { MIN_QUERY_LENGTH, search } from '@/core/search';
-import type { LatLng, MapArea, MapNode, Uuid } from '@/core/types';
+import type { Area, LatLng, MapArea, MapNode, Uuid } from '@/core/types';
+import { withWallDetails } from '@/core/walls';
 import { useFilters } from '@/data/filters';
 import { useUserLocation } from '@/data/location';
 import { usePublishedWalls } from '@/data/models';
+import { useAllWallDetails } from '@/data/wall-details';
 
 export const queryClient = new QueryClient({
   defaultOptions: {
@@ -21,11 +23,38 @@ export const queryClient = new QueryClient({
   },
 });
 
+/**
+ * An area or wall as the app shows it: OpenBeta's, with the team's own name
+ * and description for the wall laid over it when there are any. Only the area
+ * itself is renamed, not its place in a parent's list or a breadcrumb.
+ */
 export function useArea(uuid: Uuid) {
+  const details = useAllWallDetails()?.[uuid];
+  return useQuery({
+    queryKey: ['area', uuid],
+    queryFn: ({ signal }) => fetchArea(uuid, signal),
+    select: (area: Area | null) => area && withWallDetails(area, details),
+  });
+}
+
+/** The area exactly as OpenBeta has it, for the moderator's form to show what it's overriding. */
+export function useOpenBetaArea(uuid: Uuid) {
   return useQuery({
     queryKey: ['area', uuid],
     queryFn: ({ signal }) => fetchArea(uuid, signal),
   });
+}
+
+/** Several areas at once, as `useArea` shows each, in the order asked for. Undefined for one not loaded. */
+export function useAreas(uuids: Uuid[]): (Area | null | undefined)[] {
+  const details = useAllWallDetails();
+  const results = useQueries({
+    queries: uuids.map((uuid) => ({
+      queryKey: ['area', uuid],
+      queryFn: ({ signal }: { signal: AbortSignal }) => fetchArea(uuid, signal),
+    })),
+  });
+  return results.map((r, i) => r.data && withWallDetails(r.data, details?.[uuids[i]]));
 }
 
 export function useClimb(uuid: Uuid, enabled = true) {

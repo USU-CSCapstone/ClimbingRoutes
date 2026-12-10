@@ -337,6 +337,49 @@ async function run() {
     );
     must("remove the test photo", await user.storage.from("avatars").remove([ownPhoto]));
   }
+  // Wall details (#84): the team's own name and description for a wall. Anyone reads, the moderator writes.
+  for (const [who, db] of [["signed out", anon], ["regular", user]]) {
+    await check(`${who}: can't add wall details`, async () =>
+      blocked(await db.from("wall_details").insert({ wall_uuid: FIXTURE_WALL, name: "rls-check" }).select()),
+    );
+  }
+  await check("moderator: adds wall details, stamped with who and when", async () => {
+    const row = must("add", await mod.from("wall_details").insert({ wall_uuid: FIXTURE_WALL, name: "rls-check wall" }).select().single());
+    return (row.updated_by === moderator.id && row.updated_at !== null && row.description === null) || `got ${JSON.stringify(row)}`;
+  });
+  for (const [who, db] of [["signed out", anon], ["regular", user]]) {
+    await check(`${who}: reads wall details`, async () => {
+      const rows = must("read", await db.from("wall_details").select().eq("wall_uuid", FIXTURE_WALL));
+      return rows[0]?.name === "rls-check wall" || `got ${JSON.stringify(rows)}`;
+    });
+    await check(`${who}: can't change wall details`, async () =>
+      blocked(await db.from("wall_details").update({ name: "changed" }).eq("wall_uuid", FIXTURE_WALL).select()),
+    );
+    await check(`${who}: can't remove wall details`, async () => blocked(await db.from("wall_details").delete().eq("wall_uuid", FIXTURE_WALL).select()));
+  }
+  await check("moderator: changes wall details", async () => {
+    const rows = must("change", await mod.from("wall_details").update({ description: "rls-check description" }).eq("wall_uuid", FIXTURE_WALL).select());
+    return (rows[0]?.description === "rls-check description" && rows[0].name === "rls-check wall") || `got ${JSON.stringify(rows)}`;
+  });
+  await check("moderator: can't move wall details to another wall", async () =>
+    blocked(await mod.from("wall_details").update({ wall_uuid: crypto.randomUUID() }).eq("wall_uuid", FIXTURE_WALL).select()),
+  );
+  await check("moderator: can't claim someone else changed them", async () =>
+    blocked(await mod.from("wall_details").update({ updated_by: regular.id }).eq("wall_uuid", FIXTURE_WALL).select()),
+  );
+  await check("moderator: can't leave wall details with nothing in them", async () => {
+    const res = await mod.from("wall_details").update({ name: null, description: null }).eq("wall_uuid", FIXTURE_WALL).select();
+    return res.error?.code === "23514" || `expected a check error, got ${JSON.stringify(res.error ?? res.data)}`;
+  });
+  await check("moderator: can't save an empty wall name", async () => {
+    const res = await mod.from("wall_details").update({ name: "" }).eq("wall_uuid", FIXTURE_WALL).select();
+    return res.error?.code === "23514" || `expected a check error, got ${JSON.stringify(res.error ?? res.data)}`;
+  });
+  await check("moderator: removes wall details", async () => {
+    const rows = must("remove", await mod.from("wall_details").delete().eq("wall_uuid", FIXTURE_WALL).select());
+    return rows.length === 1 || `removed ${rows.length} rows`;
+  });
+
   // Only that it's closed to the signed out: calling it for real would delete the test account.
   await check("signed out: can't delete an account", async () => blocked(await anon.rpc("delete_account")));
 }
@@ -390,4 +433,5 @@ async function cleanup() {
   const modelFiles = must("list fixture model files", await mod.storage.from("models").list(FIXTURE_WALL));
   if (modelFiles.length) must("remove fixture model files", await mod.storage.from("models").remove(modelFiles.map((f) => `${FIXTURE_WALL}/${f.name}`)));
   must("delete fixture models", await mod.from("wall_models").delete().eq("wall_uuid", FIXTURE_WALL));
+  must("delete fixture wall details", await mod.from("wall_details").delete().eq("wall_uuid", FIXTURE_WALL));
 }

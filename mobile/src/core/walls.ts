@@ -1,7 +1,39 @@
-// A wall's routes joined with the lines drawn on its published model.
+// A wall's routes joined with the lines drawn on its published model, and the
+// team's own name and description for a wall laid over OpenBeta's.
 import { gradeFromText } from './grades';
 import type { DrawnLine } from './models';
-import type { ClimbSummary, Discipline, Grade, GradeSystem, Uuid } from './types';
+import type { Area, ClimbSummary, Discipline, Grade, GradeSystem, Uuid } from './types';
+
+/** The team's own text for a wall. A null field means OpenBeta's is shown. */
+export interface WallDetails {
+  name: string | null;
+  description: string | null;
+}
+
+/** The longest name and description the database takes. */
+export const WALL_NAME_MAX = 200;
+export const WALL_DESCRIPTION_MAX = 4000;
+
+/** The area as the app shows it: the team's name and description where they have one, OpenBeta's otherwise. */
+export function withWallDetails<T extends Pick<Area, 'name' | 'description'>>(area: T, details: WallDetails | undefined): T {
+  if (!details) return area;
+  return { ...area, name: details.name || area.name, description: details.description || area.description };
+}
+
+/**
+ * What to store for a wall, from what the moderator typed. A field left empty
+ * or the same as OpenBeta's isn't stored, so OpenBeta's later edits still come
+ * through. Null when nothing differs: the wall needs no row at all.
+ */
+export function wallDetailsToStore(typed: { name: string; description: string }, openBeta: Pick<Area, 'name' | 'description'>): WallDetails | null {
+  const name = typed.name.trim();
+  const description = typed.description.trim();
+  const details = {
+    name: name && name !== openBeta.name.trim() ? name : null,
+    description: description && description !== (openBeta.description ?? '').trim() ? description : null,
+  };
+  return details.name == null && details.description == null ? null : details;
+}
 
 export interface WallRoute {
   uuid: Uuid;
