@@ -1,6 +1,6 @@
 # Supabase
 
-The backend for accounts and wall models: profiles, saved and climbed routes, the capture job queue, model versions, route lines, the team's own wall names and descriptions, and file storage. Free plan.
+The backend for accounts and wall models: profiles, saved and climbed routes, the capture job queue, model versions, route lines, the team's own wall descriptions, and file storage. Free plan.
 
 - `migrations/`: tables, statuses, row-level security and storage buckets
 - `seed.mjs`: publishes `data/models/wall47.glb` and its lines as Date Wall v1
@@ -15,7 +15,7 @@ The backend for accounts and wall models: profiles, saved and climbed routes, th
 | Unpublished models, their lines, `review` files | – | – | read | all |
 | Review a model (publish or reject, with a note) | – | – | yes | all |
 | Write route lines | – | – | yes | all |
-| Wall details (the team's own name and description for a wall) | read | read | read, add, change, remove | all |
+| Wall details (the team's own description for a wall; the app no longer uses the `name` column) | read | read | read, add, change, remove | all |
 | Add files to `models` | – | – | only for an existing model row | all |
 | Remove files from `models` | – | – | only of unpublished models | all |
 | Captures, their photos and `scan.json` | – | own: start, upload while uploading, mark uploaded, cancel while uploading | read and delete any | all |
@@ -39,9 +39,9 @@ Also enforced in the database:
 - A profile's photo path has to be inside the account's own folder of `avatars`, and its color a hex color
 - Deleting an account removes its profile, saved and climbed routes and captures with it. Models already made from its captures stay. The app removes the profile photo first, through the Storage API, because files can't be deleted from SQL
 
-The app's model clean-up (#84) uses rights the moderator already has: it uploads the cleaned file to `review/`, adds a `wall_models` row and copies the saved `route_lines`. No rule changed.
+The app's model clean-up (#84) uses rights the moderator already has: it uploads the cleaned file to `review/`, adds a `wall_models` row and copies the saved `route_lines`. If the source was published, it then publishes the new row, the same step as Approve. If the source was unpublished, it deletes that row (and its lines) and its `review` file. It also reads the uploaded file's info, to check its size. No rule changed.
 
-The `wall_details` migration (`20261207000001_wall_details.sql`, #84) has to be applied to the live project before name and description editing works. Until then the form doesn't open: "Edit name and description" loads the wall's current details first, and if that fails a red line under the button says so. Wall pages still show OpenBeta's text.
+The `wall_details` migration (`20261207000001_wall_details.sql`, #84) has to be applied to the live project before description editing works. Until then the form doesn't open: the description form loads the wall's current details first, and if that fails a red line under the button says so. Wall pages still show OpenBeta's text.
 
 Paths: profile photos at `avatars/<user id>/<file>`, scan photos at `captures/<user id>/<capture id>/<file>`, models at `review/` or `models/` + `<wall uuid>/v<N>.glb`.
 

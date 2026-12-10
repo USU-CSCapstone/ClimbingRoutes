@@ -35,7 +35,7 @@ npx expo start
 2. **Browse:** Explore → Utah → down to Logan Canyon → Date Wall. Routes are numbered left to right
 3. **3D wall:** open Date Wall from Explore or search, and tap **Open the 3D wall** on its page. Three routes are drawn on the rock. Tap one in the list to fly to it. The first open downloads a 36 MB model; later opens load it from the device
 4. **Map:** zoom into northern Utah. Walls with a 3D model show **3D**. Tap one for its panel, with **View in 3D** and its routes
-5. **Sign in:** Profile tab. **Create account** works when sign-ups are open on the Supabase project; if it says new accounts aren't open yet, ask the team for a test account. The gear on Profile opens Settings. Signed in as the moderator account in a browser, Settings has **Moderator tools**
+5. **Sign in:** Profile tab. **Create account** works when sign-ups are open on the Supabase project; if it says new accounts aren't open yet, ask the team for a test account. The gear on Profile opens Settings. Signed in as the moderator account in a laptop browser, the Profile tabs (Waiting, Published, Walls edited) lead to review, and the 3D wall page has an Edit button
 
 ### Before pushing
 
@@ -67,7 +67,7 @@ Supabase: accounts, the wall model list, route lines and model files. The schema
 
 **Applying a new migration:** add a file to `supabase/migrations/`, then from the repo root run `npx supabase login` once, `npx supabase link --project-ref ccflxypdobybekmsvbvn` once, and `npx supabase db push --remote` (without `--remote`, newer CLI versions push to a local stack).
 
-The `wall_details` migration (`20261207000001_wall_details.sql`, #84) has to be applied to the live project before name and description editing works. Until then the form doesn't open: "Edit name and description" loads the wall's current details first, and if that fails a red line under the button says so. Wall pages still show OpenBeta's text.
+The `wall_details` migration (`20261207000001_wall_details.sql`, #84) has to be applied to the live project before description editing works. Until then the form doesn't open: the description form loads the wall's current details first, and if that fails a red line under the button says so. Wall pages still show OpenBeta's text.
 
 **Starting a new project from scratch:** follow [supabase/README.md](../supabase/README.md#setting-up-the-project), then put its URL and publishable key in `mobile/src/core/config.ts`.
 
@@ -75,7 +75,7 @@ Never put the secret key (`sb_secret_…`) in the app or the repo. It belongs on
 
 ## Draw route lines
 
-**Not working right now.** The tool loads its models from `data/models/`, which was removed when the models moved to Supabase storage. Route lines are drawn in the app instead: sign in as the moderator account in a laptop browser, open **Moderator tools** in Settings, and pick a model to review. Its page draws, saves and removes each route's line, then publishes or rejects the model.
+**Not working right now.** The tool loads its models from `data/models/`, which was removed when the models moved to Supabase storage. Route lines are drawn in the app instead: sign in as the moderator account in a laptop browser, open Profile and pick a model to review from its Waiting or Published tab. Its page draws, saves and removes each route's line, then publishes or rejects the model.
 
 The `/author` tool draws lines on a model and saves them to `data/routes/`. Development only, in a desktop browser. From the repo root, with the app running:
 
