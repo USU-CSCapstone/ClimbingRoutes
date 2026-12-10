@@ -1,13 +1,14 @@
 // A small bar chart of something done over time, with a switch between by
 // week, by month and all time. One series, in the app's progress blue.
 import { Fragment, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Svg, { Line, Path, Rect, Text as SvgText } from 'react-native-svg';
 
 import { Difficulty, Spacing } from '@/constants/theme';
 import { type ActivityRange, activityBars } from '@/core/activity';
 import { useTheme } from '@/hooks/use-theme';
 import { NO_CLICK_FOCUS } from '@/ui/kit';
+import { MotionPressable } from '@/ui/motion';
 import { tap } from '@/ui/haptics';
 import { AppText } from '@/ui/text';
 
@@ -45,7 +46,7 @@ export function ActivityChart({ label, timestamps }: { label: string; timestamps
           {RANGES.map((option) => {
             const on = option.value === range;
             return (
-              <Pressable
+              <MotionPressable
                 key={option.value}
                 role="radio"
                 accessibilityState={{ checked: on }}
@@ -56,11 +57,18 @@ export function ActivityChart({ label, timestamps }: { label: string; timestamps
                   setRange(option.value);
                 }}
                 {...NO_CLICK_FOCUS}
-                style={[styles.option, on && { backgroundColor: theme.background }]}>
-                <AppText numberOfLines={1} style={[styles.optionText, { color: on ? theme.text : theme.textSecondary }]}>
-                  {option.label}
-                </AppText>
-              </Pressable>
+                // One not picked darkens and rises a pixel under the mouse.
+                lift={on ? 0 : 1}
+                style={({ hovered }) => [
+                  styles.option,
+                  on ? { backgroundColor: theme.background } : hovered && { backgroundColor: `${theme.background}8C` },
+                ]}>
+                {({ hovered }) => (
+                  <AppText numberOfLines={1} style={[styles.optionText, { color: on || hovered ? theme.text : theme.textSecondary }]}>
+                    {option.label}
+                  </AppText>
+                )}
+              </MotionPressable>
             );
           })}
         </View>

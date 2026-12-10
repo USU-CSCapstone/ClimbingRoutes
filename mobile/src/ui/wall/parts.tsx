@@ -1,6 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { type ComponentProps, type ReactElement, useEffect, useRef, useState } from 'react';
 import {
+  Animated,
   FlatList,
   type ListViewToken,
   Pressable,
@@ -17,6 +18,7 @@ import { useClimbedRoutes, useSavedRoutes } from '@/data/logbook';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
 import { climbCount, disciplineText, GradePill } from '@/ui/components';
+import { MotionPressable, PRESS } from '@/ui/motion';
 import { AppText } from '@/ui/text';
 import type { ShownRoute } from '@/ui/wall/types';
 
@@ -197,6 +199,7 @@ export function RoundButton({
   disabled,
   onModel,
   size = 40,
+  spin,
 }: {
   icon: ComponentProps<typeof Ionicons>['name'];
   label: string;
@@ -205,8 +208,42 @@ export function RoundButton({
   /** Dark glass, for buttons that float over the model. */
   onModel?: boolean;
   size?: number;
+  /** On the web the icon turns and the button grows under the mouse, like the moderator's Settings gear. Off elsewhere. */
+  spin?: boolean;
 }) {
   const theme = useTheme();
+  const look = onModel
+    ? { backgroundColor: OnModel.background }
+    : { backgroundColor: theme.background, borderColor: theme.border, borderWidth: StyleSheet.hairlineWidth };
+  const iconColor = onModel ? OnModel.text : theme.text;
+  if (spin) {
+    return (
+      <MotionPressable
+        role="button"
+        accessibilityLabel={label}
+        accessibilityState={{ disabled }}
+        disabled={disabled}
+        onPress={onPress}
+        hitSlop={6}
+        press={PRESS.round}
+        grow={1.1}
+        shadow="0 5px 14px rgba(0, 0, 0, 0.35)"
+        radius={size / 2}
+        style={({ hovered }) => [
+          styles.round,
+          { width: size, height: size, borderRadius: size / 2 },
+          look,
+          hovered && onModel && styles.glassHover,
+          disabled && styles.disabled,
+        ]}>
+        {({ hover }) => (
+          <Animated.View style={{ transform: [{ rotate: hover.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '150deg'] }) }] }}>
+            <Ionicons name={icon} size={Math.round(size * 0.55)} color={iconColor} />
+          </Animated.View>
+        )}
+      </MotionPressable>
+    );
+  }
   return (
     <Pressable
       role="button"
@@ -218,13 +255,11 @@ export function RoundButton({
       style={({ pressed }) => [
         styles.round,
         { width: size, height: size, borderRadius: size / 2 },
-        onModel
-          ? { backgroundColor: OnModel.background }
-          : { backgroundColor: theme.background, borderColor: theme.border, borderWidth: StyleSheet.hairlineWidth },
+        look,
         pressed && styles.pressed,
         disabled && styles.disabled,
       ]}>
-      <Ionicons name={icon} size={Math.round(size * 0.55)} color={onModel ? OnModel.text : theme.text} />
+      <Ionicons name={icon} size={Math.round(size * 0.55)} color={iconColor} />
     </Pressable>
   );
 }
@@ -404,6 +439,8 @@ const styles = StyleSheet.create({
   spreadBar: { height: '100%', borderRadius: 4 },
   spreadCount: { width: 20, textAlign: 'right', fontVariant: ['tabular-nums'] },
   round: { alignItems: 'center', justifyContent: 'center' },
+  // Brighter glass under the mouse.
+  glassHover: { backgroundColor: 'rgba(48, 50, 56, 0.92)' },
   glass: {
     minHeight: 36,
     flexDirection: 'row',

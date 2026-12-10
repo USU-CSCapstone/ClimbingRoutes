@@ -3,7 +3,7 @@
 // and the walls it changed.
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { type ReactNode, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Animated, StyleSheet, View } from 'react-native';
 
 import { Difficulty, Spacing } from '@/constants/theme';
 import { dayLabel, toDay } from '@/core/days';
@@ -11,6 +11,7 @@ import type { WallModel } from '@/core/database';
 import { useArea } from '@/data/queries';
 import { type EditedWall, type PublishedWall, useEditedWalls, useMyPublished, usePublishedWallList, useReviewQueue } from '@/data/review';
 import { useTheme } from '@/hooks/use-theme';
+import { MotionPressable, PRESS } from '@/ui/motion';
 import { ActivityChart } from '@/ui/profile/activity-chart';
 import { GUTTER, type IconName, useTint } from '@/ui/profile/kit';
 import type { BandStat } from '@/ui/profile/top';
@@ -18,6 +19,8 @@ import { type EditTarget, useEditOpener } from '@/ui/review/edit-on-laptop';
 import { AppText } from '@/ui/text';
 
 const PROGRESS_WIDTH = 110;
+/** A row's corners while it's lifted under the mouse. */
+const ROW_RADIUS = 12;
 
 export type ModeratorTab = 'published' | 'waiting' | 'edited';
 
@@ -279,7 +282,8 @@ function Tag({ icon, label }: { icon: IconName; label: string }) {
 /**
  * A row: a round icon, tinted in a difficulty color or plain grey with a null
  * `band`, then "Name v2" over `children`, then the action word in the accent
- * color. Without an action it's only words.
+ * color. Without an action it's only words. One that opens lifts a little
+ * under the mouse, with its action nudging forward.
  */
 function Row({
   icon,
@@ -306,36 +310,46 @@ function Row({
   const tinted = useTint(band ?? 0);
   const tint = band == null ? { bg: theme.backgroundElement, text: theme.textSecondary } : tinted;
   const line = { borderColor: theme.border };
+  const opens = onPress != null;
   return (
-    <Pressable
+    <MotionPressable
       role={action ? 'link' : undefined}
       accessibilityLabel={`${action ? `${action} ` : ''}${name}${version == null ? '' : ` v${version}`}`}
-      disabled={!onPress}
+      disabled={!opens}
       onPress={onPress}
-      style={({ pressed }) => [
+      press={opens ? PRESS.row : 1}
+      lift={opens ? 1.5 : 0}
+      shadow={opens ? '0 4px 14px rgba(0, 0, 0, 0.08)' : undefined}
+      radius={ROW_RADIUS}
+      style={({ hovered, pressed }) => [
         styles.row,
         wide ? styles.wideRow : styles.phoneInset,
         line,
         first && styles.firstRow,
-        pressed && { backgroundColor: theme.backgroundElement },
+        opens && hovered && [styles.rowHover, { backgroundColor: `${theme.backgroundElement}99` }],
+        opens && pressed && { backgroundColor: theme.backgroundElement },
       ]}>
-      <View style={[styles.dot, { backgroundColor: tint.bg }]}>
-        <Ionicons name={icon} size={18} color={tint.text} />
-      </View>
-      <View style={styles.text}>
-        <AppText numberOfLines={1} style={styles.title}>
-          {name}
-          {version == null ? null : <AppText color="textSecondary" style={styles.version}>{` v${version}`}</AppText>}
-        </AppText>
-        {children}
-      </View>
-      {action ? (
-        <View style={styles.action}>
-          <AppText style={[styles.bold, { color: theme.accent }]}>{action}</AppText>
-          <Ionicons name="chevron-forward" size={16} color={theme.accent} />
-        </View>
-      ) : null}
-    </Pressable>
+      {({ by }) => (
+        <>
+          <View style={[styles.dot, { backgroundColor: tint.bg }]}>
+            <Ionicons name={icon} size={18} color={tint.text} />
+          </View>
+          <View style={styles.text}>
+            <AppText numberOfLines={1} style={styles.title}>
+              {name}
+              {version == null ? null : <AppText color="textSecondary" style={styles.version}>{` v${version}`}</AppText>}
+            </AppText>
+            {children}
+          </View>
+          {action ? (
+            <Animated.View style={[styles.action, { transform: [{ translateX: by(4) }] }]}>
+              <AppText style={[styles.bold, { color: theme.accent }]}>{action}</AppText>
+              <Ionicons name="chevron-forward" size={16} color={theme.accent} />
+            </Animated.View>
+          ) : null}
+        </>
+      )}
+    </MotionPressable>
   );
 }
 
@@ -364,6 +378,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   wideRow: { paddingHorizontal: Spacing.one },
+  rowHover: { borderRadius: ROW_RADIUS },
   firstRow: { borderTopWidth: StyleSheet.hairlineWidth },
   dot: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   text: { flex: 1, minWidth: 0 },

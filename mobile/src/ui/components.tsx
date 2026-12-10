@@ -21,6 +21,7 @@ import type { Crumb, Discipline, Grade, Uuid } from '@/core/types';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
 import { Display, NATIVE_DRIVER, Pressy, SectionTitle, useReduceMotion } from '@/ui/kit';
+import { MotionPressable, PRESS } from '@/ui/motion';
 import { useHrefs, wallHref } from '@/ui/nav';
 import { AppText } from '@/ui/text';
 
@@ -139,27 +140,55 @@ export function IconButton({
   onPress,
   variant = 'plain',
   size = 40,
+  lively,
 }: {
   icon: IconName;
   label: string;
   onPress: () => void;
   variant?: 'plain' | 'raised';
   size?: number;
+  /**
+   * On the web it grows under the mouse with a soft shadow, and the icon
+   * nudges the way it points (left for Back), as on the moderator's Settings.
+   * Off elsewhere.
+   */
+  lively?: boolean;
 }) {
   const theme = useTheme();
+  const look = variant === 'raised' ? [styles.raised, { backgroundColor: theme.background }] : { backgroundColor: theme.backgroundElement };
+  if (lively) {
+    return (
+      <MotionPressable
+        role="button"
+        accessibilityLabel={label}
+        onPress={onPress}
+        hitSlop={8}
+        press={PRESS.round}
+        grow={1.1}
+        shadow="0 4px 12px rgba(0, 0, 0, 0.14)"
+        radius={size / 2}
+        style={({ hovered }) => [
+          styles.iconButton,
+          { width: size, height: size, borderRadius: size / 2 },
+          look,
+          // The border color, part see-through: a shade darker than the button's own grey.
+          hovered && variant === 'plain' && { backgroundColor: `${theme.border}8C` },
+        ]}>
+        {({ by }) => (
+          <Animated.View style={{ transform: [{ translateX: by(icon.includes('back') ? -2.5 : 2.5) }] }}>
+            <Ionicons name={icon} size={Math.round(size * 0.5)} color={theme.text} />
+          </Animated.View>
+        )}
+      </MotionPressable>
+    );
+  }
   return (
     <Pressy
       role="button"
       accessibilityLabel={label}
       onPress={onPress}
       hitSlop={8}
-      style={[
-        styles.iconButton,
-        { width: size, height: size, borderRadius: size / 2 },
-        variant === 'raised'
-          ? [styles.raised, { backgroundColor: theme.background }]
-          : { backgroundColor: theme.backgroundElement },
-      ]}>
+      style={[styles.iconButton, { width: size, height: size, borderRadius: size / 2 }, look]}>
       <Ionicons name={icon} size={Math.round(size * 0.5)} color={theme.text} />
     </Pressy>
   );

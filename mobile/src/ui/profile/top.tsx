@@ -1,13 +1,14 @@
 // The top of the Profile tab, dark like Home's: who's signed in, over a faint
 // picture of the wall, with the way into Settings.
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Animated, Pressable, StyleSheet, View } from 'react-native';
 
 import { Difficulty, MaxContentWidth, Spacing } from '@/constants/theme';
 import type { Profile } from '@/core/database';
 import { SHEET_OVERLAP } from '@/ui/home/hero';
 import { CLIP, Display, Fade, INK, NO_CLICK_FOCUS } from '@/ui/home/kit';
 import { Avatar } from '@/ui/profile/avatar';
+import { MotionPressable } from '@/ui/motion';
 import { GUTTER } from '@/ui/profile/kit';
 import { AppText } from '@/ui/text';
 import { WallCut } from '@/ui/tips/art';
@@ -110,7 +111,8 @@ export function ProfileTop({
           ) : null}
         </View>
         {stats && wide ? <Stats stats={stats} picked={picked} onPick={onPick} inline /> : null}
-        <RoundButton icon="settings-outline" label="Settings" onPress={onAccount} onModel />
+        {/* The gear turns under the mouse on the moderator's Profile only (#84). */}
+        <RoundButton icon="settings-outline" label="Settings" onPress={onAccount} onModel spin={moderator} />
       </View>
       {stats && !wide ? <Stats stats={stats} picked={picked} onPick={onPick} /> : null}
     </View>
@@ -120,7 +122,8 @@ export function ProfileTop({
 /**
  * The numbers as tabs: tapping one picks what the sheet below shows. The
  * picked one is white with a bar under its label; the others fade back. A
- * dash stands for a number not known.
+ * dash stands for a number not known. Under the mouse, a number lifts and
+ * pops, and a faded tab brightens with its bar peeking in.
  */
 function Stats({
   stats,
@@ -138,22 +141,32 @@ function Stats({
       {stats.map(({ key, label, value, warn }) => {
         const on = key === picked;
         return (
-          <Pressable
+          <MotionPressable
             key={key}
             role="tab"
             accessibilityState={{ selected: on }}
             accessibilityLabel={`${label}: ${value ?? 'not loaded'}`}
             onPress={() => onPick?.(key)}
             {...NO_CLICK_FOCUS}
-            style={[inline ? styles.statInline : styles.stat, !on && styles.statOff]}>
-            <Display style={[styles.statValue, warn && { color: WARN }]}>{value == null ? '–' : String(value)}</Display>
-            <View style={styles.statLabelBox}>
-              <AppText numberOfLines={1} style={[styles.statLabel, on && styles.statLabelOn]}>
-                {label}
-              </AppText>
-              <View style={[styles.underline, on && styles.underlineOn]} />
-            </View>
-          </Pressable>
+            style={({ hovered }) => [inline ? styles.statInline : styles.stat, !on && (hovered ? styles.statOffHover : styles.statOff)]}>
+            {({ by }) => (
+              <>
+                <Animated.View style={[styles.statValueBox, { transform: [{ translateY: by(-2) }, { scale: by(1.06, 1) }] }]}>
+                  <Display style={[styles.statValue, warn && { color: WARN }]}>{value == null ? '–' : String(value)}</Display>
+                </Animated.View>
+                <View style={styles.statLabelBox}>
+                  <AppText numberOfLines={1} style={[styles.statLabel, on && styles.statLabelOn]}>
+                    {label}
+                  </AppText>
+                  {on ? (
+                    <View style={[styles.underline, styles.underlineOn]} />
+                  ) : (
+                    <Animated.View style={[styles.underline, styles.underlinePeek, { opacity: by(0.5), transform: [{ scaleX: by(0.55) }] }]} />
+                  )}
+                </View>
+              </>
+            )}
+          </MotionPressable>
         );
       })}
     </View>
@@ -188,6 +201,9 @@ const styles = StyleSheet.create({
   stat: { flex: 1, minWidth: 0, height: TAB_HEIGHT, paddingTop: Spacing.two, cursor: 'pointer' },
   statInline: { height: TAB_HEIGHT, paddingTop: Spacing.two, paddingHorizontal: Spacing.three, cursor: 'pointer' },
   statOff: { opacity: 0.58 },
+  statOffHover: { opacity: 0.86 },
+  // Pops from its foot, so it grows up and right rather than out of its box.
+  statValueBox: { alignSelf: 'flex-start', transformOrigin: 'left bottom' },
   statValue: { color: OnModel.text, fontSize: 22, lineHeight: 26, letterSpacing: -0.5, fontVariant: ['tabular-nums'] },
   // As wide as the label, so the underline is too.
   statLabelBox: { alignSelf: 'flex-start', maxWidth: '100%' },
@@ -195,5 +211,7 @@ const styles = StyleSheet.create({
   statLabelOn: { color: OnModel.text, fontWeight: '700' },
   underline: { height: 3, marginTop: 7, borderRadius: 2 },
   underlineOn: { backgroundColor: OnModel.text },
+  // Hidden at rest: the hover grows it from the left.
+  underlinePeek: { backgroundColor: OnModel.text, transformOrigin: 'left center' },
   prompt: { color: OnModel.text, fontSize: 15, lineHeight: 20, marginTop: 1, fontWeight: '600', textDecorationLine: 'underline' },
 });
