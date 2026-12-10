@@ -155,6 +155,16 @@ export function CellularRow({ first }: { first?: boolean }) {
   );
 }
 
+/**
+ * Whether Settings shows "Scans and downloads". The moderator account is for
+ * reviewing, not climbing, so it has nothing to scan or download. Hidden
+ * until the profile is known, so it never shows and then goes.
+ */
+export function useShowsScans(): boolean {
+  const { profile, loading } = useProfile();
+  return !loading && profile?.is_moderator !== true;
+}
+
 export function ScansRows() {
   const phone = Platform.OS !== 'web';
   return (

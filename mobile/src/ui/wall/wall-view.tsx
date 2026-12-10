@@ -9,12 +9,14 @@ import { Spacing } from '@/constants/theme';
 import { hasFilters } from '@/core/filters';
 import { modelUrl, type PublishedModel } from '@/core/models';
 import type { Area, Uuid } from '@/core/types';
+import { useProfile } from '@/data/auth';
 import { useFilters } from '@/data/filters';
 import { useTheme } from '@/hooks/use-theme';
 import { BackButton, Button, contentWidth, IconButton, LongText, PageTitle, SectionHeader } from '@/ui/components';
 import { FilterBar, openFilters } from '@/ui/filters';
 import { Display } from '@/ui/kit';
 import { areaHref } from '@/ui/nav';
+import { useEditOpener } from '@/ui/review/edit-on-laptop';
 import { ScanCard } from '@/ui/scan/scan-card';
 import { AppText } from '@/ui/text';
 import { TopBar, usePageScroll } from '@/ui/top-bar';
@@ -87,6 +89,10 @@ export function WallView({
   // On a phone: the model has the whole screen, and the routes are cards along the bottom.
   const [fullScreen, setFullScreen] = useState(false);
   const [details, setDetails] = useState<ShownRoute | null>(null);
+  // Only the moderator gets Edit, which opens this version's editing page.
+  const moderator = useProfile().profile?.is_moderator === true;
+  const editor = useEditOpener();
+  const edit = () => model && editor.open({ modelId: model.id, wall: area.name, version: model.version });
   const full = fullScreen && !wide && model != null;
   const sheetHeight = Math.round(screen.height * SHEET_SHARE);
 
@@ -197,6 +203,7 @@ export function WallView({
           {model ? (
             <View style={[styles.wideTools, { top: safe.top + EDGE }]}>
               <GlassButton icon="scan-outline" label="Whole wall" onPress={showWholeWall} />
+              {moderator ? <GlassButton icon="create-outline" label="Edit" onPress={edit} /> : null}
             </View>
           ) : null}
         </>
@@ -215,6 +222,7 @@ export function WallView({
               ) : null}
             </View>
             <IconButton icon="scan-outline" label="Show the whole wall" onPress={showWholeWall} variant="glass" />
+            {moderator ? <IconButton icon="create-outline" label="Edit this wall" onPress={edit} variant="glass" /> : null}
             <IconButton icon="contract-outline" label="Show the routes under the model" onPress={() => setFull(false)} variant="glass" />
           </View>
           <View style={[styles.fullBottom, { bottom: safe.bottom + MARGIN }]}>
@@ -238,6 +246,7 @@ export function WallView({
             <BackButton onPress={back} variant="glass" />
             <View style={styles.floatingEnd}>
               <IconButton icon="scan-outline" label="Show the whole wall" onPress={showWholeWall} variant="glass" />
+              {moderator ? <IconButton icon="create-outline" label="Edit this wall" onPress={edit} variant="glass" /> : null}
               <IconButton icon="expand-outline" label="Give the model the whole screen" onPress={() => setFull(true)} variant="glass" />
             </View>
           </View>
@@ -247,6 +256,7 @@ export function WallView({
         </>
       )}
       {detailsSheet}
+      {editor.sheet}
     </View>
   );
 }

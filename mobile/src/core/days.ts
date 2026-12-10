@@ -61,8 +61,12 @@ export function dayName(day: string, now: Date = new Date()): string {
   return date ? `${WEEKDAYS[date.getDay()]}, ${dayLabel(day, now)}` : day;
 }
 
-/** "October 2026", from a timestamp like an account's created_at. Null if it can't be read. */
-export function monthAndYear(timestamp: string): string | null {
+/**
+ * "October 2026", from a timestamp like an account's created_at, or "Oct 2026"
+ * with `short` where space is tight. Null if it can't be read.
+ */
+export function monthAndYear(timestamp: string, short = false): string | null {
   const date = new Date(timestamp);
-  return Number.isNaN(date.getTime()) ? null : `${LONG_MONTHS[date.getMonth()]} ${date.getFullYear()}`;
+  const months = short ? MONTHS : LONG_MONTHS;
+  return Number.isNaN(date.getTime()) ? null : `${months[date.getMonth()]} ${date.getFullYear()}`;
 }

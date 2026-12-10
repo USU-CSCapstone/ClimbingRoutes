@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ComponentProps } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { Difficulty, Spacing, UngradedLine } from '@/constants/theme';
+import { Colors, Difficulty, Spacing, UngradedLine } from '@/constants/theme';
 import { difficultyBand, gradeValue } from '@/core/grades';
 import type { Area, Grade } from '@/core/types';
 import { useClimbedRoutes } from '@/data/logbook';
@@ -184,22 +184,26 @@ export function GlassButton({
   label,
   accessibilityLabel,
   onPress,
+  active,
 }: {
   icon: ComponentProps<typeof Ionicons>['name'];
   label: string;
   accessibilityLabel?: string;
   onPress: () => void;
+  /** The mode this button turns on is on: drawn light, with dark words. */
+  active?: boolean;
 }) {
   return (
     <Pressable
       role="button"
+      aria-pressed={active}
       accessibilityLabel={accessibilityLabel}
       onPress={onPress}
       {...NO_CLICK_FOCUS}
       hitSlop={10}
-      style={({ pressed }) => [styles.glass, pressed && styles.pressed]}>
-      <Ionicons name={icon} size={16} color={OnModel.text} />
-      <AppText type="small" style={styles.glassText}>
+      style={({ pressed }) => [styles.glass, active && styles.glassActive, pressed && styles.pressed]}>
+      <Ionicons name={icon} size={16} color={active ? Colors.light.text : OnModel.text} />
+      <AppText type="small" style={[styles.glassText, active && styles.glassActiveText]}>
         {label}
       </AppText>
     </Pressable>
@@ -231,5 +235,7 @@ const styles = StyleSheet.create({
     backgroundColor: OnModel.background,
   },
   glassText: { color: OnModel.text, fontWeight: '600' },
+  glassActive: { backgroundColor: OnModel.text },
+  glassActiveText: { color: Colors.light.text },
   pressed: { opacity: 0.7 },
 });

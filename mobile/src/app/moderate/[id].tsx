@@ -1,9 +1,10 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import { useWallModel } from '@/data/review';
 import { useTheme } from '@/hooks/use-theme';
 import { Loading, Message } from '@/ui/components';
+import { backOr } from '@/ui/nav';
 import { ReviewScreen } from '@/ui/review/review-screen';
 import { TopBar } from '@/ui/top-bar';
 
@@ -16,7 +17,8 @@ export default function ReviewRoute() {
   if (model.data) return <ReviewScreen model={model.data} />;
   return (
     <View style={[styles.page, { backgroundColor: theme.background }]}>
-      <TopBar onBack={() => (router.canGoBack() ? router.back() : router.replace('/moderate'))} />
+      {/* Profile has the moderator's lists, so it's the way back when there's no page before. */}
+      <TopBar onBack={() => backOr('/(tabs)/profile')} />
       {model.isPending ? (
         <Loading />
       ) : model.error ? (

@@ -147,6 +147,21 @@ export type Database = {
           },
         ];
       };
+      wall_details: {
+        Row: {
+          wall_uuid: string;
+          /** Unused: the app shows OpenBeta's name and never writes this (#84). */
+          name: string | null;
+          /** The team's own description. Null means OpenBeta's is shown. */
+          description: string | null;
+          updated_by: string | null;
+          updated_at: string;
+        };
+        /** Who and when are filled in by the database. */
+        Insert: { wall_uuid: string; name?: string | null; description?: string | null };
+        Update: { name?: string | null; description?: string | null };
+        Relationships: [];
+      };
     };
     Views: { [_ in never]: never };
     Functions: {
@@ -167,6 +182,7 @@ export type Profile = Tables['profiles']['Row'];
 export type Capture = Tables['captures']['Row'];
 export type WallModel = Tables['wall_models']['Row'];
 export type RouteLine = Tables['route_lines']['Row'];
+export type WallDetailsRow = Tables['wall_details']['Row'];
 export type SavedRoute = Tables['saved_routes']['Row'];
 export type ClimbedRoute = Tables['climbed_routes']['Row'];
 export type CaptureStatus = Database['public']['Enums']['capture_status'];

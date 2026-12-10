@@ -1,5 +1,6 @@
 // Public types for the wall viewer. Everything here is plain data so it can
 // cross the bridge between native screens and the DOM component.
+import type { CleanUpEdit } from '@/core/glb-trim';
 import type { Grade, Uuid } from '@/core/types';
 
 /** A point or direction in model units, as [x, y, z]. */
@@ -72,6 +73,64 @@ export interface Insets {
   left: number;
 }
 
+/** How much the crop box trims off each side, as a share of the model's size there, from 0 to under 0.5. */
+export interface CropTrims {
+  left: number;
+  right: number;
+  bottom: number;
+  top: number;
+  front: number;
+  back: number;
+}
+
+export type CropSide = keyof CropTrims;
+
+/** The most the crop box trims off one side. Under a half, so two opposite sides can never meet. */
+export const MAX_CROP_TRIM = 0.45;
+
+/**
+ * A side of the crop box being dragged by its ball in the viewer. Sent when
+ * the drag starts, a few times a second while it moves, and when it ends.
+ */
+export interface CropDrag {
+  side: CropSide;
+  /** Where the side is now, in whole percent as a share, like 0.24. */
+  trim: number;
+  /** Counts up with each drag, so each drag can be its own Undo step. */
+  drag: number;
+  phase: 'start' | 'move' | 'end';
+}
+
+/** What the moderator has marked for removal while cleaning up a model. */
+export interface CleanUpState {
+  /** Marked loose pieces, as their place in `CleanUpInfo.pieces`. */
+  marked: number[];
+  /** Null while the crop box is off. */
+  crop: CropTrims | null;
+}
+
+/** What clean-up found in the model when it was turned on. */
+export interface CleanUpInfo {
+  /** Triangles in each piece that isn't joined to the wall, biggest first. */
+  pieces: number[];
+  /** Triangles in the whole model. */
+  total: number;
+  /** Why this model can't be cleaned up, or null. */
+  error: string | null;
+}
+
+/** What a clean-up state would remove, worked out by the viewer after each change. */
+export interface CleanUpSummary {
+  /** The state this was worked out for, so a late answer isn't taken for the current one. */
+  state: CleanUpState;
+  removed: number;
+  total: number;
+  /** Routes whose line runs over rock that would go. */
+  crossed: Uuid[];
+  /** The same removal as plain data, for saving the trimmed file. */
+  edit: CleanUpEdit;
+}
+
 /** Where a model file is kept on the device. */
 export interface ModelCacheKey {
   /** Unique per version, like "<wall uuid>/v1.glb". */
@@ -107,6 +166,13 @@ export interface ViewerOptions {
   onSurfaceTap?: (hit: SurfaceHit | null) => void;
   /** Frame rate, reported twice a second. */
   onFps?: (fps: number) => void;
+  /** Clean-up was turned on and has looked the model over. */
+  onCleanUpReady?: (info: CleanUpInfo) => void;
+  /** During clean-up, a tap landed on a loose piece. */
+  onPieceTap?: (piece: number) => void;
+  onCleanUpChange?: (summary: CleanUpSummary) => void;
+  /** During clean-up, a side of the crop box is being dragged by its ball. */
+  onCropDrag?: (drag: CropDrag) => void;
 }
 
 export interface Viewer {
@@ -134,6 +200,13 @@ export interface Viewer {
    */
   setOverlays(overlays: { points?: boolean; straight?: boolean }): void;
   routeStats(uuid: Uuid): DrapeStats | null;
+  /**
+   * Turns the moderator's clean-up on with a state, or off with null. While on,
+   * loose pieces are ringed, rock to be removed is red, taps pick pieces
+   * instead of routes, and the camera can go all the way round. Nothing is
+   * built or kept for it until it is first turned on.
+   */
+  setCleanUp(state: CleanUpState | null): void;
   /** Stops rendering and loading, and frees the GPU memory. */
   dispose(): void;
 }

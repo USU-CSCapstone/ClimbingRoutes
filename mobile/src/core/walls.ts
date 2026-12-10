@@ -1,8 +1,37 @@
-// A wall's routes joined with the lines drawn on its published model.
+// A wall's routes joined with the lines drawn on its published model, and the
+// team's own description for a wall laid over OpenBeta's.
 import { gradeFromText } from './grades';
 import type { DrawnLine } from './models';
 import { displayName } from './names';
-import type { ClimbSummary, Discipline, Grade, GradeSystem, Uuid } from './types';
+import type { Area, ClimbSummary, Discipline, Grade, GradeSystem, Uuid } from './types';
+
+/**
+ * The team's own text for a wall. A null description means OpenBeta's is shown.
+ * The name always comes from OpenBeta: the table has a name column too, but
+ * the app neither writes nor reads it.
+ */
+export interface WallDetails {
+  description: string | null;
+}
+
+/** The longest description the database takes. */
+export const WALL_DESCRIPTION_MAX = 4000;
+
+/** The area as the app shows it: the team's description where they have one, OpenBeta's otherwise. */
+export function withWallDetails<T extends Pick<Area, 'description'>>(area: T, details: WallDetails | undefined): T {
+  if (!details?.description) return area;
+  return { ...area, description: details.description };
+}
+
+/**
+ * What to store for a wall, from what the moderator typed. A description left
+ * empty or the same as OpenBeta's isn't stored, so OpenBeta's later edits still
+ * come through. Null when nothing differs: the wall needs no row at all.
+ */
+export function wallDetailsToStore(typed: string, openBeta: Pick<Area, 'description'>): WallDetails | null {
+  const description = typed.trim();
+  return description && description !== (openBeta.description ?? '').trim() ? { description } : null;
+}
 
 export interface WallRoute {
   uuid: Uuid;

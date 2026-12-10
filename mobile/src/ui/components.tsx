@@ -13,6 +13,7 @@ import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
 import { Display, NATIVE_DRIVER, OnModel, Pressy, SectionTitle, useReduceMotion } from '@/ui/kit';
 import { ROOT_AREA } from '@/core/config';
+import { MotionPressable, PRESS } from '@/ui/motion';
 import { EXPLORE, useHrefs } from '@/ui/nav';
 import { AppText } from '@/ui/text';
 
@@ -152,6 +153,8 @@ export function IconButton({
   variant = 'plain',
   size = 40,
   disabled,
+  lively,
+  spin,
 }: {
   icon: IconName;
   label: string;
@@ -159,6 +162,14 @@ export function IconButton({
   variant?: IconButtonVariant;
   size?: number;
   disabled?: boolean;
+  /**
+   * On the web it grows under the mouse with a soft shadow, and the icon
+   * nudges the way it points (left for Back), as on the moderator's Settings.
+   * Off elsewhere.
+   */
+  lively?: boolean;
+  /** On the web it grows under the mouse and the icon turns, like the moderator's Settings gear. Off elsewhere. */
+  spin?: boolean;
 }) {
   const theme = useTheme();
   const colors = {
@@ -167,6 +178,48 @@ export function IconButton({
     raised: { bg: theme.background, fg: theme.text },
     glass: { bg: OnModel.background, fg: OnModel.text },
   }[variant];
+  // Small on screen, but as easy to hit as anything else.
+  const hitSlop = Math.max(4, Math.round((TapTarget - size) / 2));
+  const look = [
+    styles.iconButton,
+    { width: size, height: size, borderRadius: size / 2, backgroundColor: colors.bg },
+    variant === 'raised' && styles.raised,
+    disabled && styles.faded,
+  ];
+  if (lively || spin) {
+    const glass = variant === 'glass';
+    return (
+      <MotionPressable
+        role="button"
+        accessibilityLabel={label}
+        accessibilityState={{ disabled }}
+        disabled={disabled}
+        onPress={onPress}
+        hitSlop={hitSlop}
+        press={PRESS.round}
+        grow={1.1}
+        shadow={glass ? '0 5px 14px rgba(0, 0, 0, 0.35)' : '0 4px 12px rgba(0, 0, 0, 0.14)'}
+        radius={size / 2}
+        style={({ hovered }) => [
+          look,
+          // The border color, part see-through: a shade darker than the button's own grey.
+          hovered && variant === 'plain' && { backgroundColor: `${theme.border}8C` },
+          // Brighter glass under the mouse.
+          hovered && glass && styles.glassHover,
+        ]}>
+        {({ by, hover }) => (
+          <Animated.View
+            style={{
+              transform: spin
+                ? [{ rotate: hover.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '150deg'] }) }]
+                : [{ translateX: by(icon.includes('back') ? -2.5 : 2.5) }],
+            }}>
+            <Ionicons name={icon} size={Math.round(size * 0.5)} color={colors.fg} />
+          </Animated.View>
+        )}
+      </MotionPressable>
+    );
+  }
   return (
     <Pressy
       role="button"
@@ -174,22 +227,16 @@ export function IconButton({
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
-      // Small on screen, but as easy to hit as anything else.
-      hitSlop={Math.max(4, Math.round((TapTarget - size) / 2))}
-      style={[
-        styles.iconButton,
-        { width: size, height: size, borderRadius: size / 2, backgroundColor: colors.bg },
-        variant === 'raised' && styles.raised,
-        disabled && styles.faded,
-      ]}>
+      hitSlop={hitSlop}
+      style={look}>
       <Ionicons name={icon} size={Math.round(size * 0.5)} color={colors.fg} />
     </Pressy>
   );
 }
 
 /** The app's one Back: a round chevron at the top left. */
-export function BackButton({ onPress, variant }: { onPress: () => void; variant?: IconButtonVariant }) {
-  return <IconButton icon="chevron-back" label="Back" onPress={onPress} variant={variant} />;
+export function BackButton({ onPress, variant, lively }: { onPress: () => void; variant?: IconButtonVariant; lively?: boolean }) {
+  return <IconButton icon="chevron-back" label="Back" onPress={onPress} variant={variant} lively={lively} />;
 }
 
 /** The app's one Close: a round × at the top right of whatever it closes. */
@@ -620,6 +667,7 @@ const styles = StyleSheet.create({
   faded: { opacity: 0.4 },
   iconButton: { alignItems: 'center', justifyContent: 'center' },
   raised: { boxShadow: '0 2px 10px rgba(0, 0, 0, 0.18)' },
+  glassHover: { backgroundColor: 'rgba(48, 50, 56, 0.92)' },
   tile: { alignItems: 'center', justifyContent: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', paddingLeft: Spacing.three },
   rowLeading: { marginRight: 14 },

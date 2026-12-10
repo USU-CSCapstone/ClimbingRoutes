@@ -40,3 +40,8 @@ desktop.ini
 
 # claude-issue-loop plugin (/issue): per-person project profile
 .claude/issue-profile.md
+
+# deep-review plugin (/pr-review, /milestone-review): per-person profile, screenshot helper and reports
+.claude/review-profile.md
+.claude/review-shots.mjs
+.claude/reviews/
