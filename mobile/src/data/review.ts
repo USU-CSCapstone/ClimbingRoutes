@@ -403,16 +403,25 @@ function refreshModels(queryClient: ReturnType<typeof useQueryClient>, model: Wa
     ['published-wall-list'],
     ['moderator-stats'],
     ['latest-model', model.wall_uuid],
+    ['newer-versions', model.wall_uuid],
   ]) {
     void queryClient.invalidateQueries({ queryKey });
   }
 }
 
-/** Publishes a model from its review page. The app shows the new version within a few minutes. */
+/**
+ * Publishes a model from its review page. The app shows the new version
+ * within a few minutes. Checked first, as the page did, for a newer published
+ * version that would keep climbers from seeing it.
+ */
 export function useApproveModel(model: WallModel) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: () => publish(model),
+    mutationFn: async () => {
+      const blocked = await versionBlock(model, 'approve', null);
+      if (blocked) throw new Error(`${blocked} Nothing was changed.`);
+      await publish(model);
+    },
     onSettled: () => refreshModels(queryClient, model),
   });
 }
@@ -472,6 +481,54 @@ export function useNextModelVersion(wallUuid: Uuid, enabled: boolean) {
   });
 }
 
+/** What a newer version of the wall stops: cleaning up a published model, or approving a waiting one. */
+export type VersionBlock = 'clean-up' | 'approve';
+
+/**
+ * Why this model can't be cleaned up or approved, or null when it can.
+ * Climbers get a wall's newest published version, so:
+ * - A published model's clean-up becomes the wall's newest version. Any newer
+ *   version that isn't rejected blocks it: a waiting one would do nothing for
+ *   climbers once approved, and a published one is the one to clean. An
+ *   unpublished model is never blocked, as its clean-up takes its place.
+ * - Approving a waiting model does nothing for climbers when a newer version
+ *   is already published. A newer one that only waits doesn't block it: its
+ *   own approval later takes over.
+ * Refreshed with every decision and clean-up, through refreshModels.
+ */
+export function useVersionBlock(model: WallModel, kind: VersionBlock, enabled: boolean) {
+  return useQuery({
+    queryKey: ['newer-versions', model.wall_uuid, kind, model.id],
+    queryFn: ({ signal }) => versionBlock(model, kind, null, signal),
+    enabled,
+    staleTime: 0,
+  });
+}
+
+/** See useVersionBlock. `ignore` is a version that doesn't count, like the one a clean-up just added. */
+async function versionBlock(model: WallModel, kind: VersionBlock, ignore: string | null, signal?: AbortSignal): Promise<string | null> {
+  if (kind === 'clean-up' && model.status !== 'published') return null;
+  let query = supabase
+    .from('wall_models')
+    .select('id, version, status')
+    .eq('wall_uuid', model.wall_uuid)
+    .gt('version', model.version)
+    .order('version', { ascending: false });
+  query = kind === 'approve' ? query.eq('status', 'published') : query.neq('status', 'rejected');
+  if (signal) query = query.abortSignal(signal);
+  const { data, error } = await query;
+  if (error) throw new Error(`Couldn't look up the wall's newer versions: ${error.message}`);
+  const newer = data.find((m) => m.id !== ignore);
+  if (!newer) return null;
+  const v = `v${newer.version}`;
+  if (kind === 'approve') {
+    return `${v} of this wall is newer and published, so approving v${model.version} wouldn't change what climbers see. Reject this one, or open ${v} to edit it.`;
+  }
+  return newer.status === 'published'
+    ? `${v} of this wall is newer and published, so climbers see that one. Open ${v} and clean it up instead.`
+    : `${v} of this wall is waiting for review. Approve or reject it first, then clean up the newest version.`;
+}
+
 async function nextVersion(wallUuid: Uuid, signal?: AbortSignal): Promise<number> {
   let query = supabase.from('wall_models').select('version').eq('wall_uuid', wallUuid).order('version', { ascending: false }).limit(1);
   if (signal) query = query.abortSignal(signal);
@@ -527,6 +584,10 @@ export function useSaveCleanedModel(model: WallModel) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async ({ edit, removed }: { edit: CleanUpEdit; removed: number }): Promise<CleanedModel> => {
+      // Checked when the panel opened too, but a newer version can arrive since.
+      const blocked = await versionBlock(model, 'clean-up', null);
+      if (blocked) throw new Error(`${blocked} Nothing was saved.`);
+
       const trimmed = trimGlb(await downloadModel(model), edit);
       if (trimmed.before - trimmed.triangles !== removed) {
         throw new Error("The cleaned file didn't match what was marked on screen. Nothing was saved.");
@@ -559,6 +620,13 @@ export function useSaveCleanedModel(model: WallModel) {
       }
 
       if (model.status === 'published') {
+        // Once more right before publishing, for a version the team PC added during the save. The
+        // clean-up itself is newer than the source, so it doesn't count.
+        const late = await versionBlock(model, 'clean-up', added.id).catch((e: Error) => e.message);
+        if (late) {
+          await undoCleanedVersion(added, path);
+          throw new Error(`${late} Nothing was saved.`);
+        }
         try {
           await publish(added);
         } catch (e) {

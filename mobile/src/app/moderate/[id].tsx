@@ -16,6 +16,7 @@ import {
   useNextModelVersion,
   useSaveCleanedModel,
   useSaveRouteLine,
+  useVersionBlock,
   useWallModel,
 } from '@/data/review';
 import { useTheme } from '@/hooks/use-theme';
@@ -91,6 +92,7 @@ function Review({ model }: { model: WallModel }) {
   const [cropSide, setCropSide] = useState<CropSide | null>(null);
   const saveCleaned = useSaveCleanedModel(model);
   const nextVersion = useNextModelVersion(model.wall_uuid, cleanUp != null);
+  const cleanBlock = useVersionBlock(model, 'clean-up', cleanUp != null && model.status === 'published');
 
   const name = area.data?.name ?? 'Wall';
   const linesKnown = saved.data !== undefined;
@@ -370,6 +372,8 @@ function Review({ model }: { model: WallModel }) {
               version={model.version}
               published={model.status === 'published'}
               nextVersion={cleaned?.model.version ?? nextVersion.data ?? null}
+              // Undefined while it's being checked, which holds Save back too.
+              blocked={model.status === 'published' ? cleanBlock.data : null}
               info={cleanInfo}
               state={cleanUp.state}
               activeSide={cropSide}
@@ -377,7 +381,7 @@ function Review({ model }: { model: WallModel }) {
               crossed={(summary?.crossed ?? []).map((uuid) => routes.find((r) => r.uuid === uuid)?.name ?? 'A route')}
               canUndo={cleanUp.history.length > 0}
               saving={saveCleaned.isPending}
-              error={saveCleaned.error?.message ?? nextVersion.error?.message ?? null}
+              error={saveCleaned.error?.message ?? nextVersion.error?.message ?? cleanBlock.error?.message ?? null}
               savedVersion={cleaned?.model.version ?? null}
               onChange={(next, kind) => changeCleanUp(() => next, kind)}
               onUndo={undoCleanUp}

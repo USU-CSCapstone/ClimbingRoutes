@@ -39,7 +39,7 @@ Also enforced in the database:
 - A profile's photo path has to be inside the account's own folder of `avatars`, and its color a hex color
 - Deleting an account removes its profile, saved and climbed routes and captures with it. Models already made from its captures stay. The app removes the profile photo first, through the Storage API, because files can't be deleted from SQL
 
-The app's model clean-up (#84) uses rights the moderator already has: it uploads the cleaned file to `review/`, adds a `wall_models` row and copies the saved `route_lines`. If the source was published, it then publishes the new row, the same step as Approve. If the source was unpublished, it deletes that row (and its lines) and its `review` file. It also reads the uploaded file's info, to check its size. No rule changed.
+The app's model clean-up (#84) uses rights the moderator already has: it uploads the cleaned file to `review/`, adds a `wall_models` row and copies the saved `route_lines`. If the source was published, it then publishes the new row, the same step as Approve. If the source was unpublished, it deletes that row (and its lines) and its `review` file. It also reads the uploaded file's info, to check its size, and reads the wall's newer versions to refuse a published model's clean-up while one isn't rejected. Approve reads them too, and refuses while a newer version is published. No rule changed.
 
 The `wall_details` migration (`20261207000001_wall_details.sql`, #84) was applied to the live project on Dec 10, 2026.
 

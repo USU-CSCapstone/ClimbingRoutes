@@ -36,6 +36,7 @@ export function CleanUpPanel({
   version,
   published,
   nextVersion,
+  blocked,
   info,
   state,
   activeSide,
@@ -58,6 +59,8 @@ export function CleanUpPanel({
   published: boolean;
   /** The version a save would make. Null until it's known. */
   nextVersion: number | null;
+  /** Why this version can't be cleaned up, like a newer one waiting for review. Undefined while that's checked; Save waits for it. */
+  blocked: string | null | undefined;
   /** What the viewer found. Null while it's still looking. */
   info: CleanUpInfo | null;
   state: CleanUpState;
@@ -167,6 +170,14 @@ export function CleanUpPanel({
             {info ? `Nothing marked yet. Removes 0 of ${count(total)} triangles.` : 'Nothing marked yet.'}
           </AppText>
         )}
+        {blocked ? (
+          <View style={[styles.note, { backgroundColor: warn.bg }]}>
+            <Ionicons name="alert-circle-outline" size={20} color={warn.text} />
+            <AppText type="small" style={[styles.flex, styles.bold, { color: warn.text }]}>
+              {blocked}
+            </AppText>
+          </View>
+        ) : null}
         {crossed.length ? (
           <View style={[styles.note, { backgroundColor: warn.bg }]}>
             <Ionicons name="warning-outline" size={20} color={warn.text} />
@@ -196,7 +207,7 @@ export function CleanUpPanel({
               onPress={onSave}
               primary
               busy={saving}
-              disabled={!removed || nextVersion == null}
+              disabled={!removed || nextVersion == null || blocked !== null}
             />
             <View style={styles.row}>
               <PanelButton icon="arrow-undo-outline" label="Undo" onPress={onUndo} disabled={!canUndo || saving} tight />

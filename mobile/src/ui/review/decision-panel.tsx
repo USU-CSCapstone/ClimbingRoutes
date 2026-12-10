@@ -1,9 +1,11 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 
-import { Spacing, TapTarget } from '@/constants/theme';
+import { Difficulty, Spacing, TapTarget } from '@/constants/theme';
 import type { WallModel } from '@/core/database';
-import { useApproveModel, useRejectModel } from '@/data/review';
+import { useApproveModel, useRejectModel, useVersionBlock } from '@/data/review';
+import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
 import { ActionButton } from '@/ui/scan/controls';
 import { AppText } from '@/ui/text';
@@ -11,7 +13,9 @@ import { AppText } from '@/ui/text';
 /**
  * Approve or reject a model waiting for review. Approving publishes it to
  * everyone and can't be undone in the app, so it asks first, mentioning
- * unsaved or undrawn lines. Rejecting asks why.
+ * unsaved or undrawn lines. Rejecting asks why. Approve is held back while a
+ * newer published version would keep climbers from seeing this one, and
+ * until that's been checked.
  */
 export function DecisionPanel({
   model,
@@ -31,12 +35,16 @@ export function DecisionPanel({
   ready: boolean;
 }) {
   const theme = useTheme();
+  const warn = Difficulty[2][useColorScheme() === 'dark' ? 'dark' : 'light'];
   const approve = useApproveModel(model);
   const reject = useRejectModel(model);
+  const block = useVersionBlock(model, 'approve', true);
   const [rejecting, setRejecting] = useState(false);
   const [note, setNote] = useState('');
   const busy = approve.isPending || reject.isPending;
-  const error = approve.error ?? reject.error;
+  const error = approve.error ?? reject.error ?? block.error;
+  // Undefined while it's being checked, or if the check failed.
+  const blocked = block.data;
 
   function confirmApprove() {
     const warnings = [
@@ -50,6 +58,14 @@ export function DecisionPanel({
   return (
     <View style={styles.panel}>
       {error ? <AppText color="danger">{error.message}</AppText> : null}
+      {blocked && !rejecting ? (
+        <View style={[styles.blocked, { backgroundColor: warn.bg }]}>
+          <Ionicons name="alert-circle-outline" size={20} color={warn.text} />
+          <AppText type="small" style={[styles.blockedText, { color: warn.text }]}>
+            {blocked}
+          </AppText>
+        </View>
+      ) : null}
       {rejecting ? (
         <>
           <TextInput
@@ -79,7 +95,7 @@ export function DecisionPanel({
             icon="checkmark-circle-outline"
             label={approve.isPending ? 'Publishing…' : 'Approve and publish'}
             onPress={confirmApprove}
-            disabled={busy || !ready}
+            disabled={busy || !ready || blocked !== null}
             primary
           />
           <ActionButton icon="close-circle-outline" label="Reject" onPress={() => setRejecting(true)} disabled={busy} />
@@ -91,5 +107,7 @@ export function DecisionPanel({
 
 const styles = StyleSheet.create({
   panel: { gap: Spacing.two },
+  blocked: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.two + Spacing.half, padding: Spacing.two + Spacing.one, borderRadius: 12 },
+  blockedText: { flex: 1, fontWeight: '700' },
   note: { minHeight: TapTarget * 1.5, borderRadius: 12, padding: Spacing.three, fontSize: 16, textAlignVertical: 'top' },
 });
