@@ -9,9 +9,9 @@ import { difficultyBand, gradeFromText, gradeValue } from '@/core/grades';
 import type { Grade } from '@/core/types';
 import { useClimbedRoutes } from '@/data/logbook';
 import { useTheme } from '@/hooks/use-theme';
+import { HoverShift, MotionPressable } from '@/ui/motion';
 import { Busy, Empty, GUTTER, useTint } from '@/ui/profile/kit';
 import { ActionButton } from '@/ui/scan/controls';
-import { MotionPressable, PRESS } from '@/ui/motion';
 import { AppText } from '@/ui/text';
 import { GradePill, GradeSpread } from '@/ui/wall/parts';
 
@@ -93,7 +93,7 @@ function ClimbedRow({ route }: { route: ClimbedRoute }) {
   const grade = gradeFromText(route.grade);
   return (
     <MotionPressable
-      press={PRESS.row}
+      kind="row"
       role="link"
       accessibilityLabel={`${route.name}, ${route.grade ?? 'no grade'}, ${route.wall_name}`}
       onPress={() => router.push(routeOnWall(route.wall_uuid, route.climb_uuid))}
@@ -111,7 +111,9 @@ function ClimbedRow({ route }: { route: ClimbedRoute }) {
           {route.wall_name}
         </AppText>
       </View>
-      <GradePill grade={grade} />
+      <HoverShift x={4}>
+        <GradePill grade={grade} />
+      </HoverShift>
     </MotionPressable>
   );
 }

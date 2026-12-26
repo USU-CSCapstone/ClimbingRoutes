@@ -127,7 +127,7 @@ function WideSettings() {
   return (
     <View style={[styles.flex, { backgroundColor: theme.background }]}>
       {/* Back sits at the window's left edge here, over the list of sections. */}
-      <TopBar up="/(tabs)/profile" width={FULL_WIDTH} lively />
+      <TopBar up="/(tabs)/profile" width={FULL_WIDTH} />
       <View style={styles.wide}>
         <ScrollView style={[styles.side, { borderRightColor: theme.border }]} contentContainerStyle={styles.sideContent}>
           <Display style={styles.sideTitle}>Settings</Display>
@@ -193,6 +193,7 @@ function Item({
   const moves = !on && !busy;
   return (
     <MotionPressable
+      kind="custom"
       role={on == null ? 'button' : 'tab'}
       disabled={busy}
       aria-busy={busy}

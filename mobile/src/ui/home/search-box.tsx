@@ -1,11 +1,12 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { type Href, router } from 'expo-router';
 import { useState } from 'react';
-import { Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Platform, StyleSheet, TextInput, View } from 'react-native';
 
 import { Spacing, TapTarget } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
+import { MotionPressable, usePointerHover } from '@/ui/motion';
 
 /**
  * Home's search box. It opens the Search tab with what was typed, which runs the
@@ -15,6 +16,7 @@ import { useTheme } from '@/hooks/use-theme';
 export function SearchBox({ raised }: { raised?: boolean }) {
   const theme = useTheme();
   const dark = useColorScheme() === 'dark';
+  const { hovered, pointerProps } = usePointerHover();
   const [focused, setFocused] = useState(false);
   const [text, setText] = useState('');
   const query = text.trim();
@@ -28,13 +30,15 @@ export function SearchBox({ raised }: { raised?: boolean }) {
 
   return (
     <View
+      {...pointerProps}
       style={[
         styles.box,
         { backgroundColor: theme.backgroundElement },
         raised && [styles.raised, { borderColor: theme.border }, !dark && { backgroundColor: theme.background }],
+        hovered && { borderColor: theme.textSecondary },
         focused && { borderColor: theme.accent },
       ]}>
-      <Ionicons name="search" size={21} color={theme.textSecondary} />
+      <Ionicons name="search" size={21} color={hovered || focused ? theme.accent : theme.textSecondary} />
       <TextInput
         value={text}
         onFocus={() => setFocused(true)}
@@ -50,9 +54,9 @@ export function SearchBox({ raised }: { raised?: boolean }) {
         style={[styles.input, { color: theme.text }]}
       />
       {query ? (
-        <Pressable role="button" onPress={search} style={({ pressed }) => [styles.end, pressed && styles.pressed]} accessibilityLabel="Search">
+        <MotionPressable kind="icon" role="button" onPress={search} style={styles.end} accessibilityLabel="Search">
           <Ionicons name="arrow-forward-circle" size={30} color={theme.accent} />
-        </Pressable>
+        </MotionPressable>
       ) : null}
     </View>
   );
@@ -73,8 +77,6 @@ const styles = StyleSheet.create({
     borderColor: 'transparent',
   },
   raised: { boxShadow: '0 8px 24px rgba(0, 0, 0, 0.22)' },
-  // Show focus around the whole pill, including the search icon.
-  pressed: { opacity: 0.75 },
   end: { minWidth: TapTarget, minHeight: TapTarget, alignItems: 'center', justifyContent: 'center', marginRight: -Spacing.two },
   input: { flex: 1, fontSize: 17, height: HEIGHT, ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null) },
 });

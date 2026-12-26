@@ -385,7 +385,14 @@ export function createViewer(container: HTMLElement, options: ViewerOptions): Vi
     const { object: label, box: labelBox, name: labelName, grade: labelGrade } = makeLabel();
     if (options.onRouteTap) {
       labelBox.style.pointerEvents = 'auto';
-      labelBox.style.cursor = 'pointer';
+      labelBox.className = 'wall-route-label';
+      labelBox.role = 'button';
+      labelBox.tabIndex = 0;
+      labelBox.addEventListener('keydown', (event) => {
+        if (event.key !== 'Enter' && event.key !== ' ') return;
+        event.preventDefault();
+        if (!event.repeat) labelBox.click();
+      });
       labelBox.addEventListener('click', () => options.onRouteTap?.(route.uuid));
     }
     label.visible = false;
@@ -441,6 +448,7 @@ export function createViewer(container: HTMLElement, options: ViewerOptions): Vi
     state.label.visible = visible && points.length > 0;
     if (points.length) state.label.position.fromArray(points[0]);
     state.labelBox.style.opacity = String(opacity);
+    if (options.onRouteTap) state.labelBox.setAttribute('aria-pressed', String(isHighlighted));
     state.label.element.style.zIndex = isHighlighted ? '2' : '1';
   }
 

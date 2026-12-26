@@ -8,7 +8,7 @@ import { Spacing, TapTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { tap } from '@/ui/haptics';
 import { Display, NO_CLICK_FOCUS } from '@/ui/home/kit';
-import { MotionPressable, PRESS } from '@/ui/motion';
+import { HoverShift, MotionPressable } from '@/ui/motion';
 import type { IconName } from '@/ui/profile/kit';
 import { AppText } from '@/ui/text';
 
@@ -76,7 +76,11 @@ export function Row({
           </AppText>
         ) : null}
         {end}
-        {onPress && !end ? <Ionicons name="chevron-forward" size={18} color={theme.textSecondary} /> : null}
+        {onPress && !end ? (
+          <HoverShift x={4}>
+            <Ionicons name="chevron-forward" size={18} color={theme.textSecondary} />
+          </HoverShift>
+        ) : null}
       </View>
       {below ? <View style={styles.below}>{below}</View> : null}
     </>
@@ -88,11 +92,11 @@ export function Row({
       role="button"
       onPress={onPress}
       {...NO_CLICK_FOCUS}
-      press={PRESS.row}
+      kind="row"
       style={({ hovered, pressed }) => [
         styles.row,
         line,
-        hovered && { backgroundColor: theme.raised },
+        hovered && { backgroundColor: theme.raised, borderRadius: 12 },
         pressed && { backgroundColor: theme.border },
       ]}>
       {content}
@@ -123,6 +127,7 @@ export function Choice<T extends string>({
         return (
           <MotionPressable
             key={option.value}
+            kind="choice"
             role="radio"
             aria-checked={on}
             onPress={() => {

@@ -4,7 +4,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { type Href, router } from 'expo-router';
 import { type ReactNode, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Difficulty, MaxContentWidth, Spacing, TapTarget } from '@/constants/theme';
 import type { DifficultyBand } from '@/core/grades';
@@ -15,6 +15,7 @@ import { BackButton } from '@/ui/components';
 import { FEATURED_WALL } from '@/ui/home/featured-wall';
 import { SHEET_OVERLAP } from '@/ui/home/hero';
 import { CLIP, Display, Fade } from '@/ui/home/kit';
+import { MotionPressable, usePointerHover } from '@/ui/motion';
 import { Field, GUTTER, Help, type IconName, useDebounced, useTint } from '@/ui/profile/kit';
 import { ActionButton } from '@/ui/scan/controls';
 import { AppText } from '@/ui/text';
@@ -136,6 +137,8 @@ function Perk({ band, icon, title, stacked }: (typeof PERKS)[number] & { stacked
 
 function CreateAccount({ width, wide, onBack, onSignIn }: { width: number; wide: boolean; onBack: () => void; onSignIn: () => void }) {
   const signUp = useSignUp();
+  const terms = usePointerHover();
+  const privacy = usePointerHover();
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -210,11 +213,23 @@ function CreateAccount({ width, wide, onBack, onSignIn }: { width: number; wide:
       </View>
       <AppText type="small" color="textSecondary" style={styles.center}>
         By creating an account you agree to the{' '}
-        <AppText type="small" role="link" onPress={() => router.push('/terms' as Href)} style={styles.inlineLink}>
+        <AppText
+          {...terms.pointerProps}
+          type="small"
+          role="link"
+          color={terms.hovered ? 'accent' : 'text'}
+          onPress={() => router.push('/terms' as Href)}
+          style={styles.inlineLink}>
           Terms
         </AppText>{' '}
         and the{' '}
-        <AppText type="small" role="link" onPress={() => router.push('/privacy-policy' as Href)} style={styles.inlineLink}>
+        <AppText
+          {...privacy.pointerProps}
+          type="small"
+          role="link"
+          color={privacy.hovered ? 'accent' : 'text'}
+          onPress={() => router.push('/privacy-policy' as Href)}
+          style={styles.inlineLink}>
           Privacy policy
         </AppText>
         .
@@ -313,11 +328,11 @@ function FormPage({
 function Switch({ question, action, onPress }: { question: string; action: string; onPress: () => void }) {
   const theme = useTheme();
   return (
-    <Pressable role="link" onPress={onPress} style={({ pressed }) => [styles.switch, pressed && styles.pressed]}>
+    <MotionPressable kind="link" role="link" onPress={onPress} style={styles.switch}>
       <AppText>
         {question} <AppText style={[styles.bold, { color: theme.accent }]}>{action}</AppText>
       </AppText>
-    </Pressable>
+    </MotionPressable>
   );
 }
 
@@ -326,7 +341,6 @@ const styles = StyleSheet.create({
   bold: { fontWeight: '700' },
   center: { textAlign: 'center' },
   inlineLink: { fontWeight: '700', textDecorationLine: 'underline' },
-  pressed: { opacity: 0.7 },
   band: { backgroundColor: VIEWER_BACKGROUND, overflow: CLIP },
   hero: { backgroundColor: VIEWER_BACKGROUND, overflow: CLIP },
   heroPicture: { position: 'absolute' },

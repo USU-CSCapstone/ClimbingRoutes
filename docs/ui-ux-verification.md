@@ -24,6 +24,15 @@ Local Chrome used the exported app with sample OpenBeta and Supabase responses, 
 | Scans | Selected ten temporary JPEGs on web, checked the count and confirmed that review offered no Upload or ready message. Cancel preserved a sample photo. Deleting the last one left Add more available. |
 | Editor | Space toggled the crop switch. Tested keyboard steps and limits from 0 to 45%. Undo restored the initial value. |
 
+## Interaction checks
+
+The moderator dashboard is the reference for hover and press. These checks used Chrome with motion enabled unless noted.
+
+- **Rows** · Hover raised both the moderator review row and an Explore destination by 1.5 pixels. The action or chevron moved about 4 pixels to the right. Saved, Settings and wall expanders also lifted.
+- **Controls** · Checked Home cards, navigation, Filters, the climber gear, bookmarks, profile colors, scan choices, photo tips and wall actions. Pressing and then dragging off a card restored its position without opening it. A disabled camera choice stayed still. With reduced motion, the Back icon kept its tint feedback without growing.
+- **Back** · At widths of 900 and 1280, the desktop wall panel put the 56 × 56 Back target at its upper left. Entering from Home and from an area returned to the correct page in each case.
+- **Map and model** · On a local blank map style, hovering a dot marked it and selecting it opened the wall panel. A test route label on the generated model responded to hover and Enter. Reduced motion kept the label at its original scale.
+
 ## Project checks
 
 From `mobile/`, `npx tsc --noEmit`, `npx expo lint` and `npx expo export --platform web` passed.

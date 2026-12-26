@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { type ReactNode, useState } from 'react';
-import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Spacing, TapTarget } from '@/constants/theme';
@@ -15,6 +15,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { BackButton, Button, contentWidth, IconButton, LongText, PageTitle, SectionHeader } from '@/ui/components';
 import { FilterBar, openFilters } from '@/ui/filters';
 import { Display } from '@/ui/kit';
+import { HoverShift, MotionPressable } from '@/ui/motion';
 import { areaHref } from '@/ui/nav';
 import { useEditOpener } from '@/ui/review/edit-on-laptop';
 import { ScanCard } from '@/ui/scan/scan-card';
@@ -291,7 +292,8 @@ function WallHeader({
           {place && parent ? (
             // The way up to the area the wall is in. This page closes and that one opens in Explore,
             // or comes back into view if it's where the wall was opened from.
-            <Pressable
+            <MotionPressable
+              kind="link"
               role="link"
               accessibilityLabel={`${place}: the area this wall is in`}
               onPress={() => router.dismissTo(areaHref(parent.uuid))}
@@ -301,10 +303,12 @@ function WallHeader({
                   <AppText numberOfLines={1} style={[styles.place, { color: pressed ? theme.text : theme.textSecondary }]}>
                     {place}
                   </AppText>
-                  <Ionicons name="chevron-forward" size={12} color={theme.textSecondary} />
+                  <HoverShift x={4}>
+                    <Ionicons name="chevron-forward" size={12} color={theme.textSecondary} />
+                  </HoverShift>
                 </>
               )}
-            </Pressable>
+            </MotionPressable>
           ) : null}
           <PageTitle>{area.name}</PageTitle>
         </View>

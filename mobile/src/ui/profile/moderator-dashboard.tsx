@@ -12,7 +12,7 @@ import { useArea } from '@/data/queries';
 import { type EditedWall, type PublishedWall, useEditedWalls, useMyPublished, usePublishedWallList, useReviewQueue } from '@/data/review';
 import { useTheme } from '@/hooks/use-theme';
 import { Button } from '@/ui/components';
-import { MotionPressable, PRESS } from '@/ui/motion';
+import { MotionPressable } from '@/ui/motion';
 import { ActivityChart } from '@/ui/profile/activity-chart';
 import { GUTTER, type IconName, useTint } from '@/ui/profile/kit';
 import type { BandStat } from '@/ui/profile/top';
@@ -321,9 +321,7 @@ function Row({
       accessibilityLabel={`${action ? `${action} ` : ''}${name}${version == null ? '' : ` v${version}`}`}
       disabled={!opens}
       onPress={onPress}
-      press={opens ? PRESS.row : 1}
-      lift={opens ? 1.5 : 0}
-      shadow={opens ? '0 4px 14px rgba(0, 0, 0, 0.08)' : undefined}
+      kind="row"
       radius={ROW_RADIUS}
       style={({ hovered, pressed }) => [
         styles.row,

@@ -1,11 +1,12 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { type ComponentProps, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { Difficulty, Spacing, TapTarget } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
 import { tap } from '@/ui/haptics';
+import { MotionPressable } from '@/ui/motion';
 import { AppText } from '@/ui/text';
 import type { ShownRoute } from '@/ui/wall/types';
 import { NumberBadge } from '@/ui/wall/parts';
@@ -191,23 +192,24 @@ function PillButton({
   const theme = useTheme();
   const color = kind === 'filled' ? theme.saveText : kind === 'on' ? theme.accent : danger ? theme.danger : theme.text;
   return (
-    <Pressable
+    <MotionPressable
+      kind={showLabel ? 'choice' : 'icon'}
       role="button"
       accessibilityLabel={label}
       aria-pressed={kind === 'on' || kind === 'outline' ? kind === 'on' : undefined}
       disabled={disabled || busy}
+      aria-busy={busy}
       onPress={() => {
         tap();
         onPress();
       }}
-      style={({ pressed }) => [
+      style={[
         styles.button,
         showLabel ? styles.labelled : styles.round,
         kind === 'outline' && { borderWidth: 1.5, borderColor: theme.border },
         // The accent at 12%, under an accent edge.
         kind === 'on' && { borderWidth: 1.5, borderColor: theme.accent, backgroundColor: `${theme.accent}1F` },
         kind === 'filled' && { backgroundColor: theme.save },
-        pressed && { opacity: 0.7 },
         disabled && !busy && styles.disabled,
       ]}>
       {busy ? <ActivityIndicator color={color} /> : <Ionicons name={icon} size={20} color={color} />}
@@ -216,7 +218,7 @@ function PillButton({
           {label}
         </AppText>
       ) : null}
-    </Pressable>
+    </MotionPressable>
   );
 }
 

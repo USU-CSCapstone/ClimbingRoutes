@@ -36,7 +36,6 @@ export function TopBar({
   onBack,
   right,
   width = MaxContentWidth,
-  lively,
 }: {
   title?: string;
   scrollY?: Animated.Value;
@@ -47,8 +46,6 @@ export function TopBar({
   right?: ReactNode;
   /** The width of the page's column, which the bar lines up with on a wide screen. */
   width?: number;
-  /** Back grows and nudges under the mouse, as on the moderator's Settings (#84). */
-  lively?: boolean;
 }) {
   const theme = useTheme();
   const safe = useSafeAreaInsets();
@@ -69,7 +66,7 @@ export function TopBar({
   return (
     <View style={[styles.bar, { paddingTop: safe.top + Spacing.two, backgroundColor: theme.background }]}>
       <View style={[styles.row, { maxWidth: width }]}>
-        {up || onBack ? <BackButton onPress={back} lively={lively} /> : null}
+        {up || onBack ? <BackButton onPress={back} /> : null}
         <Animated.View style={[styles.title, { opacity: shown }]}>
           {title ? (
             <AppText numberOfLines={1} style={styles.titleText}>

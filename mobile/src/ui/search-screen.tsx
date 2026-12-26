@@ -5,7 +5,6 @@ import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
-  Pressable,
   SectionList,
   StyleSheet,
   TextInput,
@@ -21,6 +20,7 @@ import { useSearch } from '@/data/queries';
 import { useTheme } from '@/hooks/use-theme';
 import { Button, contentWidth, disciplineText, GradePill, LinkRow, Message, SectionHeader, SkeletonRows, TabTitle } from '@/ui/components';
 import { FilterBar } from '@/ui/filters';
+import { MotionPressable, usePointerHover } from '@/ui/motion';
 import { useHrefs } from '@/ui/nav';
 import { PlaceRow } from '@/ui/rows';
 import { AppText } from '@/ui/text';
@@ -37,6 +37,7 @@ export function SearchScreen() {
   const hrefs = useHrefs();
   const navigation = useNavigation<{ setParams(params: { q?: string }): void }>();
   const { q } = useLocalSearchParams<{ q?: string }>();
+  const { hovered, pointerProps } = usePointerHover();
   const [focused, setFocused] = useState(false);
   const [text, setText] = useState(q ?? '');
   // ?q= is what was typed on Home. It's taken into the box, then cleared, so typing
@@ -155,8 +156,15 @@ export function SearchScreen() {
       <View style={{ backgroundColor: theme.background }}>
         <View style={styles.inputBar}>
           <FilterBar />
-          <View style={[styles.inputWrap, { backgroundColor: theme.backgroundElement }, focused && { borderColor: theme.accent }]}>
-            <Ionicons name="search" size={21} color={theme.textSecondary} />
+          <View
+            {...pointerProps}
+            style={[
+              styles.inputWrap,
+              { backgroundColor: theme.backgroundElement },
+              hovered && { borderColor: theme.textSecondary },
+              focused && { borderColor: theme.accent },
+            ]}>
+            <Ionicons name="search" size={21} color={hovered || focused ? theme.accent : theme.textSecondary} />
             <TextInput
               value={text}
               onFocus={() => setFocused(true)}
@@ -173,13 +181,14 @@ export function SearchScreen() {
             />
             {isFetching ? <ActivityIndicator accessibilityLabel="Searching" color={theme.textSecondary} /> : null}
             {text ? (
-              <Pressable
+              <MotionPressable
+                kind="icon"
                 role="button"
                 onPress={() => setText('')}
-                style={({ pressed }) => [styles.end, pressed && styles.pressed]}
+                style={styles.end}
                 accessibilityLabel="Clear search">
                 <Ionicons name="close-circle" size={22} color={theme.textSecondary} />
-              </Pressable>
+              </MotionPressable>
             ) : null}
           </View>
         </View>
@@ -225,8 +234,6 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: 'transparent',
   },
-  // Show focus around the whole pill, including the search icon.
-  pressed: { opacity: 0.75 },
   end: { minWidth: TapTarget, minHeight: TapTarget, alignItems: 'center', justifyContent: 'center', marginRight: -Spacing.two },
   input: { flex: 1, fontSize: 17, height: TapTarget, ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null) },
 });

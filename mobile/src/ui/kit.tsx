@@ -2,22 +2,20 @@
 import { Inter_800ExtraBold } from '@expo-google-fonts/inter/800ExtraBold';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useFonts } from 'expo-font';
-import { type ReactNode, useEffect, useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import {
   Animated,
   Easing,
   Platform,
-  type PressableProps,
   type StyleProp,
   StyleSheet,
-  View,
   type ViewStyle,
 } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { Colors } from '@/constants/theme';
 import { useReduceMotion } from '@/hooks/use-reduce-motion';
-import { MotionPressable, NATIVE_DRIVER } from '@/ui/motion';
+import { HoverShift, NATIVE_DRIVER } from '@/ui/motion';
 import { AppText, type AppTextProps } from '@/ui/text';
 
 export { NATIVE_DRIVER, useReduceMotion };
@@ -52,20 +50,12 @@ export function useRise(delay: number, distance = 18) {
   };
 }
 
-/** Cards and buttons keep the same feedback even when the spring is off. */
-export function Pressy({
-  style,
-  ...rest
-}: Omit<PressableProps, 'style' | 'children'> & { style?: StyleProp<ViewStyle>; children: ReactNode }) {
-  return <MotionPressable {...rest} style={({ hovered }) => [style, hovered && styles.hover]} />;
-}
-
 /** A round arrow that says "this opens". */
 export function GoCircle({ size, background, color }: { size: number; background: string; color: string }) {
   return (
-    <View style={[styles.go, { width: size, height: size, borderRadius: size / 2, backgroundColor: background }]}>
+    <HoverShift x={3} y={-3} scale={1.1} style={[styles.go, { width: size, height: size, borderRadius: size / 2, backgroundColor: background }]}>
       <Ionicons name="arrow-forward" size={Math.round(size * 0.5)} color={color} style={styles.upRight} />
-    </View>
+    </HoverShift>
   );
 }
 
@@ -103,7 +93,6 @@ export function Fade({ color, stops, style }: { color: string; stops: [number, n
 }
 
 const styles = StyleSheet.create({
-  hover: { opacity: 0.9 },
   go: { alignItems: 'center', justifyContent: 'center' },
   upRight: { transform: [{ rotate: '-45deg' }] },
   // No weight beside the family: the file is the weight, and asking for more would thicken it again on the web.

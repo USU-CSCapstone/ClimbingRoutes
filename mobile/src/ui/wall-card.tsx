@@ -12,7 +12,8 @@ import { wallRoutes } from '@/core/walls';
 import { useLatestModel, useRouteLines } from '@/data/models';
 import { useArea } from '@/data/queries';
 import { FEATURED_WALL } from '@/ui/home/featured-wall';
-import { Display, Fade, GoCircle, Pressy } from '@/ui/kit';
+import { Display, Fade, GoCircle } from '@/ui/kit';
+import { MotionPressable } from '@/ui/motion';
 import { wallHref } from '@/ui/nav';
 import { AppText } from '@/ui/text';
 import { VIEWER_BACKGROUND } from '@/ui/wall/model-layer';
@@ -60,7 +61,8 @@ export function WallCard({
   const most = counts.indexOf(Math.max(...counts));
 
   return (
-    <Pressy
+    <MotionPressable
+      kind="card"
       role="link"
       accessibilityLabel={[area.data.name, place, ...badges, 'View in 3D'].filter(Boolean).join(', ')}
       onPress={() => router.push(wallHref(uuid))}
@@ -113,7 +115,7 @@ export function WallCard({
           </View>
         ) : null}
       </View>
-    </Pressy>
+    </MotionPressable>
   );
 }
 

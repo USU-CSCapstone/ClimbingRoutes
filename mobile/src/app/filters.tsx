@@ -19,7 +19,8 @@ import { usePreferences } from '@/data/preferences';
 import { useTheme } from '@/hooks/use-theme';
 import { Button, contentWidth, disciplineLabel, Section } from '@/ui/components';
 import { tap } from '@/ui/haptics';
-import { Display, Pressy } from '@/ui/kit';
+import { Display } from '@/ui/kit';
+import { MotionPressable } from '@/ui/motion';
 import { backOr } from '@/ui/nav';
 import { AppText } from '@/ui/text';
 
@@ -220,7 +221,8 @@ function Stepper({
 }) {
   const theme = useTheme();
   const button = (icon: 'remove' | 'add', onPress: (() => void) | null, name: string) => (
-    <Pressy
+    <MotionPressable
+      kind="icon"
       role="button"
       accessibilityLabel={`${label} ${name}`}
       disabled={!onPress}
@@ -233,7 +235,7 @@ function Stepper({
       <View style={[styles.stepButton, { backgroundColor: onPress ? theme.backgroundElement : theme.raised }]}>
         <Ionicons name={icon} size={22} color={onPress ? theme.text : theme.textSecondary} />
       </View>
-    </Pressy>
+    </MotionPressable>
   );
   return (
     <View style={styles.stepper}>
@@ -252,7 +254,8 @@ function Stepper({
 function Choice({ label, on, onPress, multiple }: { label: string; on: boolean; onPress: () => void; multiple?: boolean }) {
   const theme = useTheme();
   return (
-    <Pressy
+    <MotionPressable
+      kind="choice"
       role={multiple ? 'checkbox' : 'radio'}
       aria-checked={on}
       onPress={() => {
@@ -266,7 +269,7 @@ function Choice({ label, on, onPress, multiple }: { label: string; on: boolean; 
           {label}
         </AppText>
       </View>
-    </Pressy>
+    </MotionPressable>
   );
 }
 

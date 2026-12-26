@@ -4,7 +4,6 @@ import {
   FlatList,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
-  Pressable,
   ScrollView,
   StyleSheet,
   useWindowDimensions,
@@ -16,6 +15,7 @@ import type { Uuid } from '@/core/types';
 import { useClimbedRoutes } from '@/data/logbook';
 import { useReduceMotion } from '@/hooks/use-reduce-motion';
 import { useTheme } from '@/hooks/use-theme';
+import { MotionPressable } from '@/ui/motion';
 import { AppText } from '@/ui/text';
 import { GradePill, NumberBadge } from '@/ui/wall/parts';
 import { CARD_HEIGHT, RouteCard } from '@/ui/wall/route-card';
@@ -74,16 +74,16 @@ function RoutePills({
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pills}>
       {routes.map((route) => (
-        <Pressable
+        <MotionPressable
+          kind="choice"
           key={route.uuid}
           role="button"
           accessibilityLabel={`${route.number}. ${route.name}, ${route.grade?.text ?? 'no grade'}${climbed.has(route.uuid) ? ', climbed' : ''}`}
           onPress={() => onSelect(route.uuid)}
-          style={({ pressed }) => [
+          style={[
             styles.pill,
             { backgroundColor: theme.background, borderColor: theme.border },
             route.dimmed && styles.dimmed,
-            pressed && styles.pressed,
           ]}>
           <NumberBadge route={route} linesKnown={linesKnown} size={32} />
           <AppText numberOfLines={1} style={styles.pillName}>
@@ -91,7 +91,7 @@ function RoutePills({
           </AppText>
           {climbed.has(route.uuid) ? <Ionicons name="checkmark-circle" size={18} color={Difficulty[0].mark} /> : null}
           <GradePill grade={route.grade} />
-        </Pressable>
+        </MotionPressable>
       ))}
     </ScrollView>
   );
@@ -221,6 +221,5 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
   },
   pillName: { fontWeight: '600', maxWidth: 160 },
-  pressed: { opacity: 0.75 },
   dimmed: { opacity: 0.45 },
 });

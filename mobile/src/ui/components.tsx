@@ -3,7 +3,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { type Href, router, useNavigation } from 'expo-router';
 import { type ComponentProps, Fragment, type ReactNode, useEffect, useState } from 'react';
-import { ActivityIndicator, Animated, Pressable, type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Animated, type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Difficulty, MaxContentWidth, Spacing, TapTarget } from '@/constants/theme';
@@ -11,9 +11,9 @@ import { difficultyBand } from '@/core/grades';
 import type { Crumb, Discipline, Grade } from '@/core/types';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
-import { Display, NATIVE_DRIVER, OnModel, Pressy, SectionTitle, useReduceMotion } from '@/ui/kit';
+import { Display, NATIVE_DRIVER, OnModel, SectionTitle, useReduceMotion } from '@/ui/kit';
 import { ROOT_AREA } from '@/core/config';
-import { MotionPressable, PRESS } from '@/ui/motion';
+import { HoverShift, MotionPressable } from '@/ui/motion';
 import { EXPLORE, useHrefs } from '@/ui/nav';
 import { AppText } from '@/ui/text';
 
@@ -111,25 +111,34 @@ export function Button({
       }[variant];
   const small = size === 'small';
   return (
-    <Pressy
+    <MotionPressable
+      kind={small ? 'choice' : 'button'}
       role="button"
       accessibilityLabel={accessibilityLabel ?? label}
       aria-busy={busy}
       disabled={disabled || busy}
       onPress={onPress}
       style={[styles.target, style]}>
-      <View style={[styles.button, small && styles.buttonSmall, { backgroundColor: colors.bg }]}>
-        {busy ? (
-          <ActivityIndicator size="small" color={colors.fg} />
-        ) : icon ? (
-          <Ionicons name={icon} size={small ? 17 : 20} color={colors.fg} />
-        ) : null}
-        <AppText style={[styles.buttonText, small && styles.buttonTextSmall, { color: colors.fg }]}>
-          {label}
-        </AppText>
-        {trailingIcon ? <Ionicons name={trailingIcon} size={small ? 15 : 17} color={colors.fg} /> : null}
-      </View>
-    </Pressy>
+      {({ hovered }) => (
+        <View style={[styles.button, small && styles.buttonSmall, { backgroundColor: colors.bg }, hovered && styles.buttonHover]}>
+          {busy ? (
+            <ActivityIndicator size="small" color={colors.fg} />
+          ) : icon ? (
+            <HoverShift scale={1.12}>
+              <Ionicons name={icon} size={small ? 17 : 20} color={colors.fg} />
+            </HoverShift>
+          ) : null}
+          <AppText style={[styles.buttonText, small && styles.buttonTextSmall, { color: colors.fg }]}>
+            {label}
+          </AppText>
+          {trailingIcon ? (
+            <HoverShift x={4}>
+              <Ionicons name={trailingIcon} size={small ? 15 : 17} color={colors.fg} />
+            </HoverShift>
+          ) : null}
+        </View>
+      )}
+    </MotionPressable>
   );
 }
 
@@ -154,7 +163,6 @@ export function IconButton({
   variant = 'plain',
   size = 40,
   disabled,
-  lively,
   spin,
 }: {
   icon: IconName;
@@ -163,13 +171,7 @@ export function IconButton({
   variant?: IconButtonVariant;
   size?: number;
   disabled?: boolean;
-  /**
-   * On the web it grows under the mouse and the icon
-   * nudges the way it points (left for Back), as on the moderator's Settings.
-   * Off elsewhere.
-   */
-  lively?: boolean;
-  /** On the web it grows under the mouse and the icon turns, like the moderator's Settings gear. Off elsewhere. */
+  /** Reserved for the Settings gear. */
   spin?: boolean;
 }) {
   const theme = useTheme();
@@ -180,29 +182,29 @@ export function IconButton({
     glass: { bg: OnModel.background, fg: OnModel.text },
   }[variant];
   const glass = variant === 'glass';
+  const nudge = icon.includes('back') ? -2.5 : icon.includes('forward') ? 2.5 : 0;
   return (
     <MotionPressable
       role="button"
       accessibilityLabel={label}
       disabled={disabled}
       onPress={onPress}
-      press={PRESS.round}
-      grow={lively || spin ? 1.1 : 1}
-      style={styles.iconTarget}>
+      kind="icon"
+      style={[styles.iconTarget, { width: Math.max(size, TapTarget) }]}>
       {({ by, hover, hovered }) => (
         <View
           style={[
             styles.iconButton,
             { width: size, height: size, borderRadius: size / 2, backgroundColor: colors.bg },
             variant === 'raised' && styles.raised,
-            hovered && (glass ? styles.glassHover : { backgroundColor: theme.border }),
+            hovered && [styles.buttonHover, glass ? styles.glassHover : { backgroundColor: theme.border }],
             disabled && { backgroundColor: theme.backgroundElement },
           ]}>
           <Animated.View
             style={{
               transform: spin
                 ? [{ rotate: hover.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '150deg'] }) }]
-                : [{ translateX: by(lively ? (icon.includes('back') ? -2.5 : 2.5) : 0) }],
+                : [{ translateX: by(nudge) }],
             }}>
             <Ionicons name={icon} size={Math.round(size * 0.5)} color={disabled ? theme.textSecondary : colors.fg} />
           </Animated.View>
@@ -213,8 +215,8 @@ export function IconButton({
 }
 
 /** The app's one Back: a round chevron at the top left. */
-export function BackButton({ onPress, variant, lively }: { onPress: () => void; variant?: IconButtonVariant; lively?: boolean }) {
-  return <IconButton icon="chevron-back" label="Back" onPress={onPress} variant={variant} lively={lively} />;
+export function BackButton({ onPress, variant }: { onPress: () => void; variant?: IconButtonVariant }) {
+  return <IconButton icon="chevron-back" label="Back" onPress={onPress} variant={variant} />;
 }
 
 /** The app's one Close: a round × at the top right of whatever it closes. */
@@ -275,21 +277,18 @@ export function LinkRow({
   dimmed?: boolean;
 }) {
   const theme = useTheme();
-  const [hovered, setHovered] = useState(false);
   const opens = chevron === 'forward' || chevron === 'none';
   return (
-    // A plain Pressable rather than <Link asChild>: on the web the link wrapper drops the row's layout.
-    <Pressable
+    <MotionPressable
+      kind="row"
       role={opens ? 'link' : 'button'}
       accessibilityLabel={accessibilityLabel}
       aria-selected={opens && selected ? true : undefined}
       aria-expanded={opens ? undefined : chevron === 'up'}
       onPress={onPress ?? (href ? () => router.push(href) : undefined)}
-      onHoverIn={() => setHovered(true)}
-      onHoverOut={() => setHovered(false)}
-      style={({ pressed }) => [
+      style={({ hovered, pressed }) => [
         styles.row,
-        hovered && { backgroundColor: theme.raised },
+        hovered && { backgroundColor: theme.raised, borderRadius: 12 },
         (pressed || selected) && { backgroundColor: theme.backgroundElement },
       ]}>
       {leading ? <View style={[styles.rowLeading, dimmed && styles.faded]}>{leading}</View> : null}
@@ -304,10 +303,18 @@ export function LinkRow({
             </AppText>
           ) : null}
         </View>
-        {trailing ? <View style={[styles.rowTrailing, dimmed && styles.faded]}>{trailing}</View> : null}
-        {chevron === 'none' ? null : <Ionicons name={`chevron-${chevron}`} size={18} color={theme.textSecondary} />}
+        {trailing ? (
+          <HoverShift x={chevron === 'none' ? 4 : 0} style={[styles.rowTrailing, dimmed && styles.faded]}>
+            {trailing}
+          </HoverShift>
+        ) : null}
+        {chevron === 'none' ? null : (
+          <HoverShift x={chevron === 'forward' ? 4 : 0} y={chevron === 'up' ? -3 : chevron === 'down' ? 3 : 0}>
+            <Ionicons name={`chevron-${chevron}`} size={18} color={theme.textSecondary} />
+          </HoverShift>
+        )}
       </View>
-    </Pressable>
+    </MotionPressable>
   );
 }
 
@@ -529,11 +536,11 @@ export function Breadcrumb({ path, endsAtWall }: { path: Crumb[]; endsAtWall?: b
         style={[styles.crumbs, whole && styles.crumbsOpen, !measured && styles.unseen]}>
         {first > 0 ? (
           <>
-            <Pressable role="button" accessibilityLabel="Show the whole path" onPress={() => setWhole(true)} style={styles.crumbTarget}>
+            <MotionPressable kind="link" role="button" accessibilityLabel="Show the whole path" onPress={() => setWhole(true)} style={styles.crumbTarget}>
               <AppText color="textSecondary" style={styles.crumbText}>
                 …
               </AppText>
-            </Pressable>
+            </MotionPressable>
             {chevron}
           </>
         ) : null}
@@ -541,7 +548,8 @@ export function Breadcrumb({ path, endsAtWall }: { path: Crumb[]; endsAtWall?: b
           <Fragment key={c.uuid}>
             {i > 0 ? chevron : null}
             {/* The last name gives way if even it is too long for the line. */}
-            <Pressable
+            <MotionPressable
+              kind="link"
               role="link"
               onPress={() => open(c, Boolean(endsAtWall) && first + i === path.length - 1)}
               style={[styles.crumbTarget, i === shown.length - 1 && !whole && styles.crumbLast]}>
@@ -550,7 +558,7 @@ export function Breadcrumb({ path, endsAtWall }: { path: Crumb[]; endsAtWall?: b
                   {c.name}
                 </AppText>
               )}
-            </Pressable>
+            </MotionPressable>
           </Fragment>
         ))}
       </View>
@@ -565,17 +573,18 @@ const LONG_TEXT = 240;
 export function LongText({ text, lines = 4 }: { text: string; lines?: number }) {
   const long = text.length > LONG_TEXT;
   const [open, setOpen] = useState(false);
+  if (!long) return <AppText style={styles.longText}>{text}</AppText>;
   return (
-    <Pressable aria-expanded={long ? open : undefined} disabled={!long} onPress={() => setOpen((o) => !o)} accessibilityRole={long ? 'button' : undefined}>
-      <AppText numberOfLines={long && !open ? lines : undefined} style={styles.longText}>
+    <MotionPressable kind="link" aria-expanded={open} onPress={() => setOpen((o) => !o)} role="button">
+      <AppText numberOfLines={!open ? lines : undefined} style={styles.longText}>
         {text}
       </AppText>
-      {long ? (
+      <HoverShift x={4}>
         <AppText color="accent" style={styles.more}>
           {open ? 'Less' : 'More'}
         </AppText>
-      ) : null}
-    </Pressable>
+      </HoverShift>
+    </MotionPressable>
   );
 }
 
@@ -653,6 +662,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.four - Spacing.one,
     borderRadius: 26,
   },
+  buttonHover: { boxShadow: '0 4px 12px rgba(0, 0, 0, 0.18)' },
   buttonSmall: { minHeight: 40, borderRadius: 20, paddingHorizontal: Spacing.three, gap: 6 },
   buttonText: { flexShrink: 1, textAlign: 'center', fontSize: 16.5, lineHeight: 21, fontWeight: '700' },
   buttonTextSmall: { fontSize: 14.5, lineHeight: 19 },

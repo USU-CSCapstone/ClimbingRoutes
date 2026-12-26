@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { StatusBar } from 'expo-status-bar';
 import { type ComponentProps, useRef, useState } from 'react';
-import { Alert, FlatList, Modal, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Alert, FlatList, Modal, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Colors, MaxContentWidth, Spacing, TapTarget } from '@/constants/theme';
@@ -12,6 +12,7 @@ import { photoUri } from '@/data/scans';
 import { useReduceMotion } from '@/hooks/use-reduce-motion';
 import { useTheme } from '@/hooks/use-theme';
 import { CloseButton, PageTitle } from '@/ui/components';
+import { MotionPressable } from '@/ui/motion';
 import { ActionButton } from '@/ui/scan/controls';
 import { AppText } from '@/ui/text';
 
@@ -132,18 +133,18 @@ export function ScanReview({
 function Tile({ uri, size, label, onPress }: { uri: string; size: number; label: string; onPress: () => void }) {
   const theme = useTheme();
   return (
-    <Pressable
+    <MotionPressable
+      kind="card"
       role="button"
       aria-label={label}
       onPress={onPress}
-      style={({ pressed }) => [
+      style={[
         styles.tile,
         { width: size, height: size, backgroundColor: theme.backgroundElement },
-        pressed && styles.pressed,
       ]}>
       <Ionicons name="image-outline" size={24} color={theme.textSecondary} />
       <Image source={{ uri }} style={StyleSheet.absoluteFill} contentFit="cover" recyclingKey={uri} />
-    </Pressable>
+    </MotionPressable>
   );
 }
 
@@ -184,14 +185,15 @@ function PhotoViewer({
           <View style={styles.viewerButton}>
             <CloseButton onPress={onClose} variant="glass" />
           </View>
-          <Pressable
+          <MotionPressable
+            kind="icon"
             role="button"
             aria-label="Delete this photo"
             onPress={() => confirmDelete(() => onDelete(photo))}
             hitSlop={12}
-            style={({ pressed }) => [styles.viewerButton, styles.end, pressed && styles.pressed]}>
+            style={[styles.viewerButton, styles.end]}>
             <Ionicons name="trash-outline" size={24} color={ON_DARK.danger} />
-          </Pressable>
+          </MotionPressable>
         </View>
         <View style={styles.flex} onLayout={(e) => setHeight(e.nativeEvent.layout.height)}>
           {height > 0 ? (
@@ -216,30 +218,31 @@ function PhotoViewer({
           ) : null}
         </View>
         <View style={styles.viewerBar}>
-          <Pressable
+          <MotionPressable
+            kind="icon"
             role="button"
             aria-label="Previous photo"
             onPress={() => show(index - 1)}
             disabled={index === 0}
-            style={({ pressed }) => [styles.viewerButton, index === 0 && styles.disabled, pressed && styles.pressed]}>
+            style={[styles.viewerButton, index === 0 && styles.disabled]}>
             <Ionicons name="chevron-back" size={28} color={ON_DARK.text} />
-          </Pressable>
+          </MotionPressable>
           <AppText style={[styles.onDark, styles.flex, styles.center]}>
             {index + 1} of {count}
           </AppText>
-          <Pressable
+          <MotionPressable
+            kind="icon"
             role="button"
             aria-label="Next photo"
             onPress={() => show(index + 1)}
             disabled={index === count - 1}
-            style={({ pressed }) => [
+            style={[
               styles.viewerButton,
               styles.end,
               index === count - 1 && styles.disabled,
-              pressed && styles.pressed,
             ]}>
             <Ionicons name="chevron-forward" size={28} color={ON_DARK.text} />
-          </Pressable>
+          </MotionPressable>
         </View>
       </View>
     </Modal>
@@ -281,5 +284,4 @@ const styles = StyleSheet.create({
   center: { textAlign: 'center' },
   flex: { flex: 1 },
   disabled: { opacity: 0.3 },
-  pressed: { opacity: 0.7 },
 });

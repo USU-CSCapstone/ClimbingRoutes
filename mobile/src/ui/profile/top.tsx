@@ -1,15 +1,15 @@
 // The top of the Profile tab, dark like Home's: who's signed in, over a faint
 // picture of the wall, with the way into Settings.
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Animated, Pressable, StyleSheet, View } from 'react-native';
+import { Animated, StyleSheet, View } from 'react-native';
 
 import { Difficulty, MaxContentWidth, Spacing } from '@/constants/theme';
 import type { Profile } from '@/core/database';
 import { IconButton } from '@/ui/components';
 import { SHEET_OVERLAP } from '@/ui/home/hero';
 import { CLIP, Display, Fade, INK, NO_CLICK_FOCUS } from '@/ui/home/kit';
-import { Avatar } from '@/ui/profile/avatar';
 import { MotionPressable } from '@/ui/motion';
+import { Avatar } from '@/ui/profile/avatar';
 import { GUTTER } from '@/ui/profile/kit';
 import { AppText } from '@/ui/text';
 import { WallCut } from '@/ui/tips/art';
@@ -104,16 +104,15 @@ export function ProfileTop({
               ) : null}
             </View>
           ) : prompt ? (
-            <Pressable role="link" onPress={onAccount} hitSlop={8}>
+            <MotionPressable kind="link" role="link" onPress={onAccount} hitSlop={8}>
               <AppText style={styles.prompt}>{prompt}</AppText>
-            </Pressable>
+            </MotionPressable>
           ) : joined ? (
             <AppText style={styles.joined}>Joined {joined}</AppText>
           ) : null}
         </View>
         {stats && wide ? <Stats stats={stats} picked={picked} onPick={onPick} inline /> : null}
-        {/* The gear turns under the mouse on the moderator's Profile only (#84). */}
-        <IconButton icon="settings-outline" label="Settings" onPress={onAccount} variant="glass" spin={moderator} />
+        <IconButton icon="settings-outline" label="Settings" onPress={onAccount} variant="glass" spin />
       </View>
       {stats && !wide ? <Stats stats={stats} picked={picked} onPick={onPick} /> : null}
     </View>
@@ -143,6 +142,7 @@ function Stats({
         const on = key === picked;
         return (
           <MotionPressable
+            kind="custom"
             key={key}
             role="tab"
             aria-selected={on}

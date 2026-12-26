@@ -12,6 +12,7 @@ import { setPreference, usePreferences } from '@/data/preferences';
 import { useReduceMotion } from '@/hooks/use-reduce-motion';
 import { useTheme } from '@/hooks/use-theme';
 import { Display } from '@/ui/home/kit';
+import { MotionPressable } from '@/ui/motion';
 import { Field, Help } from '@/ui/profile/kit';
 import { ActionButton } from '@/ui/scan/controls';
 import { Group, Row, Toggle } from '@/ui/settings/kit';
@@ -148,14 +149,14 @@ export function DeleteAccount({ onClose }: { onClose: () => void }) {
               <ActionButton label="Cancel" onPress={onClose} disabled={deleteAccount.isPending} />
             </View>
             <View style={styles.flex}>
-              <Pressable
+              <MotionPressable
                 role="button"
                 onPress={confirm}
                 disabled={!ready}
                 aria-busy={deleteAccount.isPending}
-                style={({ pressed }) => [styles.danger, { backgroundColor: ready ? theme.danger : theme.border }, pressed && styles.pressed]}>
+                style={[styles.danger, { backgroundColor: ready ? theme.danger : theme.border }]}>
                 <AppText style={[styles.bold, { color: ready ? theme.background : theme.textSecondary }]}>{deleteAccount.isPending ? 'Deleting…' : 'Delete account'}</AppText>
-              </Pressable>
+              </MotionPressable>
             </View>
           </View>
         </View>
@@ -174,5 +175,4 @@ const styles = StyleSheet.create({
   buttons: { flexDirection: 'row', gap: Spacing.two },
   // Sized like ActionButton, which has no red version.
   danger: { minHeight: TapTarget, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: Spacing.two },
-  pressed: { opacity: 0.8 },
 });

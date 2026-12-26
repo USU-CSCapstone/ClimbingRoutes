@@ -11,6 +11,7 @@ import { useReduceMotion } from '@/hooks/use-reduce-motion';
 import { useTheme } from '@/hooks/use-theme';
 import { tap } from '@/ui/haptics';
 import { Display, NO_CLICK_FOCUS } from '@/ui/home/kit';
+import { MotionPressable } from '@/ui/motion';
 import { Avatar } from '@/ui/profile/avatar';
 import { Busy, Field, Help, useDebounced } from '@/ui/profile/kit';
 import { ActionButton } from '@/ui/scan/controls';
@@ -91,7 +92,8 @@ export function EditProfile() {
       {AVATAR_COLORS.map((option, index) => {
         const on = option === color;
         return (
-          <Pressable
+          <MotionPressable
+            kind="icon"
             key={option}
             role="radio"
             accessibilityLabel={COLOR_NAMES[index]}
@@ -108,7 +110,7 @@ export function EditProfile() {
             <View style={[styles.ring, on && { borderColor: theme.text }]}>
               <View style={[styles.swatch, { backgroundColor: option, borderColor: theme.border }]} />
             </View>
-          </Pressable>
+          </MotionPressable>
         );
       })}
     </View>
@@ -117,12 +119,12 @@ export function EditProfile() {
   return (
     <View style={styles.page}>
       <View style={styles.picture}>
-        <Pressable role="button" accessibilityLabel={hasPhoto ? 'Change your photo' : 'Add a photo'} onPress={start} disabled={busy}>
+        <MotionPressable kind="choice" role="button" accessibilityLabel={hasPhoto ? 'Change your photo' : 'Add a photo'} onPress={start} disabled={busy}>
           <Avatar profile={profile} name={name} size={PICTURE} />
           <View style={[styles.badge, { backgroundColor: theme.text, borderColor: theme.background }]}>
             <Ionicons name="camera-outline" size={17} color={theme.background} />
           </View>
-        </Pressable>
+        </MotionPressable>
         <View style={styles.pictureButtons}>
           <View style={styles.flex}>
             <ActionButton

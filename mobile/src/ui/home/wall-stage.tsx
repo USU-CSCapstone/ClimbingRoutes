@@ -11,6 +11,7 @@ import { useArea } from '@/data/queries';
 import { tap } from '@/ui/haptics';
 import { FEATURED_ROUTES, FEATURED_WALL, type FeaturedRoute } from '@/ui/home/featured-wall';
 import { EASE_OUT, INK, NATIVE_DRIVER, NO_CLICK_FOCUS, useReduceMotion } from '@/ui/home/kit';
+import { MotionPressable } from '@/ui/motion';
 import { AppText } from '@/ui/text';
 import { GlassButton, OnModel } from '@/ui/wall/parts';
 
@@ -231,13 +232,14 @@ function RouteTag({
         { left, top, opacity: Animated.multiply(presence, pop.interpolate({ inputRange: [0, 0.6], outputRange: [0, 1], extrapolate: 'clamp' })) },
         { transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.86, 1] }) }] },
       ]}>
-      <Pressable
+      <MotionPressable
+        kind="choice"
         role="button"
         accessibilityLabel={`${route.name}, ${route.grade}${picked && opens ? ', view in 3D' : ''}`}
         aria-selected={picked}
         onPress={onPress}
         {...NO_CLICK_FOCUS}
-        style={({ pressed }) => [styles.tagTarget, pressed && styles.held]}>
+        style={styles.tagTarget}>
         <View style={[styles.tag, { borderLeftColor: route.color, backgroundColor: picked ? route.color : OnModel.background }]}>
           <AppText allowFontScaling={false} style={[styles.tagText, picked && styles.ink]}>
             {route.name}
@@ -247,7 +249,7 @@ function RouteTag({
           </AppText>
           {picked && opens ? <Ionicons name="arrow-forward" size={14} color={INK} style={styles.upRight} /> : null}
         </View>
-      </Pressable>
+      </MotionPressable>
     </Animated.View>
   );
 }
@@ -280,7 +282,6 @@ const styles = StyleSheet.create({
   windowContent: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   tagSpot: { position: 'absolute' },
   tagTarget: { minHeight: TapTarget, justifyContent: 'center' },
-  held: { opacity: 0.8 },
   tag: {
     flexDirection: 'row',
     alignItems: 'center',

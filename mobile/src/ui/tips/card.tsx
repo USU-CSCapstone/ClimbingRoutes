@@ -3,13 +3,13 @@
 // that follows what the control is set to.
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { Animated, Pressable, type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native';
+import { Animated, type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native';
 
 import { Difficulty, Spacing, TapTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { choiceKeys } from '@/ui/control-keys';
 import { tap } from '@/ui/haptics';
 import { CLIP, Display, Fade, INK, NATIVE_DRIVER, useReduceMotion } from '@/ui/home/kit';
+import { MotionPressable } from '@/ui/motion';
 import { AppText } from '@/ui/text';
 import { VIEWER_BACKGROUND } from '@/ui/wall/model-layer';
 import { OnModel } from '@/ui/wall/parts';
@@ -144,18 +144,18 @@ export function Seg<T extends string>({
         const on = option.value === value;
         const color = on ? picked.ink : rest;
         return (
-          <Pressable
+          <MotionPressable
+            kind="choice"
             key={option.value}
             role="radio"
-            {...choiceKeys}
             accessibilityLabel={option.label}
             aria-checked={on}
             onPress={() => {
               if (!on) onChange(option.value);
             }}
-            style={({ pressed }) => [styles.segButton, plain && styles.flex, on && { backgroundColor: picked.fill }, pressed && styles.pressed]}>
+            style={[styles.segButton, plain && styles.flex, on && { backgroundColor: picked.fill }]}>
             {option.glyph ? option.glyph(color) : <AppText style={[styles.segText, { color }]}>{option.text ?? option.label}</AppText>}
-          </Pressable>
+          </MotionPressable>
         );
       })}
     </View>
@@ -213,5 +213,4 @@ const styles = StyleSheet.create({
   segPlain: { alignSelf: 'stretch' },
   segButton: { minWidth: 54, minHeight: TapTarget, paddingHorizontal: 14, borderRadius: TapTarget / 2, alignItems: 'center', justifyContent: 'center' },
   segText: { fontSize: 14, lineHeight: 18, fontWeight: '700' },
-  pressed: { opacity: 0.75 },
 });

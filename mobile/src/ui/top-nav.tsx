@@ -1,12 +1,12 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import type { BottomTabBarProps } from 'expo-router/js-tabs';
+import type { BottomTabBarButtonProps, BottomTabBarProps } from 'expo-router/js-tabs';
 import type { ComponentProps } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { MaxContentWidth, Spacing, TapTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { Display, NO_CLICK_FOCUS } from '@/ui/kit';
-import { MotionPressable } from '@/ui/motion';
+import { HoverShift, MotionPressable } from '@/ui/motion';
 import { AppText } from '@/ui/text';
 
 export type TabIconName = ComponentProps<typeof Ionicons>['name'];
@@ -15,6 +15,33 @@ export type TabIconName = ComponentProps<typeof Ionicons>['name'];
 export const TOP_NAV_FROM = 700;
 /** Below this the full-size links don't fit beside the name, so they're drawn a little smaller. */
 const ROOMY_FROM = 900;
+
+/** Keep the router's icon, label, link and long press on the compact bar. */
+export function BottomTabButton({ onPress, style, children, ...props }: BottomTabBarButtonProps) {
+  const theme = useTheme();
+  return (
+    <MotionPressable
+      {...props}
+      kind="choice"
+      onPress={(event) => {
+        if (Platform.OS === 'web' && props.href) {
+          // Modified clicks still open a new tab through the browser.
+          if (
+            ('button' in event && event.button !== 0) ||
+            ('ctrlKey' in event && event.ctrlKey) ||
+            ('metaKey' in event && event.metaKey) ||
+            ('shiftKey' in event && event.shiftKey) ||
+            ('altKey' in event && event.altKey)
+          ) return;
+          event.preventDefault();
+        }
+        onPress?.(event);
+      }}
+      style={({ hovered, pressed }) => [style, (hovered || pressed) && { backgroundColor: theme.backgroundElement }]}>
+      {children}
+    </MotionPressable>
+  );
+}
 
 /**
  * The tabs in a wide browser window: one bar across the top, with the app's
@@ -37,7 +64,7 @@ export function TopNav({ state, descriptors, emitter, navigateToTab, icons }: Bo
   return (
     <View role="navigation" style={[styles.bar, { backgroundColor: theme.background, borderBottomColor: theme.border }]}>
       <View style={styles.row}>
-        <MotionPressable role="link" accessibilityLabel="Climbing Routes, home" onPress={() => open(home.key, state.index === 0)} {...NO_CLICK_FOCUS} style={styles.brand}>
+        <MotionPressable kind="link" role="link" accessibilityLabel="Climbing Routes, home" onPress={() => open(home.key, state.index === 0)} {...NO_CLICK_FOCUS} style={styles.brand}>
           <Display style={styles.name}>Climbing Routes</Display>
         </MotionPressable>
         <View style={styles.links}>
@@ -47,6 +74,7 @@ export function TopNav({ state, descriptors, emitter, navigateToTab, icons }: Bo
             return (
               <MotionPressable
                 key={route.key}
+                kind="choice"
                 role="link"
                 accessibilityLabel={descriptors[route.key].options.title ?? route.name}
                 aria-current={focused ? 'page' : undefined}
@@ -58,7 +86,9 @@ export function TopNav({ state, descriptors, emitter, navigateToTab, icons }: Bo
                   hovered && { backgroundColor: theme.raised },
                   (focused || pressed) && { backgroundColor: theme.backgroundElement },
                 ]}>
-                <Ionicons name={icons[route.name]} size={roomy ? 20 : 18} color={color} />
+                <HoverShift y={-2} scale={1.12}>
+                  <Ionicons name={icons[route.name]} size={roomy ? 20 : 18} color={color} />
+                </HoverShift>
                 <AppText style={[styles.label, !roomy && styles.labelTight, { color }]}>{descriptors[route.key].options.title ?? route.name}</AppText>
               </MotionPressable>
             );

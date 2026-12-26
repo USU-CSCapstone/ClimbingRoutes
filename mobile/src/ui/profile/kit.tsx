@@ -1,12 +1,13 @@
 // Small pieces the Profile tab's parts share.
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { type ComponentProps, type ReactNode, useEffect, useState } from 'react';
-import { ActivityIndicator, Platform, Pressable, StyleSheet, TextInput, type TextInputProps, View } from 'react-native';
+import { ActivityIndicator, Platform, StyleSheet, TextInput, type TextInputProps, View } from 'react-native';
 
 import { Difficulty, Spacing, TapTarget } from '@/constants/theme';
 import type { DifficultyBand } from '@/core/grades';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
+import { MotionPressable, usePointerHover } from '@/ui/motion';
 import { AppText } from '@/ui/text';
 
 export type IconName = ComponentProps<typeof Ionicons>['name'];
@@ -47,14 +48,15 @@ export function Chip({ band, icon, label }: { band: DifficultyBand; icon?: IconN
 export function PillButton({ icon, label, hint, onPress }: { icon?: IconName; label: string; hint: string; onPress: () => void }) {
   const theme = useTheme();
   return (
-    <Pressable
+    <MotionPressable
+      kind="choice"
       role="link"
       accessibilityLabel={hint}
       onPress={onPress}
-      style={({ pressed }) => [styles.pill, { backgroundColor: theme.backgroundElement }, pressed && styles.pressed]}>
+      style={[styles.pill, { backgroundColor: theme.backgroundElement }]}>
       {icon ? <Ionicons name={icon} size={18} color={theme.accent} /> : null}
       <AppText style={[styles.pillText, { color: theme.accent }]}>{label}</AppText>
-    </Pressable>
+    </MotionPressable>
   );
 }
 
@@ -96,15 +98,17 @@ export function Field({
   ...input
 }: TextInputProps & { icon: IconName; end?: ReactNode; secret?: boolean; focusedDefault?: boolean }) {
   const theme = useTheme();
+  const { hovered, pointerProps } = usePointerHover();
   const [focused, setFocused] = useState(Boolean(focusedDefault));
   const [shown, setShown] = useState(false);
   return (
     <View
+      {...pointerProps}
       style={[
         styles.field,
-        { backgroundColor: focused ? theme.background : theme.backgroundElement, borderColor: focused ? theme.accent : 'transparent' },
+        { backgroundColor: focused ? theme.background : theme.backgroundElement, borderColor: focused ? theme.accent : hovered ? theme.textSecondary : 'transparent' },
       ]}>
-      <Ionicons name={icon} size={20} color={theme.textSecondary} />
+      <Ionicons name={icon} size={20} color={focused || hovered ? theme.accent : theme.textSecondary} />
       <TextInput
         accessibilityLabel={input.placeholder}
         placeholderTextColor={theme.textSecondary}
@@ -123,13 +127,14 @@ export function Field({
         style={[styles.input, { color: theme.text }]}
       />
       {secret ? (
-        <Pressable
+        <MotionPressable
+          kind="icon"
           role="button"
           accessibilityLabel={shown ? 'Hide password' : 'Show password'}
           onPress={() => setShown((s) => !s)}
           style={styles.reveal}>
           <Ionicons name={shown ? 'eye-off-outline' : 'eye-outline'} size={22} color={theme.textSecondary} />
-        </Pressable>
+        </MotionPressable>
       ) : (
         end
       )}
@@ -157,7 +162,6 @@ const styles = StyleSheet.create({
   chipText: { fontSize: 13, lineHeight: 18, fontWeight: '700' },
   pill: { minHeight: TapTarget, flexDirection: 'row', alignItems: 'center', gap: Spacing.one + Spacing.half, paddingHorizontal: Spacing.three - Spacing.one, borderRadius: 18 },
   pillText: { fontSize: 15, lineHeight: 20, fontWeight: '700' },
-  pressed: { opacity: 0.7 },
   busy: { paddingVertical: Spacing.five + Spacing.four, alignItems: 'center' },
   empty: { alignItems: 'center', gap: Spacing.two, paddingHorizontal: Spacing.four, paddingTop: Spacing.five, paddingBottom: Spacing.four },
   emptyIcon: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', marginBottom: Spacing.one },

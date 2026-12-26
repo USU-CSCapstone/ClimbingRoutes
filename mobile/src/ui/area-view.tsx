@@ -182,6 +182,7 @@ function ThreeDRail({ walls }: { walls: AreaSummary[] }) {
         showsHorizontalScrollIndicator={false}
         decelerationRate="fast"
         snapToInterval={width + RAIL_GAP}
+        style={styles.scroller}
         contentContainerStyle={styles.railCards}>
         {walls.map((w) => (
           // This is the page of the area they're in, so the cards leave where they are unsaid.
@@ -200,7 +201,8 @@ const styles = StyleSheet.create({
   header: { paddingHorizontal: Spacing.three, gap: Spacing.three - Spacing.one, paddingTop: Spacing.one },
   rail: { marginTop: Spacing.four },
   railHeader: { paddingHorizontal: Spacing.three, marginBottom: Spacing.three - Spacing.one },
-  railCards: { gap: RAIL_GAP, paddingHorizontal: Spacing.three },
+  scroller: { marginVertical: -Spacing.two },
+  railCards: { paddingVertical: Spacing.two, gap: RAIL_GAP, paddingHorizontal: Spacing.three },
   filters: { marginTop: Spacing.four },
   rootFilters: { marginTop: Spacing.three - Spacing.one },
   sectionHeader: { paddingHorizontal: Spacing.three, marginTop: Spacing.four, marginBottom: Spacing.one },

@@ -38,6 +38,7 @@ export function ProfileTabs({
           const count = counts[key];
           return (
             <MotionPressable
+              kind="custom"
               key={key}
               role="tab"
               aria-selected={on}

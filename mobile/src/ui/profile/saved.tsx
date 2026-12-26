@@ -15,8 +15,8 @@ import { useTheme } from '@/hooks/use-theme';
 import { disciplineText } from '@/ui/components';
 import { tap } from '@/ui/haptics';
 import { FEATURED_WALL } from '@/ui/home/featured-wall';
-import { CLIP, Display, Pressy } from '@/ui/home/kit';
-import { MotionPressable, PRESS } from '@/ui/motion';
+import { CLIP, Display } from '@/ui/home/kit';
+import { HoverShift, MotionPressable } from '@/ui/motion';
 import { routeOnWall } from '@/ui/profile/climbed';
 import { Busy, Empty, GUTTER, PillButton } from '@/ui/profile/kit';
 import { ActionButton } from '@/ui/scan/controls';
@@ -129,7 +129,7 @@ function WallGroup({ wallUuid, saved, climbedOn }: { wallUuid: string; saved: Sa
                 role="link"
                 accessibilityLabel={[route.name, route.grade ?? 'no grade', details].filter(Boolean).join(', ')}
                 onPress={() => router.push(routeOnWall(wallUuid, route.climb_uuid))}
-                press={PRESS.row}
+                kind="row"
                 style={({ hovered, pressed }) => [styles.open, (hovered || pressed) && { backgroundColor: theme.backgroundElement }]}>
                 <View style={styles.badge}>{found ? <NumberBadge route={found} linesKnown={linesKnown} size={BADGE} /> : null}</View>
                 <View style={styles.flex}>
@@ -142,9 +142,12 @@ function WallGroup({ wallUuid, saved, climbedOn }: { wallUuid: string; saved: Sa
                     </AppText>
                   ) : null}
                 </View>
-                <GradePill grade={gradeFromText(route.grade)} />
+                <HoverShift x={4}>
+                  <GradePill grade={gradeFromText(route.grade)} />
+                </HoverShift>
               </MotionPressable>
-              <Pressy
+              <MotionPressable
+                kind="icon"
                 role="button"
                 accessibilityLabel={`Take ${route.name} off your saved routes`}
                 disabled={setSaved.isPending}
@@ -157,7 +160,7 @@ function WallGroup({ wallUuid, saved, climbedOn }: { wallUuid: string; saved: Sa
                 }}
                 style={styles.bookmark}>
                 <Ionicons name="bookmark" size={22} color={theme.accent} />
-              </Pressy>
+              </MotionPressable>
             </View>
           );
         })}

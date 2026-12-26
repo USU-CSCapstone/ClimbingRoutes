@@ -7,7 +7,7 @@ import { Spacing, TapTarget } from '@/constants/theme';
 import { useArea } from '@/data/queries';
 import { useTheme } from '@/hooks/use-theme';
 import { Loading, Message } from '@/ui/components';
-import { MotionPressable, PRESS } from '@/ui/motion';
+import { HoverShift, MotionPressable } from '@/ui/motion';
 import { wallHref } from '@/ui/nav';
 import { Page, PageFrame } from '@/ui/page';
 import { scanHref } from '@/ui/scan/controls';
@@ -89,7 +89,7 @@ function LaneOption({
   const theme = useTheme();
   return (
     <MotionPressable
-      press={PRESS.row}
+      kind="card"
       role="button"
       onPress={onPress}
       disabled={disabled}
@@ -103,7 +103,11 @@ function LaneOption({
           {detail}
         </AppText>
       </View>
-      {disabled ? null : <Ionicons name="chevron-forward" size={22} color={theme.textSecondary} />}
+      {disabled ? null : (
+        <HoverShift x={4}>
+          <Ionicons name="chevron-forward" size={22} color={theme.textSecondary} />
+        </HoverShift>
+      )}
     </MotionPressable>
   );
 }

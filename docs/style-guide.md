@@ -73,7 +73,18 @@ Primary Button and ActionButton use `text` as the fill and `background` for the 
 
 ### Motion and touch
 
-Use [MotionPressable](../mobile/src/ui/motion.tsx) where movement clarifies a target. Its hover spring settles in about 200 ms. Dashboard rows lift 1.5 units with a 12-unit corner radius and the verb travels 4 units. Press scales are `PRESS.row` 0.985, `small` 0.97 and `round` 0.93. These are examples for matching controls. A background change is enough for dense lists. Reserve the turning gear for Settings.
+Use [MotionPressable](../mobile/src/ui/motion.tsx) for actions. Choose `kind` by the shape of the target. Its hover spring settles in about 200 ms. On touch, keep the press feedback and skip the hover. Reserve the turning gear for Settings.
+
+| Kind | Web hover | Press scale |
+| --- | --- | --- |
+| `row` | Lift 1.5 units with the dashboard shadow. Use `HoverShift` for a 4-unit nudge on the action or chevron. | 0.985 |
+| `card` | Lift 3 units, grow slightly and raise the shadow. Leave room inside a scrolling rail. | 0.985 |
+| `button` | Lift 2 units. Grow by 1.5% so full-width forms still fit. | 0.97 |
+| `choice` | Lift 1.5 units and grow by 4.5%. Keep the selected state visible. | 0.97 |
+| `icon` | Grow by 10%. Back nudges left, forward nudges right. | 0.93 |
+| `link` | Lift 1.5 units. Keep inline links in a sentence still and change their color. | 0.97 |
+
+Use `custom` for controls with their own motion, such as the dashboard counts. Keep the input, map and slider steady during direct manipulation. Use a border or halo on hover. A decorative arrow or icon follows its parent without becoming a second target.
 
 Keep existing stack navigation. Let sheets enter from their edge and leave promptly, following the current 180 ms exit where appropriate. Keep drag tracking direct. Avoid replaying entrance effects on data refresh. Prefer transforms and opacity. Keep animation work away from camera capture, map movement and 3D rendering.
 

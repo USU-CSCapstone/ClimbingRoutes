@@ -4,13 +4,14 @@
 // for photos taken outside the app, so change that too.
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Platform, Pressable, ScrollView, StyleSheet, View, type ViewStyle } from 'react-native';
+import { Animated, Easing, Platform, ScrollView, StyleSheet, View, type ViewStyle } from 'react-native';
 import Svg, { Circle, Line, Path, Rect } from 'react-native-svg';
 
 import { Spacing, TapTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { choiceKeys, sliderKeys } from '@/ui/control-keys';
+import { sliderKeys } from '@/ui/control-keys';
 import { EASE_OUT, Fade, INK, NATIVE_DRIVER, useReduceMotion } from '@/ui/home/kit';
+import { MotionPressable, usePointerHover } from '@/ui/motion';
 import { AppText } from '@/ui/text';
 import { WallCut } from '@/ui/tips/art';
 import { FRAME, Seg, type SegOption, Shot, tick, useDemo, WRONG } from '@/ui/tips/card';
@@ -166,12 +167,13 @@ function StepCard({ width, height }: CardProps) {
       detail="A photo every step, starting and ending one step past the wall. Don’t turn on the spot."
       mark={done ? 'right' : 'none'}
       control={
-        <Pressable
+        <MotionPressable
+          kind="icon"
           role="button"
           accessibilityLabel={done ? 'Walk the wall again' : 'Take the next photo'}
           hitSlop={8}
           onPress={shoot}
-          style={({ pressed }) => [styles.shutter, pressed && styles.pressed]}>
+          style={styles.shutter}>
           {tried || reduce !== false ? null : (
             <Animated.View
               pointerEvents="none"
@@ -185,7 +187,7 @@ function StepCard({ width, height }: CardProps) {
             />
           )}
           <View style={styles.shutterDisc}>{done ? <Ionicons name="refresh" size={24} color={INK} /> : null}</View>
-        </Pressable>
+        </MotionPressable>
       }>
       <WallCut width={width} height={height} picWidth={height * 1.38 * 1.5} focusX={0.46} focusY={0.56} />
       <View style={[styles.stage, stage]}>
@@ -360,10 +362,10 @@ function LensCard({ width, height, inView }: CardProps) {
           {LENSES.map((option) => {
             const on = option.value === lens;
             return (
-              <Pressable
+              <MotionPressable
+                kind="choice"
                 key={option.value}
                 role="radio"
-                {...choiceKeys}
                 accessibilityLabel={option.label}
                 aria-checked={on}
                 onPress={() => {
@@ -372,11 +374,11 @@ function LensCard({ width, height, inView }: CardProps) {
                   tick();
                   setLens(option.value);
                 }}
-                style={({ pressed }) => [styles.lensTarget, pressed && styles.pressed]}>
+                style={styles.lensTarget}>
                 <View style={[styles.lens, on && styles.lensOn]}>
                   <AppText style={[styles.lensText, on && styles.lensTextOn]}>{option.text}</AppText>
                 </View>
-              </Pressable>
+              </MotionPressable>
             );
           })}
         </View>
@@ -499,6 +501,7 @@ function BackCard({ width, height, inView, onSlide }: CardProps & { onSlide: (sl
 function Slider({ value, onChange, onSlide }: { value: number; onChange: (value: number) => void; onSlide: (sliding: boolean) => void }) {
   /** Where the press began: along the slider, and across the screen, which later moves are measured from. */
   const from = useRef({ along: 0, page: 0 });
+  const { hovered, pointerProps } = usePointerHover();
   const at = (along: number) => Math.max(0, Math.min(1, (along - THUMB / 2) / (TRACK - THUMB)));
   return (
     <View
@@ -514,6 +517,7 @@ function Slider({ value, onChange, onSlide }: { value: number; onChange: (value:
       onResponderMove={(e) => onChange(at(from.current.along + e.nativeEvent.pageX - from.current.page))}
       onResponderRelease={() => onSlide(false)}
       onResponderTerminate={() => onSlide(false)}
+      {...pointerProps}
       {...sliderKeys(Math.round(value * 100), 100, 5, (percent) => onChange(percent / 100))}
       accessibilityRole="adjustable"
       accessibilityLabel="How far back from the wall"
@@ -524,7 +528,7 @@ function Slider({ value, onChange, onSlide }: { value: number; onChange: (value:
       style={[styles.slider, WEB_SLIDER]}>
       {/* Neither takes the press, so where it lands is measured along the slider itself. */}
       <View pointerEvents="none" style={styles.track} />
-      <View pointerEvents="none" style={[styles.thumb, { left: value * (TRACK - THUMB) }]} />
+      <View pointerEvents="none" style={[styles.thumb, { left: value * (TRACK - THUMB) }, hovered && styles.halo]} />
     </View>
   );
 }
@@ -535,7 +539,6 @@ const styles = StyleSheet.create({
   dots: { flexDirection: 'row', justifyContent: 'center', gap: 7, paddingTop: Spacing.three - Spacing.one },
   dot: { width: 7, height: 7, borderRadius: 4 },
   dotOn: { width: 22 },
-  pressed: { opacity: 0.8 },
 
   stage: { position: 'absolute', left: 0, right: 0 },
   photo: { position: 'absolute', top: 0, bottom: 0, borderWidth: 2, borderColor: '#FFFFFF', borderRadius: 10, backgroundColor: 'rgba(255, 255, 255, 0.04)' },
@@ -564,5 +567,6 @@ const styles = StyleSheet.create({
   sliderSpot: { paddingLeft: 46 },
   slider: { width: TRACK, height: TapTarget, justifyContent: 'center' },
   track: { height: 8, borderRadius: 4, backgroundColor: 'rgba(255, 255, 255, 0.26)' },
+  halo: { boxShadow: '0 0 0 5px rgba(255, 255, 255, 0.25)' },
   thumb: { position: 'absolute', width: THUMB, height: THUMB, borderRadius: THUMB / 2, backgroundColor: '#FFFFFF', boxShadow: '0 2px 8px rgba(0, 0, 0, 0.4)' },
 });

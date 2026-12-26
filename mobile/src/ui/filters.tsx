@@ -9,7 +9,7 @@ import { useUserLocation } from '@/data/location';
 import { useTheme } from '@/hooks/use-theme';
 import { Button, disciplineLabel, IconButton } from '@/ui/components';
 import { tap } from '@/ui/haptics';
-import { Pressy } from '@/ui/kit';
+import { MotionPressable } from '@/ui/motion';
 import { AppText } from '@/ui/text';
 
 export function openFilters() {
@@ -58,7 +58,8 @@ export function FilterBar({ style }: { style?: StyleProp<ViewStyle> }) {
           />
         ))}
         {chips.length > 1 ? (
-          <Pressy
+          <MotionPressable
+            kind="choice"
             role="button"
             onPress={() => {
               tap();
@@ -68,7 +69,7 @@ export function FilterBar({ style }: { style?: StyleProp<ViewStyle> }) {
             <AppText type="small" style={[styles.chipText, { color: theme.accent }]}>
               Clear
             </AppText>
-          </Pressy>
+          </MotionPressable>
         ) : null}
       </ScrollView>
       {problem ? (

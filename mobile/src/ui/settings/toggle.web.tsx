@@ -9,6 +9,7 @@ export function Toggle({ value, onChange, label }: { value: boolean; onChange: (
   const theme = useTheme();
   return (
     <MotionPressable
+      kind="choice"
       role="switch"
       accessibilityLabel={label}
       aria-checked={value}

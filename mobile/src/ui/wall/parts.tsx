@@ -9,7 +9,8 @@ import { useClimbedRoutes } from '@/data/logbook';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
 import { climbCount, disciplineText, Facts } from '@/ui/components';
-import { NO_CLICK_FOCUS, OnModel, Pressy } from '@/ui/kit';
+import { NO_CLICK_FOCUS, OnModel } from '@/ui/kit';
+import { HoverShift, MotionPressable } from '@/ui/motion';
 import { AppText } from '@/ui/text';
 import type { ShownRoute } from '@/ui/wall/types';
 
@@ -194,7 +195,8 @@ export function GlassButton({
   active?: boolean;
 }) {
   return (
-    <Pressy
+    <MotionPressable
+      kind="choice"
       role="button"
       aria-pressed={active}
       accessibilityLabel={accessibilityLabel}
@@ -202,12 +204,14 @@ export function GlassButton({
       {...NO_CLICK_FOCUS}
       style={styles.glassTarget}>
       <View style={[styles.glass, active && styles.glassActive]}>
-        <Ionicons name={icon} size={16} color={active ? Colors.light.text : OnModel.text} />
+        <HoverShift scale={1.12}>
+          <Ionicons name={icon} size={16} color={active ? Colors.light.text : OnModel.text} />
+        </HoverShift>
         <AppText type="small" style={[styles.glassText, active && styles.glassActiveText]}>
           {label}
         </AppText>
       </View>
-    </Pressy>
+    </MotionPressable>
   );
 }
 

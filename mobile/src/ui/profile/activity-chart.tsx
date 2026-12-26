@@ -8,8 +8,8 @@ import { Difficulty, Spacing, TapTarget } from '@/constants/theme';
 import { type ActivityRange, activityBars } from '@/core/activity';
 import { useTheme } from '@/hooks/use-theme';
 import { NO_CLICK_FOCUS } from '@/ui/kit';
-import { MotionPressable } from '@/ui/motion';
 import { tap } from '@/ui/haptics';
+import { MotionPressable } from '@/ui/motion';
 import { AppText } from '@/ui/text';
 
 const RANGES: { value: ActivityRange; label: string }[] = [
@@ -44,6 +44,7 @@ export function ActivityChart({ label, timestamps }: { label: string; timestamps
             const on = option.value === range;
             return (
               <MotionPressable
+                kind="custom"
                 key={option.value}
                 role="radio"
                 aria-checked={on}

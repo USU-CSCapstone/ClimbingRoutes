@@ -12,6 +12,7 @@ import { useReduceMotion } from '@/hooks/use-reduce-motion';
 import { useTheme } from '@/hooks/use-theme';
 import { IconButton } from '@/ui/components';
 import { tap } from '@/ui/haptics';
+import { MotionPressable } from '@/ui/motion';
 import { ActionButton } from '@/ui/scan/controls';
 import { AppText } from '@/ui/text';
 import type { ShownRoute, WallInfo } from '@/ui/wall/types';
@@ -55,29 +56,31 @@ export function RouteActions({ wall, route, roomy }: { wall: WallInfo; route: Sh
 
   return (
     <>
-      <Pressable
+      <MotionPressable
+        kind="icon"
         role="button"
         accessibilityLabel={saved ? `Take ${route.name} off your saved routes` : `Save ${route.name}`}
         aria-selected={saved}
         aria-busy={setSaved.isPending}
         disabled={setSaved.isPending}
         onPress={toggleSaved}
-        style={({ pressed }) => [styles.save, saved ? { backgroundColor: blue.bg, borderColor: blue.bg } : outline, pressed && styles.pressed]}>
+        style={[styles.save, saved ? { backgroundColor: blue.bg, borderColor: blue.bg } : outline]}>
         <Ionicons name={saved ? 'bookmark' : 'bookmark-outline'} size={19} color={saved ? blue.text : theme.text} />
-      </Pressable>
-      <Pressable
+      </MotionPressable>
+      <MotionPressable
+        kind="choice"
         role="button"
         accessibilityLabel={climbedOn ? `Climbed ${dayLabel(climbedOn)}. Change the day or remove it` : `Mark ${route.name} climbed today`}
         aria-selected={!!climbedOn}
         aria-busy={setClimbed.isPending}
         disabled={setClimbed.isPending}
         onPress={climbed}
-        style={({ pressed }) => [styles.climbed, climbedOn ? { backgroundColor: green.bg, borderColor: green.bg } : outline, pressed && styles.pressed]}>
+        style={[styles.climbed, climbedOn ? { backgroundColor: green.bg, borderColor: green.bg } : outline]}>
         <Ionicons name={climbedOn ? 'checkmark-circle' : 'checkmark-circle-outline'} size={19} color={climbedOn ? green.text : theme.text} />
         <AppText style={[styles.climbedText, { color: climbedOn ? green.text : theme.text }]}>
           {climbedOn ? (roomy ? `Climbed ${dayLabel(climbedOn)}` : dayLabel(climbedOn)) : 'Climbed it'}
         </AppText>
-      </Pressable>
+      </MotionPressable>
       {editing && climbedOn ? (
         <ClimbedSheet
           name={route.name}
@@ -156,7 +159,6 @@ function ClimbedSheet({
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  pressed: { opacity: 0.7 },
   save: { width: TapTarget, height: TapTarget, borderRadius: TapTarget / 2, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
   climbed: {
     height: TapTarget,

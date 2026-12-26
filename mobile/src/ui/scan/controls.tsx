@@ -7,7 +7,7 @@ import { Spacing, TapTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { Button } from '@/ui/components';
 import { tap } from '@/ui/haptics';
-import { MotionPressable, PRESS } from '@/ui/motion';
+import { HoverShift, MotionPressable } from '@/ui/motion';
 import { AppText } from '@/ui/text';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
@@ -83,7 +83,7 @@ export function Choice({
   const theme = useTheme();
   return (
     <MotionPressable
-      press={PRESS.row}
+      kind="row"
       role="radio"
       aria-checked={selected}
       onPress={() => {
@@ -105,11 +105,13 @@ export function Choice({
           </AppText>
         ) : null}
       </View>
-      <Ionicons
-        name={selected ? 'checkmark-circle' : 'ellipse-outline'}
-        size={24}
-        color={selected ? theme.text : theme.textSecondary}
-      />
+      <HoverShift scale={1.12}>
+        <Ionicons
+          name={selected ? 'checkmark-circle' : 'ellipse-outline'}
+          size={24}
+          color={selected ? theme.text : theme.textSecondary}
+        />
+      </HoverShift>
     </MotionPressable>
   );
 }

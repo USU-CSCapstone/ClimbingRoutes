@@ -3,7 +3,7 @@ import { Tabs } from 'expo-router/js-tabs';
 import { type ColorValue, Platform, useWindowDimensions } from 'react-native';
 
 import { useTheme } from '@/hooks/use-theme';
-import { type TabIconName, TOP_NAV_FROM, TopNav } from '@/ui/top-nav';
+import { BottomTabButton, type TabIconName, TOP_NAV_FROM, TopNav } from '@/ui/top-nav';
 
 const ICONS: Record<string, TabIconName> = {
   index: 'home',
@@ -29,6 +29,7 @@ export default function TabLayout() {
       screenOptions={{
         headerShown: false,
         tabBarPosition: top ? 'top' : 'bottom',
+        tabBarButton: (props) => <BottomTabButton {...props} />,
         tabBarActiveTintColor: theme.text,
         tabBarInactiveTintColor: theme.textSecondary,
         tabBarLabelStyle: web ? WEB_LABEL : { fontWeight: '600' },
