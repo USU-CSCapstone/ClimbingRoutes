@@ -34,7 +34,7 @@ export default function PrepareScreen() {
 
       {size ? (
         <View style={styles.target}>
-          <AppText type="title" style={styles.center}>
+          <AppText role="status" accessibilityLiveRegion="polite" type="title" style={styles.center}>
             Aim for about {photoTarget(size)} photos
           </AppText>
           <AppText color="textSecondary" style={styles.center}>

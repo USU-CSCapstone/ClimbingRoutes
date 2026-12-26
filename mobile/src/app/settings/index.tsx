@@ -4,8 +4,8 @@ import { Redirect } from 'expo-router';
 import { type ReactNode, useState } from 'react';
 import { Animated, Platform, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { Difficulty, Spacing } from '@/constants/theme';
-import { useProfile, useSession, useSignOut } from '@/data/auth';
+import { Difficulty, Spacing, TapTarget } from '@/constants/theme';
+import { useSession, useSignOut } from '@/data/auth';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
 import { Loading } from '@/ui/components';
@@ -85,8 +85,6 @@ function WideSettings() {
   const signOut = useSignOut();
   const [chosen, setChosen] = useState<Section>('profile');
   const scans = useShowsScans();
-  // The moderator's Settings moves under the mouse (#84). Everyone else's stays as it was.
-  const lively = useProfile().profile?.is_moderator === true;
   if (loading) return <Loading />;
   if (!session) return <Redirect href="/(tabs)/profile" />;
 
@@ -129,21 +127,21 @@ function WideSettings() {
   return (
     <View style={[styles.flex, { backgroundColor: theme.background }]}>
       {/* Back sits at the window's left edge here, over the list of sections. */}
-      <TopBar up="/(tabs)/profile" width={FULL_WIDTH} lively={lively} />
+      <TopBar up="/(tabs)/profile" width={FULL_WIDTH} />
       <View style={styles.wide}>
-        <View style={[styles.side, { borderRightColor: theme.border }]}>
+        <ScrollView style={[styles.side, { borderRightColor: theme.border }]} contentContainerStyle={styles.sideContent}>
           <Display style={styles.sideTitle}>Settings</Display>
           <View role="tablist" style={styles.items}>
             {sections.map(({ key, icon, label }) => (
-              <Item key={key} icon={icon} label={label} on={key === picked} lively={lively} onPress={() => setChosen(key)} />
+              <Item key={key} icon={icon} label={label} on={key === picked} onPress={() => setChosen(key)} />
             ))}
           </View>
           <View style={styles.sideEnd}>
-            {signOut.error ? <AppText color="danger">{signOut.error.message}</AppText> : null}
+            {signOut.error ? <AppText role="alert" color="danger">{signOut.error.message}</AppText> : null}
             <Item
               icon="log-out-outline"
               label={signOut.isPending ? 'Signing out…' : 'Sign out'}
-              lively={lively}
+              busy={signOut.isPending}
               leaving
               onPress={() => signOut.mutate()}
             />
@@ -153,7 +151,7 @@ function WideSettings() {
               </AppText>
             ) : null}
           </View>
-        </View>
+        </ScrollView>
         <ScrollView style={styles.flex} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.pane}>
           <View>
             <Display style={styles.paneTitle}>{section.label}</Display>
@@ -171,7 +169,7 @@ function Heading({ children }: { children: string }) {
 }
 
 /**
- * A section in the side list, or Sign out. With `lively`, one not picked
+ * A section in the side list, or Sign out. An unselected section
  * slides right under the mouse with a light shadow and its icon nudges, and
  * Sign out (`leaving`) turns red with its arrow sliding out.
  */
@@ -179,27 +177,30 @@ function Item({
   icon,
   label,
   on,
-  lively,
+  busy,
   leaving,
   onPress,
 }: {
   icon: IconName;
   label: string;
   on?: boolean;
-  lively?: boolean;
+  busy?: boolean;
   leaving?: boolean;
   onPress: () => void;
 }) {
   const theme = useTheme();
   const red = Difficulty[3][useColorScheme() === 'dark' ? 'dark' : 'light'];
-  const moves = lively && !on;
+  const moves = !on && !busy;
   return (
     <MotionPressable
+      kind="custom"
       role={on == null ? 'button' : 'tab'}
-      accessibilityState={on == null ? undefined : { selected: on }}
+      disabled={busy}
+      aria-busy={busy}
+      aria-selected={on}
       onPress={onPress}
       {...NO_CLICK_FOCUS}
-      press={lively ? PRESS.small : 1}
+      press={PRESS.row}
       slide={moves && !leaving ? 3 : 0}
       shadow={moves && !leaving ? '0 3px 10px rgba(0, 0, 0, 0.07)' : undefined}
       radius={ITEM_RADIUS}
@@ -229,11 +230,12 @@ function Item({
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   wide: { flex: 1, flexDirection: 'row' },
-  side: { width: 290, borderRightWidth: StyleSheet.hairlineWidth, paddingHorizontal: Spacing.three, paddingTop: Spacing.two, paddingBottom: Spacing.four },
+  side: { flexGrow: 0, width: 290, borderRightWidth: StyleSheet.hairlineWidth },
+  sideContent: { paddingHorizontal: Spacing.three, paddingTop: Spacing.two, paddingBottom: Spacing.four },
   sideTitle: { fontSize: 30, lineHeight: 34, letterSpacing: -1, paddingHorizontal: Spacing.two + Spacing.half, marginBottom: Spacing.three },
   items: { gap: Spacing.one },
   sideEnd: { marginTop: Spacing.four, gap: Spacing.one },
-  item: { minHeight: 48, borderRadius: ITEM_RADIUS, flexDirection: 'row', alignItems: 'center', gap: Spacing.three - Spacing.one, paddingHorizontal: Spacing.three - Spacing.one },
+  item: { minHeight: TapTarget, borderRadius: ITEM_RADIUS, flexDirection: 'row', alignItems: 'center', gap: Spacing.three - Spacing.one, paddingHorizontal: Spacing.three - Spacing.one },
   itemText: { flex: 1, fontWeight: '600' },
   version: { fontSize: 13, lineHeight: 17, paddingHorizontal: Spacing.three - Spacing.one, paddingTop: Spacing.two },
   pane: { width: '100%', maxWidth: 820, paddingHorizontal: Spacing.five + Spacing.two, paddingTop: Spacing.two, paddingBottom: Spacing.four + Spacing.one, gap: Spacing.four },

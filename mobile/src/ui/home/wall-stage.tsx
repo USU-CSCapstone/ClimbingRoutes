@@ -5,12 +5,13 @@ import { useEffect, useState } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Polyline } from 'react-native-svg';
 
-import { Spacing } from '@/constants/theme';
+import { Spacing, TapTarget } from '@/constants/theme';
 import { useHasModel } from '@/data/models';
 import { useArea } from '@/data/queries';
 import { tap } from '@/ui/haptics';
 import { FEATURED_ROUTES, FEATURED_WALL, type FeaturedRoute } from '@/ui/home/featured-wall';
 import { EASE_OUT, INK, NATIVE_DRIVER, NO_CLICK_FOCUS, useReduceMotion } from '@/ui/home/kit';
+import { MotionPressable } from '@/ui/motion';
 import { AppText } from '@/ui/text';
 import { GlassButton, OnModel } from '@/ui/wall/parts';
 
@@ -23,8 +24,11 @@ const PICKED_LINE = 13;
 const LEAN = 1.1;
 /** How long each route stays lit while the wall steps through them by itself. */
 const STEP_MS = 3200;
-/** A tag's height plus the gap to the next one up. */
-const TAG_STEP = 27;
+/** Center the compact labels on the route lines, leaving each its own touch area. */
+function tagLeft(route: FeaturedRoute, y: number) {
+  const closest = route.points.reduce((best, point) => Math.abs(point[1] - y) < Math.abs(best[1] - y) ? point : best);
+  return closest[0];
+}
 
 /**
  * The wall at the top of Home, as a small version of the 3D view: the routes
@@ -35,7 +39,9 @@ const TAG_STEP = 27;
  * `width` and `height` are the space to fill. The picture covers it, shifted so
  * `focusX` of its overflow is cut from the left and `focusY` of it from the top.
  */
-export function WallStage({ width, height, focusX = 0.5, focusY = 0.5 }: { width: number; height: number; focusX?: number; focusY?: number }) {
+export function WallStage({
+  width, height, focusX = 0.5, focusY = 0.5, bottomInset = 0,
+}: { width: number; height: number; focusX?: number; focusY?: number; bottomInset?: number }) {
   const picWidth = Math.max(width, height * FEATURED_WALL.aspect);
   const picHeight = picWidth / FEATURED_WALL.aspect;
   const picLeft = -(picWidth - width) * focusX;
@@ -62,13 +68,13 @@ export function WallStage({ width, height, focusX = 0.5, focusY = 0.5 }: { width
   // The picture leans in from the foot of the picked route, so that route's tag stays put.
   const [lean] = useState(() => ({ x: new Animated.Value(0), y: new Animated.Value(0), scale: new Animated.Value(1) }));
   useEffect(() => {
-    const scale = picked == null ? 1 : LEAN;
+    const scale = picked == null || reduce !== false ? 1 : LEAN;
     const [footX, footY] = picked == null ? [0.5, 0.5] : FEATURED_ROUTES[picked].points[0];
     // Views scale about their middle, so the shift is what would otherwise move the foot.
     const to = { x: (footX - 0.5) * picWidth * (1 - scale), y: (footY - 0.5) * picHeight * (1 - scale), scale };
     const move = Animated.parallel(
       (['x', 'y', 'scale'] as const).map((key) =>
-        Animated.timing(lean[key], { toValue: to[key], duration: reduce ? 0 : 760, easing: EASE_OUT, useNativeDriver: NATIVE_DRIVER }),
+        Animated.timing(lean[key], { toValue: to[key], duration: reduce !== false ? 0 : 760, easing: EASE_OUT, useNativeDriver: NATIVE_DRIVER }),
       ),
     );
     move.start();
@@ -88,7 +94,7 @@ export function WallStage({ width, height, focusX = 0.5, focusY = 0.5 }: { width
     router.push(`/walls/${FEATURED_WALL.uuid}${climb ? `?route=${climb.uuid}` : ''}` as Href);
   }
 
-  const floor = FEATURED_ROUTES[0].points[0][1] * picHeight;
+  const floor = Math.min(FEATURED_ROUTES[0].points[0][1] * picHeight, height - bottomInset - picTop - TapTarget / 2);
 
   return (
     <View style={{ width, height }}>
@@ -115,15 +121,15 @@ export function WallStage({ width, height, focusX = 0.5, focusY = 0.5 }: { width
             key={route.name}
             route={route}
             state={stateOf(i, picked)}
-            left={route.points[0][0] * picWidth - 1}
-            top={floor - 12 - i * TAG_STEP}
+            left={tagLeft(route, (floor - i * TapTarget) / picHeight) * picWidth - 1}
+            top={floor - TapTarget / 2 - i * TapTarget}
             delay={1450 + i * 150}
             opens={published}
             onPress={() => choose(i)}
           />
         ))}
       </Animated.View>
-      {published ? <WallChip top={floor + picTop - 13} /> : null}
+      {published ? <WallChip top={floor + picTop - TapTarget / 2} /> : null}
     </View>
   );
 }
@@ -139,7 +145,7 @@ function useFade(to: number, start = to) {
   const reduce = useReduceMotion();
   const [value] = useState(() => new Animated.Value(start));
   useEffect(() => {
-    const fade = Animated.timing(value, { toValue: to, duration: reduce ? 0 : 420, easing: Easing.out(Easing.quad), useNativeDriver: NATIVE_DRIVER });
+    const fade = Animated.timing(value, { toValue: to, duration: reduce !== false ? 0 : 420, easing: Easing.out(Easing.quad), useNativeDriver: NATIVE_DRIVER });
     fade.start();
     return () => fade.stop();
   }, [value, to, reduce]);
@@ -156,8 +162,7 @@ function RouteLine({ route, state, width, height, delay }: { route: FeaturedRout
   // Drawing is a window that opens upward from the foot, which a line this upright follows closely.
   const [drawn] = useState(() => new Animated.Value(0));
   useEffect(() => {
-    if (reduce == null) return;
-    if (reduce) return drawn.setValue(1);
+    if (reduce !== false) return drawn.setValue(1);
     const draw = Animated.timing(drawn, { toValue: 1, duration: 1000, delay, easing: Easing.bezier(0.4, 0, 0.2, 1), useNativeDriver: false });
     draw.start();
     return () => draw.stop();
@@ -214,8 +219,7 @@ function RouteTag({
   // Pops in once its line has finished drawing.
   const [pop] = useState(() => new Animated.Value(0));
   useEffect(() => {
-    if (reduce == null) return;
-    if (reduce) return pop.setValue(1);
+    if (reduce !== false) return pop.setValue(1);
     const appear = Animated.timing(pop, { toValue: 1, duration: 380, delay, easing: Easing.out(Easing.back(1.6)), useNativeDriver: NATIVE_DRIVER });
     appear.start();
     return () => appear.stop();
@@ -228,22 +232,24 @@ function RouteTag({
         { left, top, opacity: Animated.multiply(presence, pop.interpolate({ inputRange: [0, 0.6], outputRange: [0, 1], extrapolate: 'clamp' })) },
         { transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.86, 1] }) }] },
       ]}>
-      <Pressable
+      <MotionPressable
+        kind="choice"
         role="button"
         accessibilityLabel={`${route.name}, ${route.grade}${picked && opens ? ', view in 3D' : ''}`}
-        accessibilityState={{ selected: picked }}
-        hitSlop={4}
+        aria-selected={picked}
         onPress={onPress}
         {...NO_CLICK_FOCUS}
-        style={[styles.tag, { borderLeftColor: route.color, backgroundColor: picked ? route.color : OnModel.background }]}>
-        <AppText allowFontScaling={false} style={[styles.tagText, picked && styles.ink]}>
-          {route.name}
-        </AppText>
-        <AppText allowFontScaling={false} style={[styles.tagText, { color: picked ? INK : route.color }]}>
-          {route.grade}
-        </AppText>
-        {picked && opens ? <Ionicons name="arrow-forward" size={14} color={INK} style={styles.upRight} /> : null}
-      </Pressable>
+        style={styles.tagTarget}>
+        <View style={[styles.tag, { borderLeftColor: route.color, backgroundColor: picked ? route.color : OnModel.background }]}>
+          <AppText allowFontScaling={false} style={[styles.tagText, picked && styles.ink]}>
+            {route.name}
+          </AppText>
+          <AppText allowFontScaling={false} style={[styles.tagText, { color: picked ? INK : route.color }]}>
+            {route.grade}
+          </AppText>
+          {picked && opens ? <Ionicons name="arrow-forward" size={14} color={INK} style={styles.upRight} /> : null}
+        </View>
+      </MotionPressable>
     </Animated.View>
   );
 }
@@ -253,8 +259,7 @@ function WallChip({ top }: { top: number }) {
   const reduce = useReduceMotion();
   const [pop] = useState(() => new Animated.Value(0));
   useEffect(() => {
-    if (reduce == null) return;
-    if (reduce) return pop.setValue(1);
+    if (reduce !== false) return pop.setValue(1);
     const appear = Animated.timing(pop, { toValue: 1, duration: 380, delay: 1950, easing: EASE_OUT, useNativeDriver: NATIVE_DRIVER });
     appear.start();
     return () => appear.stop();
@@ -276,6 +281,7 @@ const styles = StyleSheet.create({
   window: { position: 'absolute', left: 0, right: 0, bottom: 0, overflow: 'hidden' },
   windowContent: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   tagSpot: { position: 'absolute' },
+  tagTarget: { minHeight: TapTarget, justifyContent: 'center' },
   tag: {
     flexDirection: 'row',
     alignItems: 'center',

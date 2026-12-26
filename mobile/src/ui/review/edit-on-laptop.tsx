@@ -8,6 +8,7 @@ import { Modal, Platform, Pressable, StyleSheet, useWindowDimensions, View } fro
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Spacing } from '@/constants/theme';
+import { useReduceMotion } from '@/hooks/use-reduce-motion';
 import { useTheme } from '@/hooks/use-theme';
 import { Display } from '@/ui/home/kit';
 import { ActionButton } from '@/ui/scan/controls';
@@ -50,6 +51,7 @@ export function useEditOpener() {
  * app's address, so it says where to find the wall instead.
  */
 function LaptopSheet({ target, onClose }: { target: EditTarget; onClose: () => void }) {
+  const reduce = useReduceMotion();
   const theme = useTheme();
   const safe = useSafeAreaInsets();
   const [copied, setCopied] = useState<boolean | null>(null);
@@ -68,7 +70,7 @@ function LaptopSheet({ target, onClose }: { target: EditTarget; onClose: () => v
   }
 
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
+    <Modal visible transparent animationType={reduce === false ? 'fade' : 'none'} onRequestClose={onClose} statusBarTranslucent>
       <View style={styles.backdrop}>
         <Pressable accessibilityLabel="Close" style={StyleSheet.absoluteFill} onPress={onClose} />
         <View style={[styles.sheet, { backgroundColor: theme.background, paddingBottom: Spacing.four + safe.bottom }]}>

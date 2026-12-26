@@ -2,15 +2,17 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { StatusBar } from 'expo-status-bar';
 import { type ComponentProps, useRef, useState } from 'react';
-import { Alert, FlatList, Modal, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Alert, FlatList, Modal, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Colors, MaxContentWidth, Spacing, TapTarget } from '@/constants/theme';
 import type { Scan, ScanPhoto } from '@/core/capture';
 import { minimumPhotos } from '@/core/scan-plan';
 import { photoUri } from '@/data/scans';
+import { useReduceMotion } from '@/hooks/use-reduce-motion';
 import { useTheme } from '@/hooks/use-theme';
 import { CloseButton, PageTitle } from '@/ui/components';
+import { MotionPressable } from '@/ui/motion';
 import { ActionButton } from '@/ui/scan/controls';
 import { AppText } from '@/ui/text';
 
@@ -35,11 +37,11 @@ export function ScanReview({
   onUpload,
 }: {
   scan: Scan;
-  /** A line under the count: photos left out, an error, or what Upload does for now. */
+  /** A line under the count: photos left out or a picking error. */
   note: string | null;
   more: { label: string; icon: IconName; onPress: () => void; busy?: boolean };
   onDelete: (photo: ScanPhoto) => void;
-  onUpload: () => void;
+  onUpload?: () => void;
 }) {
   const theme = useTheme();
   const safe = useSafeAreaInsets();
@@ -72,7 +74,7 @@ export function ScanReview({
                 <AppText color="textSecondary"> · aim for about {scan.plan.target}</AppText>
               ) : null}
             </AppText>
-            {note ? <AppText color="textSecondary">{note}</AppText> : null}
+            {note ? <AppText role="alert" color="textSecondary">{note}</AppText> : null}
           </View>
         }
         ListEmptyComponent={<AppText color="textSecondary">No photos left in this scan.</AppText>}
@@ -85,24 +87,28 @@ export function ScanReview({
           styles.footer,
           { paddingBottom: safe.bottom + Spacing.three, borderTopColor: theme.border, backgroundColor: theme.background },
         ]}>
-        <AppText type="small" color="textSecondary" style={styles.center}>
-          {needed > 0
-            ? `Upload needs at least ${minimum} photos, so ${needed} more to go.`
-            : 'Ready to upload.'}
+        <AppText accessibilityLiveRegion="polite" type="small" color="textSecondary" style={styles.center}>
+          {!onUpload
+            ? `Review only. Choose at least ${minimum} photos in the phone app to upload. Reloading clears this scan.`
+            : needed > 0
+              ? `Upload needs at least ${minimum} photos, so ${needed} more to go.`
+              : 'Ready to upload.'}
         </AppText>
         <View style={styles.buttons}>
           <View style={styles.flex}>
-            <ActionButton label={more.label} icon={more.icon} onPress={more.onPress} disabled={more.busy} />
+            <ActionButton label={more.label} icon={more.icon} onPress={more.onPress} busy={more.busy} />
           </View>
-          <View style={styles.flex}>
-            <ActionButton
-              label="Upload"
-              icon="cloud-upload-outline"
-              primary
-              disabled={needed > 0}
-              onPress={onUpload}
-            />
-          </View>
+          {onUpload ? (
+            <View style={styles.flex}>
+              <ActionButton
+                label="Upload"
+                icon="cloud-upload-outline"
+                primary
+                disabled={needed > 0 || more.busy}
+                onPress={onUpload}
+              />
+            </View>
+          ) : null}
         </View>
       </View>
       {viewing !== null && count > 0 ? (
@@ -127,18 +133,18 @@ export function ScanReview({
 function Tile({ uri, size, label, onPress }: { uri: string; size: number; label: string; onPress: () => void }) {
   const theme = useTheme();
   return (
-    <Pressable
+    <MotionPressable
+      kind="card"
       role="button"
       aria-label={label}
       onPress={onPress}
-      style={({ pressed }) => [
+      style={[
         styles.tile,
         { width: size, height: size, backgroundColor: theme.backgroundElement },
-        pressed && styles.pressed,
       ]}>
       <Ionicons name="image-outline" size={24} color={theme.textSecondary} />
       <Image source={{ uri }} style={StyleSheet.absoluteFill} contentFit="cover" recyclingKey={uri} />
-    </Pressable>
+    </MotionPressable>
   );
 }
 
@@ -156,6 +162,7 @@ function PhotoViewer({
 }) {
   const safe = useSafeAreaInsets();
   const window = useWindowDimensions();
+  const reduce = useReduceMotion();
   const list = useRef<FlatList<ScanPhoto>>(null);
   const [height, setHeight] = useState(0);
   const [shown, setShown] = useState(start);
@@ -166,26 +173,27 @@ function PhotoViewer({
   const photo = scan.photos[index];
 
   function show(i: number) {
-    list.current?.scrollToOffset({ offset: i * width, animated: true });
+    list.current?.scrollToOffset({ offset: i * width, animated: reduce === false });
     setShown(i);
   }
 
   return (
-    <Modal visible animationType="fade" onRequestClose={onClose} statusBarTranslucent>
+    <Modal visible animationType={reduce === false ? 'fade' : 'none'} onRequestClose={onClose} statusBarTranslucent>
       <View style={[styles.viewer, { paddingTop: safe.top, paddingBottom: safe.bottom }]}>
         <StatusBar style="light" />
         <View style={styles.viewerBar}>
           <View style={styles.viewerButton}>
             <CloseButton onPress={onClose} variant="glass" />
           </View>
-          <Pressable
+          <MotionPressable
+            kind="icon"
             role="button"
             aria-label="Delete this photo"
             onPress={() => confirmDelete(() => onDelete(photo))}
             hitSlop={12}
-            style={({ pressed }) => [styles.viewerButton, styles.end, pressed && styles.pressed]}>
+            style={[styles.viewerButton, styles.end]}>
             <Ionicons name="trash-outline" size={24} color={ON_DARK.danger} />
-          </Pressable>
+          </MotionPressable>
         </View>
         <View style={styles.flex} onLayout={(e) => setHeight(e.nativeEvent.layout.height)}>
           {height > 0 ? (
@@ -210,30 +218,31 @@ function PhotoViewer({
           ) : null}
         </View>
         <View style={styles.viewerBar}>
-          <Pressable
+          <MotionPressable
+            kind="icon"
             role="button"
             aria-label="Previous photo"
             onPress={() => show(index - 1)}
             disabled={index === 0}
-            style={({ pressed }) => [styles.viewerButton, index === 0 && styles.disabled, pressed && styles.pressed]}>
+            style={[styles.viewerButton, index === 0 && styles.disabled]}>
             <Ionicons name="chevron-back" size={28} color={ON_DARK.text} />
-          </Pressable>
+          </MotionPressable>
           <AppText style={[styles.onDark, styles.flex, styles.center]}>
             {index + 1} of {count}
           </AppText>
-          <Pressable
+          <MotionPressable
+            kind="icon"
             role="button"
             aria-label="Next photo"
             onPress={() => show(index + 1)}
             disabled={index === count - 1}
-            style={({ pressed }) => [
+            style={[
               styles.viewerButton,
               styles.end,
               index === count - 1 && styles.disabled,
-              pressed && styles.pressed,
             ]}>
             <Ionicons name="chevron-forward" size={28} color={ON_DARK.text} />
-          </Pressable>
+          </MotionPressable>
         </View>
       </View>
     </Modal>
@@ -275,5 +284,4 @@ const styles = StyleSheet.create({
   center: { textAlign: 'center' },
   flex: { flex: 1 },
   disabled: { opacity: 0.3 },
-  pressed: { opacity: 0.7 },
 });

@@ -7,6 +7,7 @@ import type { WallModel } from '@/core/database';
 import { useApproveModel, useRejectModel, useVersionBlock } from '@/data/review';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
+import { usePointerHover } from '@/ui/motion';
 import { ActionButton } from '@/ui/scan/controls';
 import { AppText } from '@/ui/text';
 
@@ -39,6 +40,8 @@ export function DecisionPanel({
   const approve = useApproveModel(model);
   const reject = useRejectModel(model);
   const block = useVersionBlock(model, 'approve', true);
+  const { hovered, pointerProps } = usePointerHover();
+  const [focused, setFocused] = useState(false);
   const [rejecting, setRejecting] = useState(false);
   const [note, setNote] = useState('');
   const busy = approve.isPending || reject.isPending;
@@ -57,7 +60,7 @@ export function DecisionPanel({
 
   return (
     <View style={styles.panel}>
-      {error ? <AppText color="danger">{error.message}</AppText> : null}
+      {error ? <AppText role="alert" color="danger">{error.message}</AppText> : null}
       {blocked && !rejecting ? (
         <View style={[styles.blocked, { backgroundColor: warn.bg }]}>
           <Ionicons name="alert-circle-outline" size={20} color={warn.text} />
@@ -69,12 +72,19 @@ export function DecisionPanel({
       {rejecting ? (
         <>
           <TextInput
+            {...pointerProps}
+            accessibilityLabel="Reason for rejecting the model"
+            onFocus={() => setFocused(true)}
+            onBlur={() => setFocused(false)}
             value={note}
             onChangeText={setNote}
             placeholder="Why? For example: photos didn’t overlap, model is warped"
             placeholderTextColor={theme.textSecondary}
             multiline
-            style={[styles.note, { color: theme.text, backgroundColor: theme.backgroundElement }]}
+            style={[
+              styles.note,
+              { color: theme.text, backgroundColor: theme.backgroundElement, borderColor: focused ? theme.accent : hovered ? theme.textSecondary : 'transparent' },
+            ]}
           />
           {/* Their Profile shows it under the scan, as why it wasn't used. */}
           <AppText type="small" color="textSecondary">
@@ -82,6 +92,7 @@ export function DecisionPanel({
           </AppText>
           <ActionButton
             icon="close-circle-outline"
+            busy={reject.isPending}
             label={reject.isPending ? 'Rejecting…' : 'Reject model'}
             onPress={() => reject.mutate(note)}
             disabled={busy || !note.trim()}
@@ -93,6 +104,7 @@ export function DecisionPanel({
         <>
           <ActionButton
             icon="checkmark-circle-outline"
+            busy={approve.isPending}
             label={approve.isPending ? 'Publishing…' : 'Approve and publish'}
             onPress={confirmApprove}
             disabled={busy || !ready || blocked !== null}
@@ -109,5 +121,5 @@ const styles = StyleSheet.create({
   panel: { gap: Spacing.two },
   blocked: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.two + Spacing.half, padding: Spacing.two + Spacing.one, borderRadius: 12 },
   blockedText: { flex: 1, fontWeight: '700' },
-  note: { minHeight: TapTarget * 1.5, borderRadius: 12, padding: Spacing.three, fontSize: 16, textAlignVertical: 'top' },
+  note: { borderWidth: 2, minHeight: TapTarget * 1.5, borderRadius: 12, padding: Spacing.three, fontSize: 16, textAlignVertical: 'top' },
 });

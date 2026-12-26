@@ -53,7 +53,7 @@ export function useWall(wallUuid: Uuid, modelId: string | undefined, selected: U
     selectedRoute: routes[index] ?? null,
     facts: wallFacts(routes, linesKnown),
     place: placeName(area.data),
-    filterLabel: filtered ? `${matching} of ${routes.length} match` : 'Filters',
+    filterLabel: filtered ? `${matching} of ${routes.length} ${matching === 1 ? 'matches' : 'match'}` : 'Filters',
     routesMessage,
     back,
   };

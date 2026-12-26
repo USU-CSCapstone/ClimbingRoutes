@@ -47,7 +47,7 @@ export function MapScreen() {
   const [view, setView] = useState<MapView>({ bbox: USA_BOUNDS, zoom: 3, width: 1, height: 1 });
   const [selection, setSelection] = useState<Selection | null>(null);
   const [mapHeight, setMapHeight] = useState(0);
-  const { dots, split, error } = useMapDots(view);
+  const { dots, split, error, retry } = useMapDots(view);
   const safe = useSafeAreaInsets();
   const mapRef = useRef<WallMapRef>(null);
 
@@ -62,7 +62,7 @@ export function MapScreen() {
   const [shown, setShown] = useState<MapNode | null>(null);
   if (selected && selected !== shown) setShown(selected);
 
-  if (error) return <Message icon="cloud-offline-outline" title="Couldn't load the map" detail={error.message} />;
+  if (error) return <Message icon="cloud-offline-outline" title="Couldn't load the map" detail={error.message} onRetry={retry} />;
 
   const phoneHeight = Math.round(mapHeight * PHONE_SHARE);
   // How far a panel reaches in from its edge, margins included.

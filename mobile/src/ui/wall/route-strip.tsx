@@ -4,23 +4,24 @@ import {
   FlatList,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
-  Pressable,
   ScrollView,
   StyleSheet,
   useWindowDimensions,
   View,
 } from 'react-native';
 
-import { Difficulty, Spacing } from '@/constants/theme';
+import { Difficulty, Spacing, TapTarget } from '@/constants/theme';
 import type { Uuid } from '@/core/types';
 import { useClimbedRoutes } from '@/data/logbook';
+import { useReduceMotion } from '@/hooks/use-reduce-motion';
 import { useTheme } from '@/hooks/use-theme';
+import { MotionPressable } from '@/ui/motion';
 import { AppText } from '@/ui/text';
 import { GradePill, NumberBadge } from '@/ui/wall/parts';
 import { CARD_HEIGHT, RouteCard } from '@/ui/wall/route-card';
 import type { ShownRoute, WallInfo } from '@/ui/wall/types';
 
-export const PILL_HEIGHT = 46;
+export const PILL_HEIGHT = TapTarget;
 const SIDE = Spacing.three;
 const GAP = Spacing.two + Spacing.half;
 /** How much of the next card shows, so it's clear the cards swipe. */
@@ -73,16 +74,16 @@ function RoutePills({
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pills}>
       {routes.map((route) => (
-        <Pressable
+        <MotionPressable
+          kind="choice"
           key={route.uuid}
           role="button"
           accessibilityLabel={`${route.number}. ${route.name}, ${route.grade?.text ?? 'no grade'}${climbed.has(route.uuid) ? ', climbed' : ''}`}
           onPress={() => onSelect(route.uuid)}
-          style={({ pressed }) => [
+          style={[
             styles.pill,
             { backgroundColor: theme.background, borderColor: theme.border },
             route.dimmed && styles.dimmed,
-            pressed && styles.pressed,
           ]}>
           <NumberBadge route={route} linesKnown={linesKnown} size={32} />
           <AppText numberOfLines={1} style={styles.pillName}>
@@ -90,7 +91,7 @@ function RoutePills({
           </AppText>
           {climbed.has(route.uuid) ? <Ionicons name="checkmark-circle" size={18} color={Difficulty[0].mark} /> : null}
           <GradePill grade={route.grade} />
-        </Pressable>
+        </MotionPressable>
       ))}
     </ScrollView>
   );
@@ -112,8 +113,12 @@ function RouteCards({
   onMore: (route: ShownRoute) => void;
 }) {
   const { width } = useWindowDimensions();
-  const cardWidth = Math.min(width - 2 * SIDE - PEEK, 420);
+  // Only show a sliver of the next card when it leaves room for all three actions.
+  const available = width - 2 * SIDE;
+  const peek = routes.length > 1 ? Math.min(PEEK, Math.max(0, available - 300)) : 0;
+  const cardWidth = Math.min(available - peek, 420);
   const interval = cardWidth + GAP;
+  const reduce = useReduceMotion();
   const list = useRef<FlatList<ShownRoute>>(null);
   /** The card the strip rests on, which matches the selection once a swipe settles. */
   const resting = useRef(index);
@@ -126,8 +131,8 @@ function RouteCards({
   useEffect(() => {
     if (resting.current === index) return;
     resting.current = index;
-    list.current?.scrollToOffset({ offset: index * interval, animated: true });
-  }, [index, interval]);
+    list.current?.scrollToOffset({ offset: index * interval, animated: reduce === false });
+  }, [index, interval, reduce]);
 
   // The cards resize with a narrow window. Put the resting card back in place: at the
   // old scroll distance the strip sits between two cards, and the next scroll picks a neighbor.
@@ -157,7 +162,7 @@ function RouteCards({
     settle.current = setTimeout(() => {
       const nearest = Math.max(0, Math.min(routes.length - 1, Math.round(offset.current / interval)));
       if (Math.abs(offset.current - nearest * interval) > 1) {
-        list.current?.scrollToOffset({ offset: nearest * interval, animated: true });
+        list.current?.scrollToOffset({ offset: nearest * interval, animated: reduce === false });
       }
       if (nearest !== resting.current) {
         resting.current = nearest;
@@ -216,6 +221,5 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
   },
   pillName: { fontWeight: '600', maxWidth: 160 },
-  pressed: { opacity: 0.75 },
   dimmed: { opacity: 0.45 },
 });

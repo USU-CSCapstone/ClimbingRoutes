@@ -1,10 +1,10 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { Animated, PanResponder, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Animated, Modal, PanResponder, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { NATIVE_DRIVER, useReduceMotion } from '@/ui/kit';
 
-const NATIVE_DRIVER = Platform.OS !== 'web';
 /** Wide screens get a sheet this wide, centered, rather than one across the whole window. */
 const MAX_WIDTH = 640;
 
@@ -15,14 +15,12 @@ const MAX_WIDTH = 640;
 export function Sheet({
   top,
   children,
-  closeLabel,
   onClose,
   share = 0.8,
 }: {
   /** The part you drag to close it. */
   top: (dismiss: () => void) => ReactNode;
   children: (dismiss: () => void) => ReactNode;
-  closeLabel: string;
   /** Called once the sheet has slid away. */
   onClose: () => void;
   /** How much of the window's height it takes. */
@@ -31,40 +29,49 @@ export function Sheet({
   const theme = useTheme();
   const { height } = useWindowDimensions();
   const sheetHeight = Math.round(height * share);
-  const [offset] = useState(() => new Animated.Value(sheetHeight));
-  const latest = useRef({ sheetHeight, onClose });
+  const still = useReduceMotion() !== false;
+  const [offset] = useState(() => new Animated.Value(still ? 0 : sheetHeight));
+  const [phase, setPhase] = useState<'open' | 'dragging' | 'closing'>('open');
+  const latest = useRef(onClose);
   useEffect(() => {
-    latest.current = { sheetHeight, onClose };
+    latest.current = onClose;
   });
 
-  const [dismiss] = useState(() => () => {
-    Animated.timing(offset, {
-      toValue: latest.current.sheetHeight,
-      duration: 180,
-      useNativeDriver: NATIVE_DRIVER,
-    }).start(() => latest.current.onClose());
-  });
-  const [pan] = useState(() => {
-    const settle = () =>
-      Animated.spring(offset, { toValue: 0, bounciness: 0, speed: 20, useNativeDriver: NATIVE_DRIVER }).start();
-    return PanResponder.create({
+  const dismiss = () => setPhase('closing');
+  const [pan] = useState(() =>
+    PanResponder.create({
       onMoveShouldSetPanResponder: (_, g) => g.dy > 6 && Math.abs(g.dy) > Math.abs(g.dx),
+      onPanResponderGrant: () => setPhase('dragging'),
       onPanResponderMove: (_, g) => offset.setValue(Math.max(0, g.dy)),
-      onPanResponderRelease: (_, g) => (g.dy > 110 || g.vy > 0.8 ? dismiss() : settle()),
-      onPanResponderTerminate: settle,
-    });
-  });
+      onPanResponderRelease: (_, g) => setPhase(g.dy > 110 || g.vy > 0.8 ? 'closing' : 'open'),
+      onPanResponderTerminate: () => setPhase('open'),
+    }),
+  );
 
+  // The finger owns the offset during a drag. Only automatic travel is optional.
   useEffect(() => {
-    Animated.spring(offset, { toValue: 0, bounciness: 0, speed: 16, useNativeDriver: NATIVE_DRIVER }).start();
-  }, [offset]);
+    if (phase === 'dragging') return;
+    const closing = phase === 'closing';
+    if (still) {
+      if (closing) latest.current();
+      else offset.setValue(0);
+      return;
+    }
+    const animation = closing
+      ? Animated.timing(offset, { toValue: sheetHeight, duration: 180, useNativeDriver: NATIVE_DRIVER })
+      : Animated.spring(offset, { toValue: 0, bounciness: 0, speed: 16, useNativeDriver: NATIVE_DRIVER });
+    animation.start(({ finished }) => {
+      if (finished && closing) latest.current();
+    });
+    return () => animation.stop();
+  }, [offset, phase, sheetHeight, still]);
 
   const fade = offset.interpolate({ inputRange: [0, sheetHeight], outputRange: [1, 0], extrapolate: 'clamp' });
 
   return (
-    <View style={[StyleSheet.absoluteFill, styles.passThrough]}>
+    <Modal visible transparent animationType="none" onRequestClose={dismiss} statusBarTranslucent>
       <Animated.View style={[StyleSheet.absoluteFill, styles.backdrop, { opacity: fade }]}>
-        <Pressable accessibilityLabel={closeLabel} style={styles.fill} onPress={dismiss} />
+        <Pressable accessible={false} focusable={false} style={styles.fill} onPress={dismiss} />
       </Animated.View>
       <View style={[StyleSheet.absoluteFill, styles.bottom]}>
         <Animated.View
@@ -72,19 +79,18 @@ export function Sheet({
             styles.sheet,
             { height: sheetHeight, backgroundColor: theme.background, transform: [{ translateY: offset }] },
           ]}>
-          <View {...pan.panHandlers}>
+          <View {...(phase === 'closing' ? {} : pan.panHandlers)}>
             <View style={[styles.grabber, { backgroundColor: theme.border }]} />
             {top(dismiss)}
           </View>
           {children(dismiss)}
         </Animated.View>
       </View>
-    </View>
+    </Modal>
   );
 }
 
 const styles = StyleSheet.create({
-  passThrough: { pointerEvents: 'box-none' },
   backdrop: { backgroundColor: 'rgba(0, 0, 0, 0.35)' },
   fill: { flex: 1 },
   bottom: { justifyContent: 'flex-end', alignItems: 'center', pointerEvents: 'box-none' },

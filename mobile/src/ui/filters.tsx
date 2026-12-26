@@ -1,14 +1,15 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { type Href, router } from 'expo-router';
-import { Pressable, ScrollView, type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native';
+import { ScrollView, type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native';
 
-import { Spacing } from '@/constants/theme';
+import { Spacing, TapTarget } from '@/constants/theme';
 import { filterChips } from '@/core/filters';
 import { clearFilters, setFilters, useFilters } from '@/data/filters';
 import { usePreferences } from '@/data/preferences';
 import { useUserLocation } from '@/data/location';
 import { useTheme } from '@/hooks/use-theme';
-import { disciplineLabel, IconButton } from '@/ui/components';
+import { Button, disciplineLabel, IconButton } from '@/ui/components';
+import { tap } from '@/ui/haptics';
+import { MotionPressable } from '@/ui/motion';
 import { AppText } from '@/ui/text';
 
 export function openFilters() {
@@ -34,43 +35,41 @@ export function FilterBar({ style }: { style?: StyleProp<ViewStyle> }) {
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.row}
         keyboardShouldPersistTaps="handled">
-        <Pressable
-          role="button"
+        <Button
+          icon="options-outline"
+          size="small"
+          variant={on ? 'primary' : 'secondary'}
           accessibilityLabel={on ? `Filters, ${chips.length} on` : 'Filters'}
+          label={on ? `Filters · ${chips.length}` : 'Filters'}
           onPress={openFilters}
-          style={({ pressed }) => [
-            styles.chip,
-            { backgroundColor: on ? theme.text : theme.backgroundElement },
-            pressed && styles.pressed,
-          ]}>
-          <Ionicons name="options-outline" size={18} color={on ? theme.background : theme.text} />
-          <AppText type="small" style={[styles.chipText, { color: on ? theme.background : theme.text }]}>
-            {on ? `Filters · ${chips.length}` : 'Filters'}
-          </AppText>
-        </Pressable>
+        />
         {chips.map((chip) => (
-          <Pressable
+          <Button
             key={chip.key}
-            role="button"
+            label={chip.label}
+            variant="secondary"
+            size="small"
+            trailingIcon="close"
             accessibilityLabel={`Remove filter ${chip.label}`}
-            onPress={() => setFilters(chip.without)}
-            style={({ pressed }) => [
-              styles.chip,
-              { backgroundColor: theme.backgroundElement },
-              pressed && styles.pressed,
-            ]}>
-            <AppText type="small" style={styles.chipText} numberOfLines={1}>
-              {chip.label}
-            </AppText>
-            <Ionicons name="close" size={16} color={theme.textSecondary} />
-          </Pressable>
+            onPress={() => {
+              tap();
+              setFilters(chip.without);
+            }}
+          />
         ))}
         {chips.length > 1 ? (
-          <Pressable role="button" onPress={clearFilters} hitSlop={8} style={styles.clear}>
+          <MotionPressable
+            kind="choice"
+            role="button"
+            onPress={() => {
+              tap();
+              clearFilters();
+            }}
+            style={styles.clear}>
             <AppText type="small" style={[styles.chipText, { color: theme.accent }]}>
               Clear
             </AppText>
-          </Pressable>
+          </MotionPressable>
         ) : null}
       </ScrollView>
       {problem ? (
@@ -104,18 +103,8 @@ export function FilterButton() {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingHorizontal: Spacing.three },
-  chip: {
-    height: 40,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.one + Spacing.half,
-    paddingLeft: Spacing.three - Spacing.half,
-    paddingRight: Spacing.three,
-    borderRadius: 20,
-  },
   chipText: { fontSize: 14.5, lineHeight: 19, fontWeight: '600' },
-  clear: { minHeight: 40, justifyContent: 'center', paddingHorizontal: Spacing.one },
-  pressed: { opacity: 0.7 },
+  clear: { minHeight: TapTarget, justifyContent: 'center', paddingHorizontal: Spacing.one },
   problem: { paddingHorizontal: Spacing.three, paddingTop: Spacing.one },
   count: { position: 'absolute', top: -5, right: -5, minWidth: 20, height: 20, borderRadius: 10, borderWidth: 2, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3 },
   countText: { fontSize: 11, lineHeight: 14, fontWeight: '800', fontVariant: ['tabular-nums'] },

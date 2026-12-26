@@ -7,7 +7,8 @@ import { StyleSheet, View } from 'react-native';
 import { Spacing } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
-import { Display, Fade, GoCircle, Pressy } from '@/ui/home/kit';
+import { Display, Fade, GoCircle } from '@/ui/home/kit';
+import { MotionPressable } from '@/ui/motion';
 import { AppText } from '@/ui/text';
 import { VIEWER_BACKGROUND } from '@/ui/wall/model-layer';
 
@@ -41,7 +42,8 @@ export function GuideTiles({ wide, onBand = false }: { wide: boolean; onBand?: b
 function Tile({ title, detail, href, edged, children }: { title: string; detail: string; href: Href; edged: boolean; children: ReactNode }) {
   const theme = useTheme();
   return (
-    <Pressy
+    <MotionPressable
+      kind="card"
       role="link"
       accessibilityLabel={`${title}: ${detail}`}
       onPress={() => router.navigate(href)}
@@ -55,11 +57,11 @@ function Tile({ title, detail, href, edged, children }: { title: string; detail:
           <Display style={styles.title}>{title}</Display>
           <GoCircle size={28} background={theme.text} color={theme.background} />
         </View>
-        <AppText numberOfLines={1} color="textSecondary" style={styles.detail}>
+        <AppText numberOfLines={2} color="textSecondary" style={styles.detail}>
           {detail}
         </AppText>
       </View>
-    </Pressy>
+    </MotionPressable>
   );
 }
 

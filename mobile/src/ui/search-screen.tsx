@@ -5,14 +5,13 @@ import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
-  Pressable,
   SectionList,
   StyleSheet,
   TextInput,
   View,
 } from 'react-native';
 
-import { Spacing } from '@/constants/theme';
+import { Spacing, TapTarget } from '@/constants/theme';
 import { hasFilters } from '@/core/filters';
 import { GRADE_CHECK_LIMIT, MIN_QUERY_LENGTH } from '@/core/search';
 import type { SearchResult } from '@/core/types';
@@ -21,6 +20,7 @@ import { useSearch } from '@/data/queries';
 import { useTheme } from '@/hooks/use-theme';
 import { Button, contentWidth, disciplineText, GradePill, LinkRow, Message, SectionHeader, SkeletonRows, TabTitle } from '@/ui/components';
 import { FilterBar } from '@/ui/filters';
+import { MotionPressable, usePointerHover } from '@/ui/motion';
 import { useHrefs } from '@/ui/nav';
 import { PlaceRow } from '@/ui/rows';
 import { AppText } from '@/ui/text';
@@ -37,6 +37,8 @@ export function SearchScreen() {
   const hrefs = useHrefs();
   const navigation = useNavigation<{ setParams(params: { q?: string }): void }>();
   const { q } = useLocalSearchParams<{ q?: string }>();
+  const { hovered, pointerProps } = usePointerHover();
+  const [focused, setFocused] = useState(false);
   const [text, setText] = useState(q ?? '');
   // ?q= is what was typed on Home. It's taken into the box, then cleared, so typing
   // the same words on Home again still replaces whatever is here. This screen's own
@@ -50,7 +52,7 @@ export function SearchScreen() {
     if (q !== undefined) navigation.setParams({ q: undefined });
   }, [q, navigation]);
   const query = useDebounced(text, 200);
-  const { data, isFetching, error } = useSearch(query);
+  const { data, isFetching, error, refetch } = useSearch(query);
   const filtered = hasFilters(useFilters());
 
   const ready = query.trim().length >= MIN_QUERY_LENGTH;
@@ -80,8 +82,10 @@ export function SearchScreen() {
         }
       />
     );
-  } else if (error) {
-    body = <Message icon="cloud-offline-outline" title="Search failed" detail={error.message} />;
+  } else if (error && !data) {
+    body = (
+      <Message icon="cloud-offline-outline" title="Search failed" detail={error.message} onRetry={() => refetch()} retrying={isFetching} />
+    );
   } else if (!data) {
     body = (
       <View style={styles.list}>
@@ -152,24 +156,39 @@ export function SearchScreen() {
       <View style={{ backgroundColor: theme.background }}>
         <View style={styles.inputBar}>
           <FilterBar />
-          <View style={[styles.inputWrap, { backgroundColor: theme.backgroundElement }]}>
-            <Ionicons name="search" size={21} color={theme.textSecondary} />
+          <View
+            {...pointerProps}
+            style={[
+              styles.inputWrap,
+              { backgroundColor: theme.backgroundElement },
+              hovered && { borderColor: theme.textSecondary },
+              focused && { borderColor: theme.accent },
+            ]}>
+            <Ionicons name="search" size={21} color={hovered || focused ? theme.accent : theme.textSecondary} />
             <TextInput
               value={text}
+              onFocus={() => setFocused(true)}
+              onBlur={() => setFocused(false)}
               onChangeText={setText}
               placeholder="Search routes and areas"
               placeholderTextColor={theme.textSecondary}
               autoCorrect={false}
               autoCapitalize="none"
               returnKeyType="search"
+              accessibilityLabel="Search routes and areas"
               clearButtonMode="never"
               style={[styles.input, { color: theme.text }]}
             />
-            {isFetching ? <ActivityIndicator color={theme.textSecondary} /> : null}
+            {isFetching ? <ActivityIndicator accessibilityLabel="Searching" color={theme.textSecondary} /> : null}
             {text ? (
-              <Pressable onPress={() => setText('')} hitSlop={12} accessibilityLabel="Clear search">
+              <MotionPressable
+                kind="icon"
+                role="button"
+                onPress={() => setText('')}
+                style={styles.end}
+                accessibilityLabel="Clear search">
                 <Ionicons name="close-circle" size={22} color={theme.textSecondary} />
-              </Pressable>
+              </MotionPressable>
             ) : null}
           </View>
         </View>
@@ -205,14 +224,16 @@ const styles = StyleSheet.create({
   inputBar: { ...contentWidth, paddingTop: Spacing.two, paddingBottom: Spacing.three - Spacing.one, gap: Spacing.two + Spacing.half },
   inputWrap: {
     marginHorizontal: Spacing.three,
-    height: 54,
-    borderRadius: 27,
+    height: TapTarget,
+    borderRadius: TapTarget / 2,
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.two + Spacing.half,
     paddingLeft: Spacing.three + Spacing.half,
-    paddingRight: Spacing.three - Spacing.one,
+    paddingRight: Spacing.two,
+    borderWidth: 2,
+    borderColor: 'transparent',
   },
-  // No browser focus ring on the web: it drew a hard rectangle inside the pill. ('none' isn't in React Native's types.)
-  input: { flex: 1, fontSize: 17, height: 54, ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null) },
+  end: { minWidth: TapTarget, minHeight: TapTarget, alignItems: 'center', justifyContent: 'center', marginRight: -Spacing.two },
+  input: { flex: 1, fontSize: 17, height: TapTarget, ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null) },
 });

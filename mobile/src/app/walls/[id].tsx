@@ -31,7 +31,7 @@ export default function WallScreen() {
       <View style={[styles.page, { backgroundColor: theme.background }]}>
         <TopBar onBack={() => backOr(EXPLORE)} />
         {areaFailed ? (
-          <Message icon="cloud-offline-outline" title="Couldn't load this wall" detail={area.error?.message} />
+          <Message icon="cloud-offline-outline" title="Couldn't load this wall" detail={area.error?.message} onRetry={() => area.refetch()} retrying={area.isFetching} />
         ) : waiting ? (
           <Loading />
         ) : (

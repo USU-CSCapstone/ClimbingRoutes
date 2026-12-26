@@ -2,26 +2,23 @@
 import { Inter_800ExtraBold } from '@expo-google-fonts/inter/800ExtraBold';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useFonts } from 'expo-font';
-import { type ReactNode, useEffect, useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import {
-  AccessibilityInfo,
   Animated,
   Easing,
   Platform,
-  Pressable,
-  type PressableProps,
   type StyleProp,
   StyleSheet,
-  View,
   type ViewStyle,
 } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { Colors } from '@/constants/theme';
+import { useReduceMotion } from '@/hooks/use-reduce-motion';
+import { HoverShift, NATIVE_DRIVER } from '@/ui/motion';
 import { AppText, type AppTextProps } from '@/ui/text';
 
-/** The web has no native animation driver. */
-export const NATIVE_DRIVER = Platform.OS !== 'web';
+export { NATIVE_DRIVER, useReduceMotion };
 /** Quick to start, slow to settle. */
 export const EASE_OUT = Easing.bezier(0.2, 0.7, 0.2, 1);
 /**
@@ -37,28 +34,12 @@ export const INK = '#0B0C0E';
 /** Dark glass, for controls and words that float over a picture or the 3D model. The same in both themes. */
 export const OnModel = { background: 'rgba(15, 16, 19, 0.78)', text: Colors.dark.text, muted: Colors.dark.textSecondary };
 
-/** Whether the phone asks for less motion. Null until the phone has answered. */
-export function useReduceMotion(): boolean | null {
-  const [reduce, setReduce] = useState<boolean | null>(null);
-  useEffect(() => {
-    let live = true;
-    AccessibilityInfo.isReduceMotionEnabled().then((on) => live && setReduce(on));
-    const listener = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduce);
-    return () => {
-      live = false;
-      listener.remove();
-    };
-  }, []);
-  return reduce;
-}
-
 /** Fades and lifts something into place once, when the page first shows. */
 export function useRise(delay: number, distance = 18) {
   const reduce = useReduceMotion();
-  const [progress] = useState(() => new Animated.Value(0));
+  const [progress] = useState(() => new Animated.Value(reduce === false ? 0 : 1));
   useEffect(() => {
-    if (reduce == null) return;
-    if (reduce) return progress.setValue(1);
+    if (reduce !== false) return progress.setValue(1);
     const rise = Animated.timing(progress, { toValue: 1, duration: 520, delay, easing: EASE_OUT, useNativeDriver: NATIVE_DRIVER });
     rise.start();
     return () => rise.stop();
@@ -69,42 +50,12 @@ export function useRise(delay: number, distance = 18) {
   };
 }
 
-const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
-
-/** A pressable that gives a little under the finger. */
-export function Pressy({
-  style,
-  children,
-  onPressIn,
-  onPressOut,
-  ...rest
-}: Omit<PressableProps, 'style' | 'children'> & { style?: StyleProp<ViewStyle>; children: ReactNode }) {
-  const [scale] = useState(() => new Animated.Value(1));
-  const settle = (toValue: number) =>
-    Animated.spring(scale, { toValue, speed: 40, bounciness: 4, useNativeDriver: NATIVE_DRIVER }).start();
-  return (
-    <AnimatedPressable
-      {...rest}
-      onPressIn={(e) => {
-        settle(0.965);
-        onPressIn?.(e);
-      }}
-      onPressOut={(e) => {
-        settle(1);
-        onPressOut?.(e);
-      }}
-      style={[style, { transform: [{ scale }] }]}>
-      {children}
-    </AnimatedPressable>
-  );
-}
-
 /** A round arrow that says "this opens". */
 export function GoCircle({ size, background, color }: { size: number; background: string; color: string }) {
   return (
-    <View style={[styles.go, { width: size, height: size, borderRadius: size / 2, backgroundColor: background }]}>
+    <HoverShift x={3} y={-3} scale={1.1} style={[styles.go, { width: size, height: size, borderRadius: size / 2, backgroundColor: background }]}>
       <Ionicons name="arrow-forward" size={Math.round(size * 0.5)} color={color} style={styles.upRight} />
-    </View>
+    </HoverShift>
   );
 }
 

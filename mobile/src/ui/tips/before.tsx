@@ -34,7 +34,7 @@ export function ShadeCard({ width, height = 280, inView }: { width: number; heig
   useEffect(() => {
     const turn = Animated.timing(sun, {
       toValue: light === 'sun' ? 1 : 0,
-      duration: reduce ? 0 : 900,
+      duration: reduce !== false ? 0 : 900,
       easing: EASE_OUT,
       useNativeDriver: NATIVE_DRIVER,
     });
@@ -95,7 +95,7 @@ export function CountCard() {
   const picked = WALL_SIZES.find((s) => s.size === size) ?? WALL_SIZES[1];
   const [count] = useState(() => new Animated.Value(picked.photos));
   useEffect(() => {
-    const run = Animated.timing(count, { toValue: picked.photos, duration: reduce ? 0 : 420, easing: EASE_OUT, useNativeDriver: NATIVE_DRIVER });
+    const run = Animated.timing(count, { toValue: picked.photos, duration: reduce !== false ? 0 : 420, easing: EASE_OUT, useNativeDriver: NATIVE_DRIVER });
     run.start();
     return () => run.stop();
   }, [count, picked.photos, reduce]);

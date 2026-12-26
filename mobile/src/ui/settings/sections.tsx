@@ -3,15 +3,16 @@
 import Constants from 'expo-constants';
 import { type Href, router } from 'expo-router';
 import { useState } from 'react';
-import { Linking, Platform, Pressable, Share, StyleSheet, View } from 'react-native';
+import { Linking, Platform, Share, StyleSheet, View } from 'react-native';
 
-import { Spacing } from '@/constants/theme';
+import { Spacing, TapTarget } from '@/constants/theme';
 import { APP_LINK, REPORT_LINK } from '@/core/config';
 import { monthAndYear } from '@/core/days';
 import { useProfile, useSession, useSignOut } from '@/data/auth';
 import { setPreference, usePreferences } from '@/data/preferences';
 import { allowsCellular, setAllowsCellular } from '@/data/uploads';
 import { CLIP, Display, Fade, INK, NO_CLICK_FOCUS } from '@/ui/home/kit';
+import { HoverShift, MotionPressable } from '@/ui/motion';
 import { Avatar } from '@/ui/profile/avatar';
 import { Help } from '@/ui/profile/kit';
 import { ActionButton } from '@/ui/scan/controls';
@@ -38,13 +39,14 @@ export function ProfileCard({ onEdit }: { onEdit: () => void }) {
   const name = profile?.username ?? session?.user.email?.split('@')[0] ?? 'You';
   const joined = profile ? monthAndYear(profile.created_at) : null;
   return (
-    <Pressable
-      role="button"
+    <MotionPressable
+      kind="card"
+      role="link"
       accessibilityLabel={`${name}. Edit your profile`}
       onPress={onEdit}
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
       {...NO_CLICK_FOCUS}
-      style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
+      style={styles.card}>
       {width ? <WallCut width={width} height={CARD_HEIGHT} picWidth={Math.max(width, 760)} focusX={0.3} focusY={0.4} style={styles.cardPicture} /> : null}
       <Fade
         color={VIEWER_BACKGROUND}
@@ -60,10 +62,10 @@ export function ProfileCard({ onEdit }: { onEdit: () => void }) {
         </Display>
         {joined ? <AppText style={styles.cardJoined}>Joined {joined}</AppText> : null}
       </View>
-      <View style={styles.edit}>
+      <HoverShift x={4} style={styles.edit}>
         <AppText style={styles.editText}>Edit</AppText>
-      </View>
-    </Pressable>
+      </HoverShift>
+    </MotionPressable>
   );
 }
 
@@ -231,19 +233,20 @@ export function Ending({ onDelete }: { onDelete?: () => void }) {
   const version = Constants.expoConfig?.version;
   return (
     <View style={styles.ending}>
-      {signOut.error ? <AppText color="danger">{signOut.error.message}</AppText> : null}
+      {signOut.error ? <AppText role="alert" color="danger">{signOut.error.message}</AppText> : null}
       <ActionButton
         icon="log-out-outline"
+        busy={signOut.isPending}
         label={signOut.isPending ? 'Signing out…' : 'Sign out'}
         onPress={() => signOut.mutate()}
         disabled={signOut.isPending}
       />
       {onDelete ? (
-        <Pressable role="button" onPress={onDelete} hitSlop={8} style={styles.delete}>
+        <MotionPressable kind="link" role="button" onPress={onDelete} style={styles.delete}>
           <AppText color="danger" style={styles.bold}>
             Delete account
           </AppText>
-        </Pressable>
+        </MotionPressable>
       ) : null}
       {version ? (
         <AppText style={styles.version} color="textSecondary">
@@ -257,7 +260,6 @@ export function Ending({ onDelete }: { onDelete?: () => void }) {
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   bold: { fontWeight: '700' },
-  pressed: { opacity: 0.85 },
   block: { gap: Spacing.two },
   card: {
     height: CARD_HEIGHT,
@@ -275,6 +277,6 @@ const styles = StyleSheet.create({
   edit: { height: 38, paddingHorizontal: Spacing.three - Spacing.half, borderRadius: 19, backgroundColor: '#FFFFFF', justifyContent: 'center' },
   editText: { color: INK, fontSize: 15, lineHeight: 20, fontWeight: '700' },
   ending: { gap: Spacing.three, marginTop: Spacing.two },
-  delete: { alignSelf: 'center' },
+  delete: { alignSelf: 'center', minHeight: TapTarget, justifyContent: 'center' },
   version: { fontSize: 13, lineHeight: 17, textAlign: 'center' },
 });

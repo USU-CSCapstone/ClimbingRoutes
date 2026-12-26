@@ -1,13 +1,13 @@
 // The slim bar along the top of a model's review page: the way back, the
 // model's name and version, and its status. It's grey, so it reads apart from
 // the white panel under it.
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Spacing } from '@/constants/theme';
 import type { ModelStatus } from '@/core/database';
 import type { DifficultyBand } from '@/core/grades';
 import { useTheme } from '@/hooks/use-theme';
+import { IconButton } from '@/ui/components';
 import { backOr } from '@/ui/nav';
 import { Chip } from '@/ui/profile/kit';
 import { AppText } from '@/ui/text';
@@ -19,19 +19,13 @@ export const MODEL_STATUS: Record<ModelStatus, { label: string; band: Difficulty
   rejected: { label: 'Rejected', band: 3 },
 };
 
-const HEIGHT = 44;
-/** Reaches Back out to the 56 a tap needs. */
-const SLOP = (56 - HEIGHT) / 2 + 2;
-
 /** `title` is like "Cheap Date v4". */
 export function ReviewBar({ title, status }: { title: string; status: ModelStatus }) {
   const theme = useTheme();
   return (
     <View style={[styles.bar, { backgroundColor: theme.backgroundElement, borderBottomColor: theme.border }]}>
       {/* Back to whichever page opened this one, Profile or a wall's page. Opened from a link, to Profile. */}
-      <Pressable role="button" accessibilityLabel="Back" onPress={() => backOr('/(tabs)/profile')} hitSlop={SLOP} style={styles.back}>
-        <Ionicons name="arrow-back" size={20} color={theme.text} />
-      </Pressable>
+      <IconButton icon="arrow-back" label="Back" onPress={() => backOr('/(tabs)/profile')} />
       <AppText numberOfLines={1} style={styles.title}>
         {title}
       </AppText>
@@ -44,14 +38,12 @@ export function ReviewBar({ title, status }: { title: string; status: ModelStatu
 
 const styles = StyleSheet.create({
   bar: {
-    height: HEIGHT,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.two + Spacing.half,
-    paddingHorizontal: Spacing.three,
+    paddingLeft: Spacing.one,
+    paddingRight: Spacing.three,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  back: { height: HEIGHT, justifyContent: 'center' },
   title: { flexShrink: 1, fontWeight: '700' },
   chip: { marginLeft: 'auto', paddingLeft: Spacing.two },
 });
