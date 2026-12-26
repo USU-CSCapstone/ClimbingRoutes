@@ -65,11 +65,7 @@ export default function ReviewScreen() {
   }
 
   function upload() {
-    if (!scan) return;
-    if (Platform.OS === 'web') {
-      setNote("Uploading from the web isn't ready yet. For now, upload with the phone app.");
-      return;
-    }
+    if (!scan || busy || Platform.OS === 'web') return;
     if (!hasUploadConsent()) {
       router.push(`/scan/consent?scan=${scan.id}` as Href);
       return;
@@ -95,7 +91,7 @@ export default function ReviewScreen() {
         note={note}
         more={more}
         onDelete={(photo) => setScan(deletePhoto(scan, photo))}
-        onUpload={upload}
+        onUpload={Platform.OS === 'web' ? undefined : upload}
       />
     </PageFrame>
   );

@@ -2,12 +2,13 @@
 // itself, and a two- or three-way choice.
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Switch, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-import { Spacing } from '@/constants/theme';
+import { Spacing, TapTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { tap } from '@/ui/haptics';
 import { Display, NO_CLICK_FOCUS } from '@/ui/home/kit';
+import { MotionPressable, PRESS } from '@/ui/motion';
 import type { IconName } from '@/ui/profile/kit';
 import { AppText } from '@/ui/text';
 
@@ -83,34 +84,23 @@ export function Row({
   const line = first ? null : { borderTopWidth: 1.5, borderTopColor: theme.background };
   if (!onPress) return <View style={[styles.row, line]}>{content}</View>;
   return (
-    <Pressable
+    <MotionPressable
       role="button"
       onPress={onPress}
       {...NO_CLICK_FOCUS}
-      style={({ pressed }) => [styles.row, line, pressed && { backgroundColor: theme.border }]}>
+      press={PRESS.row}
+      style={({ hovered, pressed }) => [
+        styles.row,
+        line,
+        hovered && { backgroundColor: theme.raised },
+        pressed && { backgroundColor: theme.border },
+      ]}>
       {content}
-    </Pressable>
+    </MotionPressable>
   );
 }
 
-/** A switch in the app's colors, with a tap you can feel. */
-export function Toggle({ value, onChange, label }: { value: boolean; onChange: (on: boolean) => void; label: string }) {
-  const theme = useTheme();
-  return (
-    <Switch
-      accessibilityLabel={label}
-      value={value}
-      onValueChange={(on) => {
-        tap();
-        onChange(on);
-      }}
-      trackColor={{ false: theme.border, true: theme.accent }}
-      thumbColor="#FFFFFF"
-      // The web's switch takes its colors from these instead.
-      {...{ activeTrackColor: theme.accent, activeThumbColor: '#FFFFFF' }}
-    />
-  );
-}
+export { Toggle } from '@/ui/settings/toggle';
 
 /** A choice between a few options, all visible at once. */
 export function Choice<T extends string>({
@@ -131,21 +121,25 @@ export function Choice<T extends string>({
       {options.map((option) => {
         const on = option.value === value;
         return (
-          <Pressable
+          <MotionPressable
             key={option.value}
             role="radio"
-            accessibilityState={{ checked: on }}
+            aria-checked={on}
             onPress={() => {
               if (on) return;
               tap();
               onChange(option.value);
             }}
             {...NO_CLICK_FOCUS}
-            style={[styles.option, on && { backgroundColor: theme.text }]}>
+            style={({ hovered }) => [
+              styles.option,
+              hovered && { backgroundColor: theme.backgroundElement },
+              on && { backgroundColor: theme.text },
+            ]}>
             <AppText numberOfLines={1} style={[styles.optionText, { color: on ? theme.background : theme.textSecondary }]}>
               {option.label}
             </AppText>
-          </Pressable>
+          </MotionPressable>
         );
       })}
     </View>
@@ -164,7 +158,7 @@ const styles = StyleSheet.create({
   detail: { fontSize: 13, lineHeight: 17 },
   value: { flexShrink: 1, maxWidth: '45%' },
   below: { marginTop: Spacing.two, marginLeft: 34 + Spacing.three - Spacing.one },
-  choice: { flexDirection: 'row', borderRadius: 11, padding: 3, alignSelf: 'flex-start' },
-  option: { height: 32, paddingHorizontal: Spacing.three - Spacing.one, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
+  choice: { flexDirection: 'row', flexWrap: 'wrap', maxWidth: '100%', borderRadius: 11, padding: 3, alignSelf: 'flex-start' },
+  option: { minHeight: TapTarget, paddingHorizontal: Spacing.three - Spacing.one, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
   optionText: { fontSize: 14, lineHeight: 18, fontWeight: '700' },
 });

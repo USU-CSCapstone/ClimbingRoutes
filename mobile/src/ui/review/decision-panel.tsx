@@ -57,7 +57,7 @@ export function DecisionPanel({
 
   return (
     <View style={styles.panel}>
-      {error ? <AppText color="danger">{error.message}</AppText> : null}
+      {error ? <AppText role="alert" color="danger">{error.message}</AppText> : null}
       {blocked && !rejecting ? (
         <View style={[styles.blocked, { backgroundColor: warn.bg }]}>
           <Ionicons name="alert-circle-outline" size={20} color={warn.text} />
@@ -82,6 +82,7 @@ export function DecisionPanel({
           </AppText>
           <ActionButton
             icon="close-circle-outline"
+            busy={reject.isPending}
             label={reject.isPending ? 'Rejecting…' : 'Reject model'}
             onPress={() => reject.mutate(note)}
             disabled={busy || !note.trim()}
@@ -93,6 +94,7 @@ export function DecisionPanel({
         <>
           <ActionButton
             icon="checkmark-circle-outline"
+            busy={approve.isPending}
             label={approve.isPending ? 'Publishing…' : 'Approve and publish'}
             onPress={confirmApprove}
             disabled={busy || !ready || blocked !== null}

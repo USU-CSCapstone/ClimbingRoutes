@@ -52,7 +52,7 @@ export function EmailForm() {
       ) : (
         <Help>You sign in with this, so use one you can get into.</Help>
       )}
-      <ActionButton label={changeEmail.isPending ? 'Changing…' : 'Change email'} onPress={submit} disabled={!ready} primary />
+      <ActionButton busy={changeEmail.isPending} label={changeEmail.isPending ? 'Changing…' : 'Change email'} onPress={submit} disabled={!ready} primary />
     </View>
   );
 }
@@ -116,7 +116,7 @@ export function PasswordForm() {
       ) : (
         <Help>{`At least ${PASSWORD_MIN} characters. You stay signed in.`}</Help>
       )}
-      <ActionButton label={changePassword.isPending ? 'Changing…' : 'Change password'} onPress={submit} disabled={!ready} primary />
+      <ActionButton busy={changePassword.isPending} label={changePassword.isPending ? 'Changing…' : 'Change password'} onPress={submit} disabled={!ready} primary />
     </View>
   );
 }

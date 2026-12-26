@@ -55,7 +55,7 @@ function Tile({ title, detail, href, edged, children }: { title: string; detail:
           <Display style={styles.title}>{title}</Display>
           <GoCircle size={28} background={theme.text} color={theme.background} />
         </View>
-        <AppText numberOfLines={1} color="textSecondary" style={styles.detail}>
+        <AppText numberOfLines={2} color="textSecondary" style={styles.detail}>
           {detail}
         </AppText>
       </View>

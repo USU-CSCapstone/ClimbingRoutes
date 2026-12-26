@@ -18,7 +18,7 @@ import {
   SectionHeader,
   SkeletonRows,
 } from '@/ui/components';
-import { Display, NATIVE_DRIVER } from '@/ui/kit';
+import { Display, NATIVE_DRIVER, useReduceMotion } from '@/ui/kit';
 import { useHrefs } from '@/ui/nav';
 import { PlaceRow, WallRouteRow } from '@/ui/rows';
 import { AppText } from '@/ui/text';
@@ -51,6 +51,9 @@ export function WallPanel({ node, onClose }: { node: MapNode; onClose: () => voi
             <View style={styles.bleed}>
               <SkeletonRows count={3} tile={false} />
             </View>
+          ) : null}
+          {area.error && !area.data ? (
+            <Button size="small" label="Try again" icon="refresh" busy={area.isFetching} onPress={() => area.refetch()} />
           ) : null}
           {routesMessage && !area.isPending ? (
             <AppText color="textSecondary" style={styles.message}>
@@ -86,7 +89,7 @@ export function AreaPanel({
   onClose: () => void;
 }) {
   const hrefs = useHrefs();
-  const { area, children, isPending, error } = useMapArea(node.uuid);
+  const { area, children, isPending, error, refetch, isRefetching } = useMapArea(node.uuid);
   return (
     <FlatList
       data={children}
@@ -104,7 +107,9 @@ export function AreaPanel({
               <SkeletonRows count={3} />
             </View>
           ) : null}
-          {error ? <Message icon="cloud-offline-outline" title="Couldn't load this area" detail={error.message} /> : null}
+          {error && !area ? (
+            <Message icon="cloud-offline-outline" title="Couldn't load this area" detail={error.message} onRetry={() => refetch()} retrying={isRefetching} />
+          ) : null}
           {!isPending && !error && children.length === 0 ? (
             <AppText color="textSecondary" style={styles.message}>
               OpenBeta has nothing here to show on the map.
@@ -188,13 +193,19 @@ export function SlideIn({
   style: StyleProp<ViewStyle>;
   children: ReactNode;
 }) {
-  const [shown] = useState(() => new Animated.Value(0));
+  const reduce = useReduceMotion();
+  const [shown] = useState(() => new Animated.Value(reduce === false ? 0 : 1));
   const latest = useRef(onClosed);
   useEffect(() => {
     latest.current = onClosed;
   });
 
   useEffect(() => {
+    if (reduce !== false) {
+      shown.setValue(open ? 1 : 0);
+      if (!open) latest.current();
+      return;
+    }
     const animation = open
       ? Animated.spring(shown, { toValue: 1, bounciness: 0, speed: 16, useNativeDriver: NATIVE_DRIVER })
       : Animated.timing(shown, { toValue: 0, duration: 180, useNativeDriver: NATIVE_DRIVER });
@@ -202,7 +213,7 @@ export function SlideIn({
       if (finished && !open) latest.current();
     });
     return () => animation.stop();
-  }, [open, shown]);
+  }, [open, shown, reduce]);
 
   const offset = shown.interpolate({ inputRange: [0, 1], outputRange: [from === 'left' ? -distance : distance, 0] });
   const transform = from === 'left' ? [{ translateX: offset }] : [{ translateY: offset }];

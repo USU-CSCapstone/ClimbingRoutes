@@ -6,7 +6,7 @@ import { type Href, router } from 'expo-router';
 import { type ReactNode, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { Difficulty, MaxContentWidth, Spacing } from '@/constants/theme';
+import { Difficulty, MaxContentWidth, Spacing, TapTarget } from '@/constants/theme';
 import type { DifficultyBand } from '@/core/grades';
 import { cleanUsername, USERNAME_HINT, usernameProblem } from '@/core/username';
 import { useSignIn, useSignUp, useUsernameAvailable } from '@/data/auth';
@@ -204,9 +204,9 @@ function CreateAccount({ width, wide, onBack, onSignIn }: { width: number; wide:
         onSubmitEditing={submit}
       />
       <Help>{`At least ${PASSWORD_MIN} characters`}</Help>
-      {signUp.error ? <AppText color="danger">{signUp.error.message}</AppText> : null}
+      {signUp.error ? <AppText role="alert" color="danger">{signUp.error.message}</AppText> : null}
       <View style={styles.submit}>
-        <ActionButton label={signUp.isPending ? 'Creating…' : 'Create account'} onPress={submit} disabled={!ready} primary />
+        <ActionButton busy={signUp.isPending} label={signUp.isPending ? 'Creating…' : 'Create account'} onPress={submit} disabled={!ready} primary />
       </View>
       <AppText type="small" color="textSecondary" style={styles.center}>
         By creating an account you agree to the{' '}
@@ -257,9 +257,9 @@ function SignIn({ width, wide, onBack, onCreate }: { width: number; wide: boolea
         returnKeyType="go"
         onSubmitEditing={submit}
       />
-      {signIn.error ? <AppText color="danger">{signIn.error.message}</AppText> : null}
+      {signIn.error ? <AppText role="alert" color="danger">{signIn.error.message}</AppText> : null}
       <View style={styles.submit}>
-        <ActionButton label={signIn.isPending ? 'Signing in…' : 'Sign in'} onPress={submit} disabled={!ready} primary />
+        <ActionButton busy={signIn.isPending} label={signIn.isPending ? 'Signing in…' : 'Sign in'} onPress={submit} disabled={!ready} primary />
       </View>
       <Switch question="New here?" action="Create account" onPress={onCreate} />
     </FormPage>
@@ -313,7 +313,7 @@ function FormPage({
 function Switch({ question, action, onPress }: { question: string; action: string; onPress: () => void }) {
   const theme = useTheme();
   return (
-    <Pressable role="link" onPress={onPress} hitSlop={10} style={({ pressed }) => [styles.switch, pressed && styles.pressed]}>
+    <Pressable role="link" onPress={onPress} style={({ pressed }) => [styles.switch, pressed && styles.pressed]}>
       <AppText>
         {question} <AppText style={[styles.bold, { color: theme.accent }]}>{action}</AppText>
       </AppText>
@@ -360,5 +360,5 @@ const styles = StyleSheet.create({
   form: { paddingTop: Spacing.four, paddingHorizontal: GUTTER, gap: Spacing.two + Spacing.half },
   column: { width: '100%', maxWidth: FORM_WIDTH, alignSelf: 'center' },
   submit: { marginTop: Spacing.one },
-  switch: { alignSelf: 'center', paddingVertical: Spacing.two },
+  switch: { minHeight: TapTarget, justifyContent: 'center', alignSelf: 'center', paddingVertical: Spacing.two },
 });

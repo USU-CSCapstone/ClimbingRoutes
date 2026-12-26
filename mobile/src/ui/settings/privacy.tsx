@@ -2,13 +2,14 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Linking, Modal, Platform, Pressable, Share, StyleSheet, View } from 'react-native';
 
-import { Spacing } from '@/constants/theme';
+import { Spacing, TapTarget } from '@/constants/theme';
 import { logbookCsv } from '@/core/export';
 import { useDeleteAccount } from '@/data/account';
 import { useProfile } from '@/data/auth';
 import { useMyScans } from '@/data/captures';
 import { useClimbedRoutes, useSavedRoutes } from '@/data/logbook';
 import { setPreference, usePreferences } from '@/data/preferences';
+import { useReduceMotion } from '@/hooks/use-reduce-motion';
 import { useTheme } from '@/hooks/use-theme';
 import { Display } from '@/ui/home/kit';
 import { Field, Help } from '@/ui/profile/kit';
@@ -89,6 +90,7 @@ export function PrivacyRows({ onScanData }: { onScanData: () => void }) {
  * box to type the username into, so it can't happen by a slip of the thumb.
  */
 export function DeleteAccount({ onClose }: { onClose: () => void }) {
+  const reduce = useReduceMotion();
   const theme = useTheme();
   const { profile } = useProfile();
   const climbed = useClimbedRoutes().data?.length ?? 0;
@@ -112,7 +114,7 @@ export function DeleteAccount({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
+    <Modal visible transparent animationType={reduce === false ? 'fade' : 'none'} onRequestClose={onClose} statusBarTranslucent>
       <View style={styles.backdrop}>
         <Pressable accessibilityLabel="Close" style={StyleSheet.absoluteFill} onPress={onClose} />
         <View style={[styles.sheet, { backgroundColor: theme.background }]}>
@@ -140,7 +142,7 @@ export function DeleteAccount({ onClose }: { onClose: () => void }) {
             returnKeyType="done"
             onSubmitEditing={confirm}
           />
-          {deleteAccount.error ? <AppText color="danger">{deleteAccount.error.message}</AppText> : null}
+          {deleteAccount.error ? <AppText role="alert" color="danger">{deleteAccount.error.message}</AppText> : null}
           <View style={styles.buttons}>
             <View style={styles.flex}>
               <ActionButton label="Cancel" onPress={onClose} disabled={deleteAccount.isPending} />
@@ -150,8 +152,9 @@ export function DeleteAccount({ onClose }: { onClose: () => void }) {
                 role="button"
                 onPress={confirm}
                 disabled={!ready}
-                style={({ pressed }) => [styles.danger, { backgroundColor: theme.danger }, !ready && styles.off, pressed && styles.pressed]}>
-                <AppText style={[styles.bold, { color: theme.background }]}>{deleteAccount.isPending ? 'Deleting…' : 'Delete account'}</AppText>
+                aria-busy={deleteAccount.isPending}
+                style={({ pressed }) => [styles.danger, { backgroundColor: ready ? theme.danger : theme.border }, pressed && styles.pressed]}>
+                <AppText style={[styles.bold, { color: ready ? theme.background : theme.textSecondary }]}>{deleteAccount.isPending ? 'Deleting…' : 'Delete account'}</AppText>
               </Pressable>
             </View>
           </View>
@@ -170,7 +173,6 @@ const styles = StyleSheet.create({
   sheetTitle: { fontSize: 24, lineHeight: 28, letterSpacing: -0.7 },
   buttons: { flexDirection: 'row', gap: Spacing.two },
   // Sized like ActionButton, which has no red version.
-  danger: { minHeight: 56, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: Spacing.two },
-  off: { opacity: 0.5 },
+  danger: { minHeight: TapTarget, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: Spacing.two },
   pressed: { opacity: 0.8 },
 });

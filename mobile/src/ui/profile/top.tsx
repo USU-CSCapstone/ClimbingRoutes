@@ -145,7 +145,7 @@ function Stats({
           <MotionPressable
             key={key}
             role="tab"
-            accessibilityState={{ selected: on }}
+            aria-selected={on}
             accessibilityLabel={`${label}: ${value ?? 'not loaded'}`}
             onPress={() => onPick?.(key)}
             {...NO_CLICK_FOCUS}

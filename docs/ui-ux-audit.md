@@ -1,8 +1,8 @@
 # UI and interaction audit
 
-**[#99](https://github.com/USU-CSCapstone/ClimbingRoutes/issues/99) · Commit 1 · Documentation awaiting review.** The source audit covers 36 route files, including five layouts and two implementations of Camera, for 30 distinct page entries. Shared area and climb screens are counted once across Explore, Map and Search. Paths are relative to `mobile/src`. Bare filenames in a row share the preceding file’s directory. [Route tree](../mobile/src/app) · [UI components](../mobile/src/ui)
+**[#99](https://github.com/USU-CSCapstone/ClimbingRoutes/issues/99) · Baseline before the UI changes.** The source audit covers 36 route files, including five layouts and two implementations of Camera, for 30 distinct page entries. Shared area and climb screens are counted once across Explore, Map and Search. Paths are relative to `mobile/src`. Bare filenames in a row share the preceding file’s directory. [Route tree](../mobile/src/app) · [UI components](../mobile/src/ui)
 
-Source findings include missing motion checks and conflicting messages. Commit 2 follows review. Tap area, screen reader behavior and the other checks at the end still need verification during implementation.
+The findings below describe the app at [4febbbc](https://github.com/USU-CSCapstone/ClimbingRoutes/commit/4febbbc). See the [implementation and verification notes](ui-ux-verification.md) for the follow-up.
 
 ## Browser baseline
 
@@ -85,7 +85,7 @@ Start with visible focus in Home and Search, accurate web scan copy and reduced-
 | Editor decisions · `ui/review/wall-details-editor.tsx`, `decision-panel.tsx` | Description editing has a focus border and explicit Save and Cancel. Review decisions disable conflicting actions while busy. | **Keep** the separation of editing and publishing. Check keyboard order, rejection cancellation and failure messages with fixtures. Leave live models untouched. |
 | `/author` · `app/author.tsx` | Development-only desktop tool. Production redirects home. Its old local model source is gone. | **Keep out of scope** for visual changes. Use the current moderator editor as the reference. |
 
-## Verification after approval
+## Verification checklist
 
 - **Web** · Compare 390 × 844 and 1280 × 800 in Light and Dark. Check Auto and resize across 700, 860 and 900. Use long wall names, large text and keyboard-only navigation. Verify hover, focus, press, cancellation, selected, busy and disabled states individually.
 - **Guide** · Visit an area and climb from each tab. Open Date Wall at `/walls/8c45d40d-363d-5a9b-9659-3df50c5d3916` in a WebGL-capable browser. Try a wall without a model, a cached wall offline, no matches and a failed read. Return to the same list or map selection.

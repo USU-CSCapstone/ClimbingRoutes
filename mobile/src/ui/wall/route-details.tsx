@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Spacing } from '@/constants/theme';
 import { useClimb } from '@/data/queries';
 import { ClimbFacts, ClimbText } from '@/ui/climb-details';
-import { CloseButton, Credit, disciplineText, Skeleton } from '@/ui/components';
+import { Button, CloseButton, Credit, disciplineText, Skeleton } from '@/ui/components';
 import { Display } from '@/ui/kit';
 import { AppText } from '@/ui/text';
 import { GradePill, NumberBadge } from '@/ui/wall/parts';
@@ -26,7 +26,6 @@ export function RouteDetailsSheet({
   const climb = useClimb(route.uuid);
   return (
     <Sheet
-      closeLabel="Close route details"
       onClose={onClose}
       share={0.62}
       top={(dismiss) => (
@@ -54,8 +53,17 @@ export function RouteDetailsSheet({
               <Skeleton width="86%" height={16} />
               <Skeleton width="54%" height={16} />
             </View>
-          ) : climb.error ? (
-            <AppText color="danger">{`Couldn't load the details: ${climb.error.message}`}</AppText>
+          ) : climb.error && !climb.data ? (
+            <>
+              <AppText role="alert" color="danger">{`Couldn't load the details: ${climb.error.message}`}</AppText>
+              <Button
+                label={climb.isFetching ? 'Trying…' : 'Try again'}
+                busy={climb.isFetching}
+                icon="refresh"
+                size="small"
+                onPress={() => climb.refetch()}
+              />
+            </>
           ) : !climb.data ? (
             <AppText color="textSecondary">OpenBeta no longer lists this route.</AppText>
           ) : (

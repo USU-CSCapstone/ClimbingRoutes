@@ -3,10 +3,11 @@ import * as ImagePicker from 'expo-image-picker';
 import { useState } from 'react';
 import { Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
 
-import { Spacing } from '@/constants/theme';
+import { Spacing, TapTarget } from '@/constants/theme';
 import { cleanUsername, USERNAME_HINT, usernameProblem } from '@/core/username';
 import { useProfile, useSession, useSetUsername, useUsernameAvailable } from '@/data/auth';
 import { AVATAR_COLORS, DEFAULT_AVATAR_COLOR, useRemoveAvatar, useSetAvatar, useSetAvatarColor } from '@/data/avatar';
+import { useReduceMotion } from '@/hooks/use-reduce-motion';
 import { useTheme } from '@/hooks/use-theme';
 import { tap } from '@/ui/haptics';
 import { Display, NO_CLICK_FOCUS } from '@/ui/home/kit';
@@ -43,6 +44,7 @@ async function pickPhoto(source: Source): Promise<{ uri: string; mimeType?: stri
  * either: profiles are private.
  */
 export function EditProfile() {
+  const reduce = useReduceMotion();
   const theme = useTheme();
   const { session } = useSession();
   const { profile, error: profileError } = useProfile();
@@ -86,23 +88,26 @@ export function EditProfile() {
 
   const colors = (
     <View role="radiogroup" accessibilityLabel="The color behind your letter" style={styles.colors}>
-      {AVATAR_COLORS.map((option) => {
+      {AVATAR_COLORS.map((option, index) => {
         const on = option === color;
         return (
           <Pressable
             key={option}
             role="radio"
-            accessibilityLabel={`Color ${option}`}
-            accessibilityState={{ checked: on }}
+            accessibilityLabel={COLOR_NAMES[index]}
+            disabled={setColor.isPending}
+            aria-checked={on}
+            aria-busy={setColor.isPending && setColor.variables === option}
             onPress={() => {
               if (on) return;
               tap();
               setColor.mutate(option);
             }}
-            hitSlop={4}
             {...NO_CLICK_FOCUS}
-            style={[styles.ring, on && { borderColor: theme.text }]}>
-            <View style={[styles.swatch, { backgroundColor: option, borderColor: theme.border }]} />
+            style={styles.colorTarget}>
+            <View style={[styles.ring, on && { borderColor: theme.text }]}>
+              <View style={[styles.swatch, { backgroundColor: option, borderColor: theme.border }]} />
+            </View>
           </Pressable>
         );
       })}
@@ -123,6 +128,7 @@ export function EditProfile() {
             <ActionButton
               // Beside Remove there's only room for the words.
               icon={hasPhoto ? undefined : 'camera-outline'}
+              busy={setAvatar.isPending}
               label={setAvatar.isPending ? 'Uploading…' : hasPhoto ? 'Change photo' : 'Add a photo'}
               onPress={start}
               disabled={busy}
@@ -131,11 +137,11 @@ export function EditProfile() {
           </View>
           {hasPhoto ? (
             <View style={styles.flex}>
-              <ActionButton label={removeAvatar.isPending ? 'Removing…' : 'Remove'} onPress={() => removeAvatar.mutate()} disabled={busy} />
+              <ActionButton busy={removeAvatar.isPending} label={removeAvatar.isPending ? 'Removing…' : 'Remove'} onPress={() => removeAvatar.mutate()} disabled={busy} />
             </View>
           ) : null}
         </View>
-        {error ? <AppText color="danger">{error}</AppText> : null}
+        {error ? <AppText role="alert" color="danger">{error}</AppText> : null}
         <AppText type="small" color="textSecondary" style={styles.center}>
           Only you see your photo. Profiles are private.
         </AppText>
@@ -155,7 +161,7 @@ export function EditProfile() {
       </View>
 
       {choosing ? (
-        <Modal visible transparent animationType="fade" onRequestClose={() => setChoosing(false)} statusBarTranslucent>
+        <Modal visible transparent animationType={reduce === false ? 'fade' : 'none'} onRequestClose={() => setChoosing(false)} statusBarTranslucent>
           <View style={styles.backdrop}>
             <Pressable accessibilityLabel="Close" style={StyleSheet.absoluteFill} onPress={() => setChoosing(false)} />
             <View style={[styles.sheet, { backgroundColor: theme.background }]}>
@@ -232,11 +238,12 @@ function Username({ current }: { current: string }) {
       ) : (
         <Help>{USERNAME_HINT}</Help>
       )}
-      {renaming ? <ActionButton label={setUsername.isPending ? 'Saving…' : 'Save username'} onPress={save} disabled={!ready} primary /> : null}
+      {renaming ? <ActionButton busy={setUsername.isPending} label={setUsername.isPending ? 'Saving…' : 'Save username'} onPress={save} disabled={!ready} primary /> : null}
     </View>
   );
 }
 
+const COLOR_NAMES = ['Sky blue', 'Green', 'Orange', 'Red', 'Lavender', 'White'];
 const RING = 44;
 
 const styles = StyleSheet.create({
@@ -259,7 +266,8 @@ const styles = StyleSheet.create({
   pictureButtons: { flexDirection: 'row', gap: Spacing.two, alignSelf: 'stretch' },
   block: { gap: Spacing.two },
   letterRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three - Spacing.one, flexWrap: 'wrap' },
-  colors: { flexDirection: 'row', gap: Spacing.one },
+  colors: { flexDirection: 'row', flexWrap: 'wrap', maxWidth: '100%' },
+  colorTarget: { minWidth: RING, minHeight: TapTarget, justifyContent: 'center', borderRadius: RING / 2 },
   // The ring is always there, clear until picked, so picking doesn't shift the row.
   ring: { width: RING, height: RING, borderRadius: RING / 2, borderWidth: 2.5, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center' },
   swatch: { width: RING - 12, height: RING - 12, borderRadius: (RING - 12) / 2, borderWidth: StyleSheet.hairlineWidth * 2 },

@@ -9,6 +9,7 @@ import { Colors, MaxContentWidth, Spacing, TapTarget } from '@/constants/theme';
 import type { Scan, ScanPhoto } from '@/core/capture';
 import { minimumPhotos } from '@/core/scan-plan';
 import { photoUri } from '@/data/scans';
+import { useReduceMotion } from '@/hooks/use-reduce-motion';
 import { useTheme } from '@/hooks/use-theme';
 import { CloseButton, PageTitle } from '@/ui/components';
 import { ActionButton } from '@/ui/scan/controls';
@@ -35,11 +36,11 @@ export function ScanReview({
   onUpload,
 }: {
   scan: Scan;
-  /** A line under the count: photos left out, an error, or what Upload does for now. */
+  /** A line under the count: photos left out or a picking error. */
   note: string | null;
   more: { label: string; icon: IconName; onPress: () => void; busy?: boolean };
   onDelete: (photo: ScanPhoto) => void;
-  onUpload: () => void;
+  onUpload?: () => void;
 }) {
   const theme = useTheme();
   const safe = useSafeAreaInsets();
@@ -72,7 +73,7 @@ export function ScanReview({
                 <AppText color="textSecondary"> · aim for about {scan.plan.target}</AppText>
               ) : null}
             </AppText>
-            {note ? <AppText color="textSecondary">{note}</AppText> : null}
+            {note ? <AppText role="alert" color="textSecondary">{note}</AppText> : null}
           </View>
         }
         ListEmptyComponent={<AppText color="textSecondary">No photos left in this scan.</AppText>}
@@ -85,24 +86,28 @@ export function ScanReview({
           styles.footer,
           { paddingBottom: safe.bottom + Spacing.three, borderTopColor: theme.border, backgroundColor: theme.background },
         ]}>
-        <AppText type="small" color="textSecondary" style={styles.center}>
-          {needed > 0
-            ? `Upload needs at least ${minimum} photos, so ${needed} more to go.`
-            : 'Ready to upload.'}
+        <AppText accessibilityLiveRegion="polite" type="small" color="textSecondary" style={styles.center}>
+          {!onUpload
+            ? `Review only. Choose at least ${minimum} photos in the phone app to upload. Reloading clears this scan.`
+            : needed > 0
+              ? `Upload needs at least ${minimum} photos, so ${needed} more to go.`
+              : 'Ready to upload.'}
         </AppText>
         <View style={styles.buttons}>
           <View style={styles.flex}>
-            <ActionButton label={more.label} icon={more.icon} onPress={more.onPress} disabled={more.busy} />
+            <ActionButton label={more.label} icon={more.icon} onPress={more.onPress} busy={more.busy} />
           </View>
-          <View style={styles.flex}>
-            <ActionButton
-              label="Upload"
-              icon="cloud-upload-outline"
-              primary
-              disabled={needed > 0}
-              onPress={onUpload}
-            />
-          </View>
+          {onUpload ? (
+            <View style={styles.flex}>
+              <ActionButton
+                label="Upload"
+                icon="cloud-upload-outline"
+                primary
+                disabled={needed > 0 || more.busy}
+                onPress={onUpload}
+              />
+            </View>
+          ) : null}
         </View>
       </View>
       {viewing !== null && count > 0 ? (
@@ -156,6 +161,7 @@ function PhotoViewer({
 }) {
   const safe = useSafeAreaInsets();
   const window = useWindowDimensions();
+  const reduce = useReduceMotion();
   const list = useRef<FlatList<ScanPhoto>>(null);
   const [height, setHeight] = useState(0);
   const [shown, setShown] = useState(start);
@@ -166,12 +172,12 @@ function PhotoViewer({
   const photo = scan.photos[index];
 
   function show(i: number) {
-    list.current?.scrollToOffset({ offset: i * width, animated: true });
+    list.current?.scrollToOffset({ offset: i * width, animated: reduce === false });
     setShown(i);
   }
 
   return (
-    <Modal visible animationType="fade" onRequestClose={onClose} statusBarTranslucent>
+    <Modal visible animationType={reduce === false ? 'fade' : 'none'} onRequestClose={onClose} statusBarTranslucent>
       <View style={[styles.viewer, { paddingTop: safe.top, paddingBottom: safe.bottom }]}>
         <StatusBar style="light" />
         <View style={styles.viewerBar}>

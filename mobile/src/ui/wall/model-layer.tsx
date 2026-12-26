@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { lazy, Suspense } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
-import { Colors, Spacing } from '@/constants/theme';
+import { Colors, Spacing, TapTarget } from '@/constants/theme';
 import type { Uuid } from '@/core/types';
 import { DOM_WEBVIEW } from '@/ui/dom';
 import { AppText } from '@/ui/text';
@@ -193,7 +193,7 @@ const styles = StyleSheet.create({
   },
   trackFill: { height: '100%', borderRadius: 3, backgroundColor: ON_DARK.text },
   retry: {
-    minHeight: 48,
+    minHeight: TapTarget,
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.two,

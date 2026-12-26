@@ -5,6 +5,7 @@ import { Animated, Platform, type ScrollView, StyleSheet, useWindowDimensions, V
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { useReduceMotion } from '@/hooks/use-reduce-motion';
 import { useTheme } from '@/hooks/use-theme';
 import { Credit } from '@/ui/components';
 import { GuideTiles } from '@/ui/home/guide-tiles';
@@ -19,7 +20,7 @@ import { VIEWER_BACKGROUND } from '@/ui/wall/model-layer';
 /** From this width the wall sits beside the app's name instead of filling the top of the screen. */
 const WIDE = 700;
 /** The search bar's height while it's stuck to the top, which the page scrolls under. */
-const SEARCH_BAR = 78;
+const SEARCH_BAR = 80;
 
 /**
  * The app's first screen, at / on the phone and the web. On a phone the wall
@@ -28,6 +29,7 @@ const SEARCH_BAR = 78;
  * the guide, the walls that open in 3D, and how a wall gets scanned.
  */
 export default function HomeScreen() {
+  const reduce = useReduceMotion();
   const theme = useTheme();
   const safe = useSafeAreaInsets();
   const focused = useIsFocused();
@@ -44,7 +46,7 @@ export default function HomeScreen() {
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
   const [bodyTop, setBodyTop] = useState(0);
   const [scanTop, setScanTop] = useState(0);
-  const showScanSteps = () => scroller.current?.scrollTo({ y: bodyTop + scanTop - (wide ? Spacing.three : SEARCH_BAR), animated: true });
+  const showScanSteps = () => scroller.current?.scrollTo({ y: bodyTop + scanTop - (wide ? Spacing.three : SEARCH_BAR), animated: reduce === false });
 
   return (
     <View style={[styles.flex, { backgroundColor: theme.background }]}>

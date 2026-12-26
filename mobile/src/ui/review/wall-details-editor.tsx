@@ -56,12 +56,13 @@ export function WallDetailsEditor({ wallUuid }: { wallUuid: Uuid }) {
       <>
         <ActionButton
           icon="create-outline"
+          busy={opening}
           label={opening ? 'Loading…' : 'Edit description'}
           // The form starts from OpenBeta's text too, so it waits for it.
           disabled={!openBeta || opening}
           onPress={open}
         />
-        {openError ? <AppText color="danger">{`${openError} Nothing was changed. Try again.`}</AppText> : null}
+        {openError ? <AppText role="alert" color="danger">{`${openError} Nothing was changed. Try again.`}</AppText> : null}
       </>
     );
   }
@@ -94,9 +95,10 @@ export function WallDetailsEditor({ wallUuid }: { wallUuid: Uuid }) {
           { color: theme.text, backgroundColor: theme.background, borderColor: focused ? theme.accent : theme.border },
         ]}
       />
-      {save.error ? <AppText color="danger">{save.error.message}</AppText> : null}
+      {save.error ? <AppText role="alert" color="danger">{save.error.message}</AppText> : null}
       <ActionButton
         icon="checkmark"
+        busy={save.isPending}
         label={save.isPending ? 'Saving…' : 'Save'}
         onPress={() => save.mutate(wallDetailsToStore(draft.description, openBeta), { onSuccess: close })}
         disabled={save.isPending}

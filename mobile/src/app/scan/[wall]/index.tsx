@@ -1,12 +1,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
 import type { ComponentProps } from 'react';
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 
 import { Spacing, TapTarget } from '@/constants/theme';
 import { useArea } from '@/data/queries';
 import { useTheme } from '@/hooks/use-theme';
 import { Loading, Message } from '@/ui/components';
+import { MotionPressable, PRESS } from '@/ui/motion';
 import { wallHref } from '@/ui/nav';
 import { Page, PageFrame } from '@/ui/page';
 import { scanHref } from '@/ui/scan/controls';
@@ -29,8 +30,9 @@ export default function ScanStartScreen() {
 
   let gate = null;
   if (area.isPending) gate = <Loading />;
-  else if (area.error) gate = <Message title="Couldn't load this wall" detail={area.error.message} />;
-  else if (!area.data) gate = <Message title="Wall not found" />;
+  else if (area.error && !area.data) {
+    gate = <Message title="Couldn't load this wall" detail={area.error.message} onRetry={() => area.refetch()} retrying={area.isFetching} />;
+  } else if (!area.data) gate = <Message title="Wall not found" />;
   else if (!area.data.isLeaf) gate = <Message title="Pick a wall to scan" detail="A scan covers one wall, not a whole area." />;
   if (gate || !area.data) return <PageFrame onClose={close}>{gate}</PageFrame>;
 
@@ -38,8 +40,11 @@ export default function ScanStartScreen() {
     // The first screen of the flow, so it has Close where the others have Back.
     <Page title={scan ? 'Resume scan' : 'Scan this wall'} onClose={close}>
       <AppText color="textSecondary">
-        Photograph <AppText style={styles.wall}>{area.data.name}</AppText>, and the team will make it into a 3D model with its routes drawn
-        on.
+        {web ? (
+          <>Review photos of <AppText style={styles.wall}>{area.data.name}</AppText> here. Use the phone app to upload them for a 3D model.</>
+        ) : (
+          <>Photograph <AppText style={styles.wall}>{area.data.name}</AppText>, and the team will make it into a 3D model with its routes drawn on.</>
+        )}
       </AppText>
       <AppText type="heading" style={styles.question}>
         How do you want to add the photos?
@@ -57,9 +62,9 @@ export default function ScanStartScreen() {
       />
       <LaneOption
         icon="images-outline"
-        title="Upload photos you took"
+        title={web ? 'Review photos on this device' : 'Upload photos you took'}
         detail={
-          web ? 'Pick photos of the wall from your computer.' : "Pick photos of the wall from your phone's library."
+          web ? 'Closing or reloading this page clears the scan. Your original photos stay on your device.' : "Pick photos of the wall from your phone's library."
         }
         onPress={() => router.push(scanHref(wall, 'upload'))}
       />
@@ -83,27 +88,23 @@ function LaneOption({
 }) {
   const theme = useTheme();
   return (
-    <Pressable
+    <MotionPressable
+      press={PRESS.row}
       role="button"
       onPress={onPress}
       disabled={disabled}
-      style={({ pressed }) => [
-        styles.option,
-        { backgroundColor: theme.backgroundElement },
-        pressed && styles.pressed,
-        disabled && styles.disabled,
-      ]}>
+      style={({ hovered }) => [styles.option, { backgroundColor: hovered ? theme.border : theme.backgroundElement }]}>
       <View style={[styles.optionIcon, { backgroundColor: theme.background }]}>
-        <Ionicons name={icon} size={24} color={theme.accent} />
+        <Ionicons name={icon} size={24} color={disabled ? theme.textSecondary : theme.accent} />
       </View>
       <View style={styles.flex}>
-        <AppText style={styles.optionTitle}>{title}</AppText>
+        <AppText color={disabled ? 'textSecondary' : 'text'} style={styles.optionTitle}>{title}</AppText>
         <AppText type="small" color="textSecondary">
           {detail}
         </AppText>
       </View>
       {disabled ? null : <Ionicons name="chevron-forward" size={22} color={theme.textSecondary} />}
-    </Pressable>
+    </MotionPressable>
   );
 }
 
@@ -121,6 +122,4 @@ const styles = StyleSheet.create({
   optionIcon: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
   optionTitle: { fontWeight: '700' },
   flex: { flex: 1 },
-  pressed: { opacity: 0.6 },
-  disabled: { opacity: 0.5 },
 });

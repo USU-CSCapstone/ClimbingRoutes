@@ -4,6 +4,7 @@ import { type ComponentProps, Fragment, type ReactNode, useCallback, useRef, use
 import { FlatList, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { useReduceMotion } from '@/hooks/use-reduce-motion';
 import { useTheme } from '@/hooks/use-theme';
 import { ActionButton } from '@/ui/scan/controls';
 import { AppText } from '@/ui/text';
@@ -47,6 +48,7 @@ const TIPS: Tip[] = [
 /** The full guide: one swipeable card per tip, then "Got it". */
 export function GuideCards({ onDone }: { onDone: () => void }) {
   const theme = useTheme();
+  const reduce = useReduceMotion();
   const list = useRef<FlatList<Tip>>(null);
   const window = useWindowDimensions();
   const [measured, setMeasured] = useState(0);
@@ -65,7 +67,7 @@ export function GuideCards({ onDone }: { onDone: () => void }) {
   );
 
   function show(card: number) {
-    list.current?.scrollToOffset({ offset: card * width, animated: true });
+    list.current?.scrollToOffset({ offset: card * width, animated: reduce === false });
   }
 
   function next() {

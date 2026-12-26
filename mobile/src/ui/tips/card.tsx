@@ -5,8 +5,9 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Animated, Pressable, type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native';
 
-import { Difficulty, Spacing } from '@/constants/theme';
+import { Difficulty, Spacing, TapTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { choiceKeys } from '@/ui/control-keys';
 import { tap } from '@/ui/haptics';
 import { CLIP, Display, Fade, INK, NATIVE_DRIVER, useReduceMotion } from '@/ui/home/kit';
 import { AppText } from '@/ui/text';
@@ -92,7 +93,7 @@ export function Mark({ state }: { state: MarkState }) {
   const reduce = useReduceMotion();
   const [pop] = useState(() => new Animated.Value(1));
   useEffect(() => {
-    if (reduce !== false) return;
+    if (reduce !== false) return pop.setValue(1);
     pop.setValue(0.6);
     const spring = Animated.spring(pop, { toValue: 1, speed: 26, bounciness: 10, useNativeDriver: NATIVE_DRIVER });
     spring.start();
@@ -138,17 +139,20 @@ export function Seg<T extends string>({
   const picked = plain ? { fill: theme.text, ink: theme.background } : { fill: '#FFFFFF', ink: INK };
   const rest = plain ? theme.text : OnModel.text;
   return (
-    <View role="group" aria-label={label} style={[styles.seg, plain ? [styles.segPlain, { backgroundColor: theme.background }] : null]}>
+    <View role="radiogroup" aria-label={label} style={[styles.seg, plain ? [styles.segPlain, { backgroundColor: theme.background }] : null]}>
       {options.map((option) => {
         const on = option.value === value;
         const color = on ? picked.ink : rest;
         return (
           <Pressable
             key={option.value}
-            role="button"
+            role="radio"
+            {...choiceKeys}
             accessibilityLabel={option.label}
-            accessibilityState={{ selected: on }}
-            onPress={() => onChange(option.value)}
+            aria-checked={on}
+            onPress={() => {
+              if (!on) onChange(option.value);
+            }}
             style={({ pressed }) => [styles.segButton, plain && styles.flex, on && { backgroundColor: picked.fill }, pressed && styles.pressed]}>
             {option.glyph ? option.glyph(color) : <AppText style={[styles.segText, { color }]}>{option.text ?? option.label}</AppText>}
           </Pressable>
@@ -173,7 +177,11 @@ export function useDemo(inView: boolean, steps: [number, () => void][]): () => v
   });
   useEffect(() => {
     const now = state.current;
-    if (!inView || now.played || now.used || reduce !== false) return;
+    if (reduce !== false) {
+      now.timers.forEach(clearTimeout);
+      return;
+    }
+    if (!inView || now.played || now.used) return;
     now.played = true;
     // Not cleared when the card leaves view, or a card swiped away mid-demo would be left showing the wrong way.
     now.timers = latest.current.map(([delay], i) =>
@@ -203,7 +211,7 @@ const styles = StyleSheet.create({
   control: { position: 'absolute', left: 0, right: 0, bottom: Spacing.three, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
   seg: { flexDirection: 'row', gap: Spacing.half, padding: Spacing.one, borderRadius: 999, backgroundColor: OnModel.background },
   segPlain: { alignSelf: 'stretch' },
-  segButton: { minWidth: 54, height: 40, paddingHorizontal: 14, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  segButton: { minWidth: 54, minHeight: TapTarget, paddingHorizontal: 14, borderRadius: TapTarget / 2, alignItems: 'center', justifyContent: 'center' },
   segText: { fontSize: 14, lineHeight: 18, fontWeight: '700' },
   pressed: { opacity: 0.75 },
 });

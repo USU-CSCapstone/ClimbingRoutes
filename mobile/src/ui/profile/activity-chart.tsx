@@ -4,7 +4,7 @@ import { Fragment, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Line, Path, Rect, Text as SvgText } from 'react-native-svg';
 
-import { Difficulty, Spacing } from '@/constants/theme';
+import { Difficulty, Spacing, TapTarget } from '@/constants/theme';
 import { type ActivityRange, activityBars } from '@/core/activity';
 import { useTheme } from '@/hooks/use-theme';
 import { NO_CLICK_FOCUS } from '@/ui/kit';
@@ -25,9 +25,6 @@ const BASE = 62;
 const TOP = 18;
 const MAX_BAR = 34;
 const RADIUS = 4;
-/** The switch is drawn this high, and its taps reach out to the 56 a tap needs. */
-const SWITCH_HEIGHT = 32;
-const SWITCH_SLOP = 12;
 
 /** `timestamps` are when each thing happened. A bar of zero is a thin line, and only bars above zero get a number. */
 export function ActivityChart({ label, timestamps }: { label: string; timestamps: string[] }) {
@@ -49,8 +46,7 @@ export function ActivityChart({ label, timestamps }: { label: string; timestamps
               <MotionPressable
                 key={option.value}
                 role="radio"
-                accessibilityState={{ checked: on }}
-                hitSlop={SWITCH_SLOP}
+                aria-checked={on}
                 onPress={() => {
                   if (on) return;
                   tap();
@@ -123,7 +119,7 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.two },
   switch: { flexDirection: 'row', borderRadius: 10, padding: 3 },
   option: {
-    height: SWITCH_HEIGHT - 6,
+    minHeight: TapTarget,
     paddingHorizontal: Spacing.two + Spacing.one,
     borderRadius: 7,
     alignItems: 'center',

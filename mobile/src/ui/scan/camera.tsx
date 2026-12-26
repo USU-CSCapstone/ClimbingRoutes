@@ -354,7 +354,7 @@ function Access({
       <AppText style={[styles.text, styles.muted]}>
         {cameraBlocked
           ? 'Turn on camera access for this app in Settings, then come back.'
-          : 'The camera takes the photos. Your location is saved with each one so the team can find the wall, but the camera works without it.'}
+          : 'The camera takes the photos. With your permission and location enabled in Privacy, the app can save where you stood. The camera works without it.'}
       </AppText>
       <Pressable
         role="button"

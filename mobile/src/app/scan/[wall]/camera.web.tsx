@@ -1,6 +1,6 @@
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 
-import { Message } from '@/ui/components';
+import { Button, Message } from '@/ui/components';
 import { PageFrame } from '@/ui/page';
 import { scanHref } from '@/ui/scan/controls';
 
@@ -14,7 +14,8 @@ export default function CameraScreen() {
     <PageFrame title="Camera" up={scanHref(wall)}>
       <Message
         title="The camera is in the phone app"
-        detail="On the web, you'll pick the photos from your computer instead. That's coming soon."
+        detail="You can review photos on this device. Use the phone app to take or upload photos."
+        action={<Button label="Choose photos" onPress={() => router.replace(scanHref(wall, 'upload'))} />}
       />
     </PageFrame>
   );

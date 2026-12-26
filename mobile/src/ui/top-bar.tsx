@@ -3,7 +3,7 @@ import { type ReactNode, useState } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { MaxContentWidth, Spacing, TapTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { BackButton } from '@/ui/components';
 import { NATIVE_DRIVER } from '@/ui/kit';
@@ -90,7 +90,7 @@ const styles = StyleSheet.create({
   row: {
     width: '100%',
     alignSelf: 'center',
-    height: 48,
+    minHeight: TapTarget,
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.three - Spacing.one,

@@ -77,9 +77,9 @@ export function DrawPanel({
 
   const count = `${points} ${points === 1 ? 'point' : 'points'}`;
   let state;
-  if (note) {
+  if (note && !note.error) {
     state = (
-      <AppText type="small" color={note.error ? 'danger' : 'textSecondary'} numberOfLines={1}>
+      <AppText type="small" role="status" color="textSecondary" numberOfLines={1}>
         {note.text}
       </AppText>
     );
@@ -111,6 +111,11 @@ export function DrawPanel({
 
   return (
     <View style={styles.place}>
+      {note?.error ? (
+        <AppText role="alert" color="danger" style={[styles.error, { backgroundColor: theme.raised }]}>
+          {note.text}
+        </AppText>
+      ) : null}
       <View
         style={[
           styles.pill,
@@ -218,6 +223,7 @@ function PillButton({
 const styles = StyleSheet.create({
   // Across the foot of the model, so the pill can centre itself. Clicks between it and the edges reach the model.
   place: { position: 'absolute', left: 0, right: 0, bottom: Spacing.three, alignItems: 'center', pointerEvents: 'box-none' },
+  error: { maxWidth: '90%', marginBottom: Spacing.two, borderRadius: 12, padding: Spacing.three },
   pill: {
     height: HEIGHT,
     flexDirection: 'row',

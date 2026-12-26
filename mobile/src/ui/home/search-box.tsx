@@ -3,7 +3,7 @@ import { type Href, router } from 'expo-router';
 import { useState } from 'react';
 import { Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
-import { Spacing } from '@/constants/theme';
+import { Spacing, TapTarget } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -15,6 +15,7 @@ import { useTheme } from '@/hooks/use-theme';
 export function SearchBox({ raised }: { raised?: boolean }) {
   const theme = useTheme();
   const dark = useColorScheme() === 'dark';
+  const [focused, setFocused] = useState(false);
   const [text, setText] = useState('');
   const query = text.trim();
 
@@ -31,10 +32,13 @@ export function SearchBox({ raised }: { raised?: boolean }) {
         styles.box,
         { backgroundColor: theme.backgroundElement },
         raised && [styles.raised, { borderColor: theme.border }, !dark && { backgroundColor: theme.background }],
+        focused && { borderColor: theme.accent },
       ]}>
       <Ionicons name="search" size={21} color={theme.textSecondary} />
       <TextInput
         value={text}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
         onChangeText={setText}
         onSubmitEditing={search}
         placeholder="Search routes and areas"
@@ -46,7 +50,7 @@ export function SearchBox({ raised }: { raised?: boolean }) {
         style={[styles.input, { color: theme.text }]}
       />
       {query ? (
-        <Pressable role="button" onPress={search} hitSlop={12} accessibilityLabel="Search">
+        <Pressable role="button" onPress={search} style={({ pressed }) => [styles.end, pressed && styles.pressed]} accessibilityLabel="Search">
           <Ionicons name="arrow-forward-circle" size={30} color={theme.accent} />
         </Pressable>
       ) : null}
@@ -54,9 +58,7 @@ export function SearchBox({ raised }: { raised?: boolean }) {
   );
 }
 
-const HEIGHT = 54;
-/** Twice SEAM_OVERLAP in hero.tsx, so half of it lies over the band. */
-const RAISED_HEIGHT = 56;
+const HEIGHT = TapTarget;
 
 const styles = StyleSheet.create({
   box: {
@@ -66,9 +68,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing.two + Spacing.half,
     paddingLeft: Spacing.three + Spacing.half,
-    paddingRight: Spacing.three - Spacing.one,
+    paddingRight: Spacing.two,
+    borderWidth: 2,
+    borderColor: 'transparent',
   },
-  raised: { height: RAISED_HEIGHT, borderRadius: RAISED_HEIGHT / 2, borderWidth: 1, boxShadow: '0 8px 24px rgba(0, 0, 0, 0.22)' },
-  // No browser focus ring on the web: it drew a hard rectangle inside the pill. ('none' isn't in React Native's types.)
+  raised: { boxShadow: '0 8px 24px rgba(0, 0, 0, 0.22)' },
+  // Show focus around the whole pill, including the search icon.
+  pressed: { opacity: 0.75 },
+  end: { minWidth: TapTarget, minHeight: TapTarget, alignItems: 'center', justifyContent: 'center', marginRight: -Spacing.two },
   input: { flex: 1, fontSize: 17, height: HEIGHT, ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null) },
 });

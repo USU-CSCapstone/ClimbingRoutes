@@ -6,6 +6,7 @@ import { Difficulty, Spacing, TapTarget } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
 import { PageTitle } from '@/ui/components';
+import { sliderKeys } from '@/ui/control-keys';
 import { Toggle } from '@/ui/settings/kit';
 import { AppText } from '@/ui/text';
 import { type CleanUpInfo, type CleanUpState, type CleanUpSummary, type CropSide, type CropTrims, MAX_CROP_TRIM } from '@/viewer/types';
@@ -123,7 +124,7 @@ export function CleanUpPanel({
           <View style={styles.flex}>
             <AppText style={styles.bold}>Crop box</AppText>
             <AppText type="small" color="textSecondary">
-              {state.crop ? 'Drag a ball on the box, or a slider.' : 'Trim the edges of the scan.'}
+              {state.crop ? 'Drag a handle or use the arrow keys on a slider.' : 'Trim the edges of the scan.'}
             </AppText>
           </View>
           <Toggle label="Crop box" value={state.crop != null} onChange={(on) => onChange({ ...state, crop: on ? NO_TRIM : null }, 'crop')} />
@@ -251,18 +252,19 @@ function PanelButton({
   tight?: boolean;
 }) {
   const theme = useTheme();
-  const color = primary ? theme.background : theme.text;
+  const inactive = disabled && !busy;
+  const color = inactive ? theme.textSecondary : primary ? theme.background : theme.text;
   return (
     <Pressable
       role="button"
       onPress={onPress}
       disabled={disabled || busy}
+      aria-busy={busy}
       style={({ pressed }) => [
         styles.button,
         tight && styles.tight,
-        { backgroundColor: primary ? theme.text : theme.backgroundElement },
+        { backgroundColor: inactive ? theme.border : primary ? theme.text : theme.backgroundElement },
         pressed && styles.pressed,
-        disabled && !busy && styles.disabled,
       ]}>
       {busy ? <ActivityIndicator color={color} /> : icon ? <Ionicons name={icon} size={20} color={color} /> : null}
       <AppText numberOfLines={1} style={[styles.buttonText, { color }]}>
@@ -313,7 +315,9 @@ function TrimSlider({
         </AppText>
       </View>
       <View
+        {...sliderKeys(percent, MAX_TRIM, 1, onChange)}
         role="slider"
+        aria-valuetext={`${percent}%`}
         accessibilityLabel={`Trim the ${label.toLowerCase()}`}
         aria-valuemin={0}
         aria-valuemax={MAX_TRIM}
@@ -357,7 +361,7 @@ const styles = StyleSheet.create({
   live: { marginHorizontal: -Spacing.two, paddingHorizontal: Spacing.two, borderRadius: 10 },
   sliderTop: { flexDirection: 'row', justifyContent: 'space-between' },
   sliderLabel: { fontWeight: '600' },
-  track: { height: 32, justifyContent: 'center', cursor: 'pointer' },
+  track: { height: TapTarget, justifyContent: 'center', cursor: 'pointer' },
   untouchable: { pointerEvents: 'none' },
   rail: { position: 'absolute', left: 0, right: 0, height: 4, borderRadius: 2, borderWidth: StyleSheet.hairlineWidth },
   fill: { position: 'absolute', left: 0, height: 4, borderRadius: 2 },
@@ -367,7 +371,7 @@ const styles = StyleSheet.create({
   saved: { fontWeight: '600' },
   row: { flexDirection: 'row', gap: Spacing.two },
   button: {
-    minHeight: 52,
+    minHeight: TapTarget,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -378,5 +382,4 @@ const styles = StyleSheet.create({
   tight: { flex: 1, paddingHorizontal: Spacing.two },
   buttonText: { fontSize: 16.5, lineHeight: 21, fontWeight: '700' },
   pressed: { opacity: 0.8 },
-  disabled: { opacity: 0.5 },
 });

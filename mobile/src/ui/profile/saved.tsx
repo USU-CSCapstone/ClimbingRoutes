@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { type Href, router } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Spacing, TapTarget } from '@/constants/theme';
 import type { SavedRoute } from '@/core/database';
@@ -13,8 +13,10 @@ import { useLatestModel, useRouteLines } from '@/data/models';
 import { useArea } from '@/data/queries';
 import { useTheme } from '@/hooks/use-theme';
 import { disciplineText } from '@/ui/components';
+import { tap } from '@/ui/haptics';
 import { FEATURED_WALL } from '@/ui/home/featured-wall';
-import { CLIP, Display } from '@/ui/home/kit';
+import { CLIP, Display, Pressy } from '@/ui/home/kit';
+import { MotionPressable, PRESS } from '@/ui/motion';
 import { routeOnWall } from '@/ui/profile/climbed';
 import { Busy, Empty, GUTTER, PillButton } from '@/ui/profile/kit';
 import { ActionButton } from '@/ui/scan/controls';
@@ -122,38 +124,41 @@ function WallGroup({ wallUuid, saved, climbedOn }: { wallUuid: string; saved: Sa
           // With a climb to mention there's no room for the type as well.
           const details = (day ? [drawn, `Climbed ${dayLabel(day)}`] : [kind, drawn]).filter(Boolean).join(' · ');
           return (
-            <Pressable
-              key={route.climb_uuid}
-              role="link"
-              accessibilityLabel={[route.name, route.grade ?? 'no grade', details].filter(Boolean).join(', ')}
-              onPress={() => router.push(routeOnWall(wallUuid, route.climb_uuid))}
-              style={({ pressed }) => [styles.row, { borderBottomColor: theme.border }, pressed && { backgroundColor: theme.backgroundElement }]}>
-              <View style={styles.badge}>{found ? <NumberBadge route={found} linesKnown={linesKnown} size={BADGE} /> : null}</View>
-              <View style={styles.flex}>
-                <AppText numberOfLines={1} style={styles.name}>
-                  {route.name}
-                </AppText>
-                {details ? (
-                  <AppText type="small" color="textSecondary" numberOfLines={1}>
-                    {details}
+            <View key={route.climb_uuid} style={[styles.row, { borderBottomColor: theme.border }]}>
+              <MotionPressable
+                role="link"
+                accessibilityLabel={[route.name, route.grade ?? 'no grade', details].filter(Boolean).join(', ')}
+                onPress={() => router.push(routeOnWall(wallUuid, route.climb_uuid))}
+                press={PRESS.row}
+                style={({ hovered, pressed }) => [styles.open, (hovered || pressed) && { backgroundColor: theme.backgroundElement }]}>
+                <View style={styles.badge}>{found ? <NumberBadge route={found} linesKnown={linesKnown} size={BADGE} /> : null}</View>
+                <View style={styles.flex}>
+                  <AppText numberOfLines={1} style={styles.name}>
+                    {route.name}
                   </AppText>
-                ) : null}
-              </View>
-              <Pressable
+                  {details ? (
+                    <AppText type="small" color="textSecondary" numberOfLines={1}>
+                      {details}
+                    </AppText>
+                  ) : null}
+                </View>
+                <GradePill grade={gradeFromText(route.grade)} />
+              </MotionPressable>
+              <Pressy
                 role="button"
                 accessibilityLabel={`Take ${route.name} off your saved routes`}
-                hitSlop={10}
-                onPress={() =>
+                disabled={setSaved.isPending}
+                onPress={() => {
+                  tap();
                   setSaved.mutate({
                     route: { climbUuid: route.climb_uuid, wallUuid, name: route.name, grade: route.grade, wallName: route.wall_name },
                     saved: false,
-                  })
-                }
-                style={({ pressed }) => pressed && styles.pressed}>
+                  });
+                }}
+                style={styles.bookmark}>
                 <Ionicons name="bookmark" size={22} color={theme.accent} />
-              </Pressable>
-              <GradePill grade={gradeFromText(route.grade)} />
-            </Pressable>
+              </Pressy>
+            </View>
           );
         })}
       </View>
@@ -168,17 +173,18 @@ const styles = StyleSheet.create({
   still: { position: 'absolute', aspectRatio: FEATURED_WALL.aspect },
   wallName: { fontSize: 20, lineHeight: 26, letterSpacing: -0.5 },
   rows: { borderTopWidth: StyleSheet.hairlineWidth },
-  row: {
+  row: { flexDirection: 'row', alignItems: 'center', borderBottomWidth: StyleSheet.hairlineWidth },
+  open: {
+    flex: 1,
     minHeight: TapTarget + Spacing.one,
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.three - Spacing.one,
-    paddingHorizontal: GUTTER,
+    paddingLeft: GUTTER,
     paddingVertical: Spacing.two,
-    borderBottomWidth: StyleSheet.hairlineWidth,
   },
+  bookmark: { width: TapTarget, minHeight: TapTarget, justifyContent: 'center', alignItems: 'center' },
   badge: { width: BADGE, height: BADGE },
   name: { fontWeight: '600' },
-  pressed: { opacity: 0.6 },
   note: { paddingHorizontal: GUTTER, paddingVertical: Spacing.three - Spacing.half },
 });

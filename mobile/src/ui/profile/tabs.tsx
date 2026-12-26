@@ -1,8 +1,9 @@
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Animated, ScrollView, StyleSheet, View } from 'react-native';
 
-import { Spacing } from '@/constants/theme';
+import { Spacing, TapTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { Display, NO_CLICK_FOCUS } from '@/ui/home/kit';
+import { MotionPressable } from '@/ui/motion';
 import { GUTTER } from '@/ui/profile/kit';
 import { AppText } from '@/ui/text';
 
@@ -31,24 +32,34 @@ export function ProfileTabs({
   const theme = useTheme();
   return (
     <View style={[styles.bar, { borderBottomColor: theme.border }]}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
+      <ScrollView role="tablist" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
         {TABS.map(({ key, label }) => {
           const on = key === value;
           const count = counts[key];
-          const color = on ? theme.text : theme.textSecondary;
           return (
-            <Pressable
+            <MotionPressable
               key={key}
               role="tab"
-              accessibilityState={{ selected: on }}
+              aria-selected={on}
               accessibilityLabel={count == null ? label : `${label}, ${count}`}
               onPress={() => onChange(key)}
               {...NO_CLICK_FOCUS}
-              style={[styles.tab, !on && styles.off]}>
-              <Display style={[styles.label, { color }]}>{label}</Display>
-              {count == null ? null : <AppText style={[styles.count, { color }]}>({count})</AppText>}
-              {on ? <View style={[styles.underline, { backgroundColor: theme.text }]} /> : null}
-            </Pressable>
+              style={styles.tab}>
+              {({ hovered, by }) => {
+                const color = on || hovered ? theme.text : theme.textSecondary;
+                return (
+                  <>
+                    <Display style={[styles.label, { color }]}>{label}</Display>
+                    {count == null ? null : (
+                      <Animated.View style={{ transform: [{ translateY: by(-2) }, { scale: by(1.06, 1) }] }}>
+                        <AppText style={[styles.count, { color }]}>({count})</AppText>
+                      </Animated.View>
+                    )}
+                    {on || hovered ? <View style={[styles.underline, { backgroundColor: on ? theme.text : theme.border }]} /> : null}
+                  </>
+                );
+              }}
+            </MotionPressable>
           );
         })}
       </ScrollView>
@@ -59,8 +70,7 @@ export function ProfileTabs({
 const styles = StyleSheet.create({
   bar: { borderBottomWidth: StyleSheet.hairlineWidth },
   row: { paddingHorizontal: GUTTER, gap: Spacing.three + Spacing.half },
-  tab: { height: 48, flexDirection: 'row', alignItems: 'center', gap: Spacing.one + 1 },
-  off: { opacity: 0.6 },
+  tab: { minHeight: TapTarget, flexDirection: 'row', alignItems: 'center', gap: Spacing.one + 1 },
   label: { fontSize: 20, lineHeight: 26, letterSpacing: -0.5 },
   count: { fontSize: 16, lineHeight: 26, fontWeight: '600', fontVariant: ['tabular-nums'] },
   underline: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 3, borderRadius: 2 },

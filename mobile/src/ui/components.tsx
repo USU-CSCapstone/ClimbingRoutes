@@ -113,21 +113,22 @@ export function Button({
   return (
     <Pressy
       role="button"
-      accessibilityLabel={accessibilityLabel}
-      accessibilityState={{ disabled: disabled || busy, busy }}
+      accessibilityLabel={accessibilityLabel ?? label}
+      aria-busy={busy}
       disabled={disabled || busy}
       onPress={onPress}
-      hitSlop={small ? 8 : 4}
-      style={[styles.button, small && styles.buttonSmall, { backgroundColor: colors.bg }, style]}>
-      {busy ? (
-        <ActivityIndicator size="small" color={colors.fg} />
-      ) : icon ? (
-        <Ionicons name={icon} size={small ? 17 : 20} color={colors.fg} />
-      ) : null}
-      <AppText numberOfLines={1} style={[styles.buttonText, small && styles.buttonTextSmall, { color: colors.fg }]}>
-        {label}
-      </AppText>
-      {trailingIcon ? <Ionicons name={trailingIcon} size={small ? 15 : 17} color={colors.fg} /> : null}
+      style={[styles.target, style]}>
+      <View style={[styles.button, small && styles.buttonSmall, { backgroundColor: colors.bg }]}>
+        {busy ? (
+          <ActivityIndicator size="small" color={colors.fg} />
+        ) : icon ? (
+          <Ionicons name={icon} size={small ? 17 : 20} color={colors.fg} />
+        ) : null}
+        <AppText style={[styles.buttonText, small && styles.buttonTextSmall, { color: colors.fg }]}>
+          {label}
+        </AppText>
+        {trailingIcon ? <Ionicons name={trailingIcon} size={small ? 15 : 17} color={colors.fg} /> : null}
+      </View>
     </Pressy>
   );
 }
@@ -163,7 +164,7 @@ export function IconButton({
   size?: number;
   disabled?: boolean;
   /**
-   * On the web it grows under the mouse with a soft shadow, and the icon
+   * On the web it grows under the mouse and the icon
    * nudges the way it points (left for Back), as on the moderator's Settings.
    * Off elsewhere.
    */
@@ -178,59 +179,36 @@ export function IconButton({
     raised: { bg: theme.background, fg: theme.text },
     glass: { bg: OnModel.background, fg: OnModel.text },
   }[variant];
-  // Small on screen, but as easy to hit as anything else.
-  const hitSlop = Math.max(4, Math.round((TapTarget - size) / 2));
-  const look = [
-    styles.iconButton,
-    { width: size, height: size, borderRadius: size / 2, backgroundColor: colors.bg },
-    variant === 'raised' && styles.raised,
-    disabled && styles.faded,
-  ];
-  if (lively || spin) {
-    const glass = variant === 'glass';
-    return (
-      <MotionPressable
-        role="button"
-        accessibilityLabel={label}
-        accessibilityState={{ disabled }}
-        disabled={disabled}
-        onPress={onPress}
-        hitSlop={hitSlop}
-        press={PRESS.round}
-        grow={1.1}
-        shadow={glass ? '0 5px 14px rgba(0, 0, 0, 0.35)' : '0 4px 12px rgba(0, 0, 0, 0.14)'}
-        radius={size / 2}
-        style={({ hovered }) => [
-          look,
-          // The border color, part see-through: a shade darker than the button's own grey.
-          hovered && variant === 'plain' && { backgroundColor: `${theme.border}8C` },
-          // Brighter glass under the mouse.
-          hovered && glass && styles.glassHover,
-        ]}>
-        {({ by, hover }) => (
+  const glass = variant === 'glass';
+  return (
+    <MotionPressable
+      role="button"
+      accessibilityLabel={label}
+      disabled={disabled}
+      onPress={onPress}
+      press={PRESS.round}
+      grow={lively || spin ? 1.1 : 1}
+      style={styles.iconTarget}>
+      {({ by, hover, hovered }) => (
+        <View
+          style={[
+            styles.iconButton,
+            { width: size, height: size, borderRadius: size / 2, backgroundColor: colors.bg },
+            variant === 'raised' && styles.raised,
+            hovered && (glass ? styles.glassHover : { backgroundColor: theme.border }),
+            disabled && { backgroundColor: theme.backgroundElement },
+          ]}>
           <Animated.View
             style={{
               transform: spin
                 ? [{ rotate: hover.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '150deg'] }) }]
-                : [{ translateX: by(icon.includes('back') ? -2.5 : 2.5) }],
+                : [{ translateX: by(lively ? (icon.includes('back') ? -2.5 : 2.5) : 0) }],
             }}>
-            <Ionicons name={icon} size={Math.round(size * 0.5)} color={colors.fg} />
+            <Ionicons name={icon} size={Math.round(size * 0.5)} color={disabled ? theme.textSecondary : colors.fg} />
           </Animated.View>
-        )}
-      </MotionPressable>
-    );
-  }
-  return (
-    <Pressy
-      role="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled }}
-      disabled={disabled}
-      onPress={onPress}
-      hitSlop={hitSlop}
-      style={look}>
-      <Ionicons name={icon} size={Math.round(size * 0.5)} color={colors.fg} />
-    </Pressy>
+        </View>
+      )}
+    </MotionPressable>
   );
 }
 
@@ -297,15 +275,23 @@ export function LinkRow({
   dimmed?: boolean;
 }) {
   const theme = useTheme();
+  const [hovered, setHovered] = useState(false);
   const opens = chevron === 'forward' || chevron === 'none';
   return (
     // A plain Pressable rather than <Link asChild>: on the web the link wrapper drops the row's layout.
     <Pressable
       role={opens ? 'link' : 'button'}
       accessibilityLabel={accessibilityLabel}
-      accessibilityState={opens ? (selected ? { selected } : undefined) : { expanded: chevron === 'up' }}
+      aria-selected={opens && selected ? true : undefined}
+      aria-expanded={opens ? undefined : chevron === 'up'}
       onPress={onPress ?? (href ? () => router.push(href) : undefined)}
-      style={({ pressed }) => [styles.row, (pressed || selected) && { backgroundColor: theme.backgroundElement }]}>
+      onHoverIn={() => setHovered(true)}
+      onHoverOut={() => setHovered(false)}
+      style={({ pressed }) => [
+        styles.row,
+        hovered && { backgroundColor: theme.raised },
+        (pressed || selected) && { backgroundColor: theme.backgroundElement },
+      ]}>
       {leading ? <View style={[styles.rowLeading, dimmed && styles.faded]}>{leading}</View> : null}
       <View style={[styles.rowBody, divider && { borderBottomColor: theme.border, borderBottomWidth: StyleSheet.hairlineWidth }]}>
         <View style={[styles.rowText, dimmed && styles.faded]}>
@@ -378,7 +364,7 @@ export function Skeleton({ width, height, radius = 8, style }: { width: number |
   const reduce = useReduceMotion();
   const [pulse] = useState(() => new Animated.Value(1));
   useEffect(() => {
-    if (reduce !== false) return;
+    if (reduce !== false) return pulse.setValue(1);
     const loop = Animated.loop(
       Animated.sequence([
         Animated.timing(pulse, { toValue: 0.45, duration: 700, useNativeDriver: NATIVE_DRIVER }),
@@ -435,11 +421,15 @@ export function Message({
   detail,
   icon = 'information-circle-outline',
   action,
+  onRetry,
+  retrying,
 }: {
   title: string;
   detail?: string;
   icon?: IconName;
   action?: ReactNode;
+  onRetry?: () => void;
+  retrying?: boolean;
 }) {
   const theme = useTheme();
   return (
@@ -454,6 +444,7 @@ export function Message({
         </AppText>
       ) : null}
       {action ? <View style={styles.messageAction}>{action}</View> : null}
+      {onRetry ? <Button label={retrying ? 'Trying…' : 'Try again'} busy={retrying} icon="refresh" onPress={onRetry} size="small" /> : null}
     </View>
   );
 }
@@ -538,7 +529,7 @@ export function Breadcrumb({ path, endsAtWall }: { path: Crumb[]; endsAtWall?: b
         style={[styles.crumbs, whole && styles.crumbsOpen, !measured && styles.unseen]}>
         {first > 0 ? (
           <>
-            <Pressable role="button" accessibilityLabel="Show the whole path" onPress={() => setWhole(true)} hitSlop={12}>
+            <Pressable role="button" accessibilityLabel="Show the whole path" onPress={() => setWhole(true)} style={styles.crumbTarget}>
               <AppText color="textSecondary" style={styles.crumbText}>
                 …
               </AppText>
@@ -553,8 +544,7 @@ export function Breadcrumb({ path, endsAtWall }: { path: Crumb[]; endsAtWall?: b
             <Pressable
               role="link"
               onPress={() => open(c, Boolean(endsAtWall) && first + i === path.length - 1)}
-              hitSlop={8}
-              style={i === shown.length - 1 && !whole ? styles.crumbLast : null}>
+              style={[styles.crumbTarget, i === shown.length - 1 && !whole && styles.crumbLast]}>
               {({ pressed }) => (
                 <AppText numberOfLines={whole ? undefined : 1} color="textSecondary" style={[styles.crumbText, pressed && { color: theme.text }]}>
                   {c.name}
@@ -576,7 +566,7 @@ export function LongText({ text, lines = 4 }: { text: string; lines?: number }) 
   const long = text.length > LONG_TEXT;
   const [open, setOpen] = useState(false);
   return (
-    <Pressable disabled={!long} onPress={() => setOpen((o) => !o)} accessibilityRole={long ? 'button' : undefined}>
+    <Pressable aria-expanded={long ? open : undefined} disabled={!long} onPress={() => setOpen((o) => !o)} accessibilityRole={long ? 'button' : undefined}>
       <AppText numberOfLines={long && !open ? lines : undefined} style={styles.longText}>
         {text}
       </AppText>
@@ -652,8 +642,10 @@ const styles = StyleSheet.create({
   tabTitle: { ...contentWidth, paddingHorizontal: Spacing.three, paddingBottom: Spacing.one },
   sectionHeader: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: Spacing.two },
   facts: { fontSize: 15.5, lineHeight: 21, fontWeight: '600' },
+  target: { minHeight: TapTarget, justifyContent: 'center', borderRadius: TapTarget / 2 },
   button: {
-    height: 52,
+    minHeight: TapTarget,
+    paddingVertical: Spacing.two,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -661,10 +653,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.four - Spacing.one,
     borderRadius: 26,
   },
-  buttonSmall: { height: 40, borderRadius: 20, paddingHorizontal: Spacing.three, gap: 6 },
-  buttonText: { fontSize: 16.5, lineHeight: 21, fontWeight: '700' },
+  buttonSmall: { minHeight: 40, borderRadius: 20, paddingHorizontal: Spacing.three, gap: 6 },
+  buttonText: { flexShrink: 1, textAlign: 'center', fontSize: 16.5, lineHeight: 21, fontWeight: '700' },
   buttonTextSmall: { fontSize: 14.5, lineHeight: 19 },
   faded: { opacity: 0.4 },
+  iconTarget: { minWidth: TapTarget, minHeight: TapTarget, alignItems: 'center', justifyContent: 'center', borderRadius: TapTarget / 2 },
   iconButton: { alignItems: 'center', justifyContent: 'center' },
   raised: { boxShadow: '0 2px 10px rgba(0, 0, 0, 0.18)' },
   glassHover: { backgroundColor: 'rgba(48, 50, 56, 0.92)' },
@@ -710,8 +703,9 @@ const styles = StyleSheet.create({
   crumbFrame: { overflow: 'hidden' },
   // Wide enough that no name wraps or shrinks while it's measured.
   crumbMeasure: { position: 'absolute', top: 0, left: 0, width: 4000, flexDirection: 'row', alignItems: 'flex-start', opacity: 0 },
-  crumbs: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  crumbs: { flexDirection: 'row', alignItems: 'center', columnGap: 6 },
   crumbsOpen: { flexWrap: 'wrap' },
+  crumbTarget: { minHeight: TapTarget, justifyContent: 'center' },
   crumbLast: { flexShrink: 1 },
   crumbText: { fontSize: 14.5, lineHeight: 20, fontWeight: '600' },
   unseen: { opacity: 0 },

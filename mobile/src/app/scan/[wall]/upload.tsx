@@ -23,7 +23,7 @@ export default function UploadScreen() {
   const theme = useTheme();
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
-  const from = Platform.OS === 'web' ? 'your computer' : "your phone's photo library";
+  const web = Platform.OS === 'web';
 
   async function choose() {
     setBusy(true);
@@ -47,20 +47,21 @@ export default function UploadScreen() {
   }
 
   return (
-    <Page title="Upload photos" up={scanHref(wall)}>
+    <Page title={web ? 'Review photos' : 'Upload photos'} up={scanHref(wall)}>
       <AppText>
-        Choose the photos of this wall from {from}. You can pick them all at once, and you&apos;ll need at least{' '}
-        {UNKNOWN_SIZE_MINIMUM}.
+        {web
+          ? 'Choose photos to review here. Closing or reloading this page clears the scan. To upload, select the photos in the phone app.'
+          : `Choose photos of this wall from your phone’s library. You can pick them all at once. You’ll need at least ${UNKNOWN_SIZE_MINIMUM}.`}
       </AppText>
       <ActionButton
         label={busy ? 'Adding photos…' : 'Choose photos'}
         icon="images-outline"
         primary
-        disabled={busy}
+        busy={busy}
         onPress={choose}
       />
       {note ? (
-        <AppText type="small" color="danger" style={styles.center}>
+        <AppText role="alert" type="small" color="danger" style={styles.center}>
           {note}
         </AppText>
       ) : null}

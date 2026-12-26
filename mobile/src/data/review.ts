@@ -95,7 +95,7 @@ export function usePublishedWallList() {
   });
   // Walls whose name isn't known yet go last, rather than jumping around as names arrive.
   walls.sort((a, b) => (a.name == null ? (b.name == null ? 0 : 1) : b.name == null ? -1 : a.name.localeCompare(b.name)));
-  return { walls: query.data ? walls : undefined, isPending: query.isPending, error: query.error };
+  return { walls: query.data ? walls : undefined, isPending: query.isPending, error: query.error, refetch: query.refetch, isFetching: query.isFetching };
 }
 
 /** The server's cap on rows in one response (max_rows in supabase/config.toml). */
@@ -220,7 +220,7 @@ export function useEditedWalls(userId: string, enabled: boolean) {
   });
   const areas = useAreas((query.data ?? []).map((w) => w.wallUuid));
   const walls = query.data?.map((w, i): EditedWall => ({ ...w, name: areas[i]?.name ?? null }));
-  return { walls, error: query.error };
+  return { walls, error: query.error, refetch: query.refetch, isFetching: query.isFetching };
 }
 
 interface MyLine {

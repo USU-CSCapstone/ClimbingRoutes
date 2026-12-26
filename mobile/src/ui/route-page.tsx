@@ -28,7 +28,7 @@ import { TopBar, usePageScroll } from '@/ui/top-bar';
  * description first, and the way to its wall, in 3D when the wall has a model.
  */
 export function RoutePage({ uuid }: { uuid: Uuid }) {
-  const { data: climb, isPending, error } = useClimb(uuid);
+  const { data: climb, isPending, error, refetch, isRefetching } = useClimb(uuid);
   const hrefs = useHrefs();
   const page = usePageScroll();
   const wall = climb?.path.at(-1);
@@ -37,8 +37,11 @@ export function RoutePage({ uuid }: { uuid: Uuid }) {
 
   let body;
   if (isPending) body = <Loading />;
-  else if (error) body = <Message icon="cloud-offline-outline" title="Couldn't load this route" detail={error.message} />;
-  else if (!climb) body = <Message icon="help-circle-outline" title="Route not found" />;
+  else if (error && !climb) {
+    body = (
+      <Message icon="cloud-offline-outline" title="Couldn't load this route" detail={error.message} onRetry={() => refetch()} retrying={isRefetching} />
+    );
+  } else if (!climb) body = <Message icon="help-circle-outline" title="Route not found" />;
   else {
     const kind = disciplineText(climb.disciplines);
     body = (

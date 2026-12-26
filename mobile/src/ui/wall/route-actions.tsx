@@ -3,19 +3,18 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 
-import { Difficulty, Spacing } from '@/constants/theme';
+import { Difficulty, Spacing, TapTarget } from '@/constants/theme';
 import { dayLabel, dayName, shiftDay, today } from '@/core/days';
 import { useUserId } from '@/data/auth';
 import { type RouteRef, useClimbedRoutes, useRemoveClimbed, useSavedRoutes, useSetClimbed, useSetSaved } from '@/data/logbook';
 import { useColorScheme } from '@/hooks/use-color-scheme';
+import { useReduceMotion } from '@/hooks/use-reduce-motion';
 import { useTheme } from '@/hooks/use-theme';
 import { IconButton } from '@/ui/components';
 import { tap } from '@/ui/haptics';
 import { ActionButton } from '@/ui/scan/controls';
 import { AppText } from '@/ui/text';
 import type { ShownRoute, WallInfo } from '@/ui/wall/types';
-
-const HEIGHT = 38;
 
 /**
  * A route's two buttons for the signed-in climber: a bookmark that saves it,
@@ -59,20 +58,23 @@ export function RouteActions({ wall, route, roomy }: { wall: WallInfo; route: Sh
       <Pressable
         role="button"
         accessibilityLabel={saved ? `Take ${route.name} off your saved routes` : `Save ${route.name}`}
-        accessibilityState={{ selected: saved }}
+        aria-selected={saved}
+        aria-busy={setSaved.isPending}
+        disabled={setSaved.isPending}
         onPress={toggleSaved}
-        hitSlop={6}
         style={({ pressed }) => [styles.save, saved ? { backgroundColor: blue.bg, borderColor: blue.bg } : outline, pressed && styles.pressed]}>
         <Ionicons name={saved ? 'bookmark' : 'bookmark-outline'} size={19} color={saved ? blue.text : theme.text} />
       </Pressable>
       <Pressable
         role="button"
         accessibilityLabel={climbedOn ? `Climbed ${dayLabel(climbedOn)}. Change the day or remove it` : `Mark ${route.name} climbed today`}
+        aria-selected={!!climbedOn}
+        aria-busy={setClimbed.isPending}
+        disabled={setClimbed.isPending}
         onPress={climbed}
-        hitSlop={6}
         style={({ pressed }) => [styles.climbed, climbedOn ? { backgroundColor: green.bg, borderColor: green.bg } : outline, pressed && styles.pressed]}>
         <Ionicons name={climbedOn ? 'checkmark-circle' : 'checkmark-circle-outline'} size={19} color={climbedOn ? green.text : theme.text} />
-        <AppText numberOfLines={1} style={[styles.climbedText, { color: climbedOn ? green.text : theme.text }]}>
+        <AppText style={[styles.climbedText, { color: climbedOn ? green.text : theme.text }]}>
           {climbedOn ? (roomy ? `Climbed ${dayLabel(climbedOn)}` : dayLabel(climbedOn)) : 'Climbed it'}
         </AppText>
       </Pressable>
@@ -104,6 +106,7 @@ function ClimbedSheet({
   onClose: () => void;
 }) {
   const theme = useTheme();
+  const reduce = useReduceMotion();
   const [picked, setPicked] = useState(day);
   const latest = today();
 
@@ -113,7 +116,7 @@ function ClimbedSheet({
   }
 
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
+    <Modal visible transparent animationType={reduce === false ? 'fade' : 'none'} onRequestClose={onClose} statusBarTranslucent>
       <View style={styles.backdrop}>
         <Pressable accessibilityLabel="Close" style={StyleSheet.absoluteFill} onPress={onClose} />
         <View style={[styles.sheet, { backgroundColor: theme.background }]}>
@@ -154,15 +157,14 @@ function ClimbedSheet({
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   pressed: { opacity: 0.7 },
-  save: { width: HEIGHT, height: HEIGHT, borderRadius: HEIGHT / 2, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
+  save: { width: TapTarget, height: TapTarget, borderRadius: TapTarget / 2, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
   climbed: {
-    height: HEIGHT,
+    height: TapTarget,
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.one + Spacing.half,
-    paddingLeft: Spacing.two + Spacing.half,
-    paddingRight: Spacing.three - Spacing.one,
-    borderRadius: HEIGHT / 2,
+    paddingHorizontal: Spacing.two,
+    borderRadius: TapTarget / 2,
     borderWidth: 1.5,
     flexShrink: 1,
   },

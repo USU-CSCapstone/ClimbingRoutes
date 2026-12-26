@@ -46,7 +46,7 @@ export function Downloads() {
       ) : (
         <>
           <View>
-            <Display style={styles.total}>{models.length ? megabytes(total) : 'Nothing yet'}</Display>
+            <Display role="status" accessibilityLiveRegion="polite" style={styles.total}>{models.length ? megabytes(total) : 'Nothing yet'}</Display>
             <AppText color="textSecondary">
               {models.length === 0
                 ? 'No walls are kept on this device.'

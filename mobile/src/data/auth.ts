@@ -93,6 +93,7 @@ export function useProfile() {
     profile: userId ? (query.data ?? null) : null,
     loading: loading || (userId != null && query.isPending),
     error: query.error,
+    isFetching: query.isFetching,
     refetch: query.refetch,
   };
 }

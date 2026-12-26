@@ -1,11 +1,10 @@
-// Hover and press motion for the moderator's Profile and Settings (#84). One
-// pressable that gives under the finger and, on the web, lifts, slides or grows
-// under the mouse with a soft spring. It's opt-in: other pages keep their own
-// feedback. With less motion asked for, only the tints change.
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import { Animated, Platform, Pressable, type PressableProps, type StyleProp, StyleSheet, type ViewStyle } from 'react-native';
 
-import { NATIVE_DRIVER, useReduceMotion } from '@/ui/kit';
+import { useReduceMotion } from '@/hooks/use-reduce-motion';
+import { choiceKeys } from '@/ui/control-keys';
+
+export const NATIVE_DRIVER = Platform.OS !== 'web';
 
 /** About 200 ms to arrive, with a small overshoot: lively, short of a bounce. */
 const HOVER_SPRING = { stiffness: 380, damping: 26, mass: 1 };
@@ -61,31 +60,43 @@ export function MotionPressable({
   style?: StyleProp<ViewStyle> | ((state: MotionState) => StyleProp<ViewStyle>);
   children: ReactNode | ((motion: Motion) => ReactNode);
 }) {
-  const still = useReduceMotion() === true;
+  const reduce = useReduceMotion();
+  const disabled = Boolean(rest.disabled);
+  const still = reduce !== false || disabled;
   const [hovered, setHovered] = useState(false);
   const [pressed, setPressed] = useState(false);
   const [hover] = useState(() => new Animated.Value(0));
   const [held] = useState(() => new Animated.Value(0));
-  const spring = (value: Animated.Value, toValue: number, config: typeof HOVER_SPRING) =>
-    Animated.spring(value, { toValue, ...config, useNativeDriver: NATIVE_DRIVER }).start();
   const by = (to: number, restAt = 0) => hover.interpolate({ inputRange: [0, 1], outputRange: [restAt, to] });
 
-  // The springs run only when they're wanted, so with less motion asked for everything stays put.
+  // Stop active springs too if the user changes the preference mid-press.
+  useEffect(() => {
+    if (still) {
+      hover.setValue(0);
+      held.setValue(0);
+    }
+  }, [still, hover, held]);
+
   function hoverTo(on: boolean) {
-    // A phone or an iPad with a mouse could hover too, but the motion is for the web.
-    if (Platform.OS !== 'web') return;
+    if (Platform.OS !== 'web' || disabled) return;
     setHovered(on);
-    if (!still) spring(hover, on ? 1 : 0, HOVER_SPRING);
+    if (!still) Animated.spring(hover, { toValue: on ? 1 : 0, ...HOVER_SPRING, useNativeDriver: NATIVE_DRIVER }).start();
   }
   function pressTo(on: boolean) {
+    if (disabled) return;
     setPressed(on);
-    if (!still) spring(held, on ? 1 : 0, PRESS_SPRING);
+    if (!still) Animated.spring(held, { toValue: on ? 1 : 0, ...PRESS_SPRING, useNativeDriver: NATIVE_DRIVER }).start();
   }
 
-  const state = { hovered, pressed };
+  // Disabling a pressed control can cancel its release event.
+  if (disabled && pressed) setPressed(false);
+  if (disabled && hovered) setHovered(false);
+
+  const state = { hovered: hovered && !pressed && !disabled, pressed: pressed && !disabled };
   const scale = Animated.multiply(by(grow, 1), held.interpolate({ inputRange: [0, 1], outputRange: [1, press] }));
   return (
     <AnimatedPressable
+      {...(rest.role === 'switch' || rest.role === 'radio' || rest.role === 'checkbox' || rest.role === 'tab' ? choiceKeys : {})}
       {...rest}
       onHoverIn={(e) => {
         hoverTo(true);
@@ -106,7 +117,8 @@ export function MotionPressable({
       style={[
         typeof style === 'function' ? style(state) : style,
         // Above its neighbours while lifted, so its shadow isn't cut by the next row.
-        hovered && styles.above,
+        state.hovered && styles.above,
+        state.pressed && styles.pressed,
         { transform: [{ translateX: by(slide) }, { translateY: by(-lift) }, { scale }] },
       ]}>
       {shadow && !still ? (
@@ -119,5 +131,6 @@ export function MotionPressable({
 
 const styles = StyleSheet.create({
   above: { zIndex: 1 },
+  pressed: { opacity: 0.8 },
   untouchable: { pointerEvents: 'none' },
 });

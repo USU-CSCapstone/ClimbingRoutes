@@ -73,8 +73,11 @@ export function AreaView({ uuid, root }: { uuid: Uuid; root?: boolean }) {
 
   let body;
   if (isPending) body = <Loading />;
-  else if (error) body = <Message icon="cloud-offline-outline" title="Couldn't load this area" detail={error.message} />;
-  else if (!area) body = <Message icon="help-circle-outline" title="Area not found" />;
+  else if (error && !area) {
+    body = (
+      <Message icon="cloud-offline-outline" title="Couldn't load this area" detail={error.message} onRetry={() => refetch()} retrying={isRefetching} />
+    );
+  } else if (!area) body = <Message icon="help-circle-outline" title="Area not found" />;
   else if (area.isLeaf) body = <Loading />;
   else {
     // Routes keep their topo number when others are filtered out.
