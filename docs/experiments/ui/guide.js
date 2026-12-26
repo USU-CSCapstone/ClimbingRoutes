@@ -390,7 +390,10 @@ function showLines(on) {
   main.querySelector('.viewer').classList.toggle('hidden-lines',!on);
 }
 
+// A surrounding navigation study can own page transitions and reuse the wall controls.
+let handlePageAction;
 function act(action) {
+  if (handlePageAction?.(action)) return;
   const [key,value] = action.split('-');
   const route = routes[Number(value)-1];
   switch (key) {
@@ -456,8 +459,8 @@ document.addEventListener('click',e=>{
   if (control && !control.closest('.zoomed .hit')) act(control.dataset.go);
 });
 document.addEventListener('keydown',e=>{
-  if (sheet.open || e.ctrlKey || e.metaKey || e.altKey) return;
-  if (e.key === '/') { e.preventDefault(); openSheet('search'); }
+  if (sheet.open || e.ctrlKey || e.metaKey || e.altKey || e.target.matches('input')) return;
+  if (e.key === '/') { e.preventDefault(); act('search'); }
   if (readingWall && e.key==='Escape' && !isScope) act('back');
   if (readingWall && ['ArrowLeft','ArrowRight'].includes(e.key)) {
     const dir = e.key==='ArrowRight' ? 1 : -1;
@@ -477,4 +480,4 @@ main.addEventListener('pointermove',e=>{
   fit();
 });
 main.addEventListener('lostpointercapture',()=>drag=null);
-drawMain();
+if (issue !== 'journey') drawMain();

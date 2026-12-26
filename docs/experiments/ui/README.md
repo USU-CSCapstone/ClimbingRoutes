@@ -1,5 +1,7 @@
 # Choosing a climb at Date Wall
 
+[Try round 2 with Home and five tabs](journey.html) · [How the new navigation works](navigation.md)
+
 [Compare the three working previews](index.html) in a browser. Each preview runs from disk. Select its title to expand it. Switch between A, B and C to keep the same session.
 
 **My pick is B, Field Notes.** Date Wall makes a useful test. The [OpenBeta record](../../../data/openbeta/date-wall.json) has six sport routes. The [featured wall](../../../mobile/src/ui/home/featured-wall.ts) has lines for Smitten, Hooked and NCMO. B gives Trix as much room as Hooked. It also gives a route with no model a complete screen from the start. My next test would put C's viewer behind B's Wall topo button.
