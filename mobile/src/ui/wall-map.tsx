@@ -77,6 +77,16 @@ export default function WallMap({
 }) {
   const [cursor, setCursor] = useState('');
   const mapRef = useRef<MapRef>(null);
+  const hovered = useRef<string | null>(null);
+
+  // Change just the two dots involved, without rebuilding the GeoJSON on mouse moves.
+  function highlight(map: MapLibreMap, id: string | null) {
+    if (id === hovered.current) return;
+    if (hovered.current) map.removeFeatureState({ source: 'dots', id: hovered.current }, 'hover');
+    if (id) map.setFeatureState({ source: 'dots', id }, { hover: true });
+    hovered.current = id;
+  }
+
   // The handle below outlives renders, so it reads the offsets from here.
   const offsets = useRef(panelOffsets);
   useEffect(() => {
@@ -122,7 +132,11 @@ export default function WallMap({
       cursor={cursor}
       interactiveLayerIds={['dot-hit']}
       onMouseEnter={() => setCursor('pointer')}
-      onMouseLeave={() => setCursor('')}
+      onMouseMove={(e) => highlight(e.target, e.features?.[0]?.properties?.uuid ?? null)}
+      onMouseLeave={(e) => {
+        setCursor('');
+        highlight(e.target, null);
+      }}
       onLoad={reportView}
       onMoveEnd={reportView}
       onClick={(e) => {
@@ -141,7 +155,7 @@ export default function WallMap({
       }}>
       {/* The zoom buttons are the screen's own round ones, drawn over the map, rather than MapLibre's square ones. */}
       <AttributionControl position="bottom-right" compact={false} />
-      <Source id="dots" type="geojson" data={toGeoJson(dots, selected)}>
+      <Source id="dots" type="geojson" promoteId="uuid" data={toGeoJson(dots, selected)}>
         {/* Invisible, larger circles so small dots are easy to tap. */}
         <Layer id="dot-hit" type="circle" paint={{ 'circle-radius': 22, 'circle-opacity': 0 }} />
         {/* Areas are black and sized by route count, walls are small and white. */}
@@ -153,7 +167,7 @@ export default function WallMap({
             'circle-radius': ['interpolate', ['linear'], ['zoom'], FAR, ['*', FAR_SCALE, RADIUS], NEAR, RADIUS],
             'circle-color': ['match', KIND, 'area', BLACK, 'model', MODEL, WHITE],
             'circle-stroke-color': ['match', KIND, 'wall', BLACK, WHITE],
-            'circle-stroke-width': ['case', ['get', 'selected'], 5, 2.5],
+            'circle-stroke-width': ['case', ['boolean', ['feature-state', 'hover'], false], 7, ['get', 'selected'], 5, 2.5],
           }}
         />
         {/* Route count inside area dots, "3D" inside modeled walls. */}

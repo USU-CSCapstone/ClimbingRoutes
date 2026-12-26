@@ -1,10 +1,11 @@
 // The app's plain-words pages: the privacy policy, the terms, what a scan
 // shares, and where the route data comes from. Each is a title and a few short
 // headed sections, readable signed in or out.
-import { Linking, Pressable, StyleSheet, View } from 'react-native';
+import { Linking, StyleSheet, View } from 'react-native';
 
-import { Spacing } from '@/constants/theme';
+import { Spacing, TapTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { MotionPressable } from '@/ui/motion';
 import { backOr } from '@/ui/nav';
 import { Page } from '@/ui/page';
 import { AppText } from '@/ui/text';
@@ -175,9 +176,9 @@ export function DocBody({ doc }: { doc: Doc }) {
             </AppText>
           ))}
           {section.link ? (
-            <Pressable role="link" onPress={() => Linking.openURL(section.link!.url)} hitSlop={8}>
+            <MotionPressable kind="link" role="link" onPress={() => Linking.openURL(section.link!.url)} style={styles.linkTarget}>
               <AppText style={[styles.link, { color: theme.accent }]}>{section.link.label}</AppText>
-            </Pressable>
+            </MotionPressable>
           ) : null}
         </View>
       ))}
@@ -189,5 +190,6 @@ const styles = StyleSheet.create({
   body: { gap: Spacing.three + Spacing.one },
   section: { gap: Spacing.two },
   heading: { fontWeight: '700' },
-  link: { fontWeight: '700' },
+  linkTarget: { minHeight: TapTarget, justifyContent: 'center', alignSelf: 'flex-start' },
+  link: { fontWeight: '700', textDecorationLine: 'underline' },
 });

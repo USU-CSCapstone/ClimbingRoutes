@@ -8,6 +8,7 @@ import { usePreferences } from '@/data/preferences';
 import { queryClient } from '@/data/queries';
 import { useUploadQueue } from '@/data/uploads';
 import { useColorScheme } from '@/hooks/use-color-scheme';
+import { MotionProvider } from '@/hooks/use-reduce-motion';
 
 export default function RootLayout() {
   const scheme = useColorScheme();
@@ -19,14 +20,16 @@ export default function RootLayout() {
   return (
     <QueryClientProvider client={queryClient}>
       <UploadQueue />
-      <ThemeProvider value={scheme === 'dark' ? DARK : LIGHT}>
-        <Stack screenOptions={{ headerShown: false }}>
-          {/* The scan flow covers the whole screen, tab bar included, and has its own Close button. */}
-          <Stack.Screen name="scan" options={{ presentation: 'fullScreenModal' }} />
-          {/* One Filters sheet for every tab and the 3D viewer, so they all share the same filters. */}
-          <Stack.Screen name="filters" options={{ presentation: 'modal' }} />
-        </Stack>
-      </ThemeProvider>
+      <MotionProvider>
+        <ThemeProvider value={scheme === 'dark' ? DARK : LIGHT}>
+          <Stack screenOptions={{ headerShown: false }}>
+            {/* The scan flow covers the whole screen, tab bar included, and has its own Close button. */}
+            <Stack.Screen name="scan" options={{ presentation: 'fullScreenModal' }} />
+            {/* One Filters sheet for every tab and the 3D viewer, so they all share the same filters. */}
+            <Stack.Screen name="filters" options={{ presentation: 'modal' }} />
+          </Stack>
+        </ThemeProvider>
+      </MotionProvider>
     </QueryClientProvider>
   );
 }

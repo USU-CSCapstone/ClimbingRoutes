@@ -1,8 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ComponentProps } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-import { Colors, Difficulty, Spacing, UngradedLine } from '@/constants/theme';
+import { Colors, Difficulty, Spacing, TapTarget, UngradedLine } from '@/constants/theme';
 import { difficultyBand, gradeValue } from '@/core/grades';
 import type { Area, Grade } from '@/core/types';
 import { useClimbedRoutes } from '@/data/logbook';
@@ -10,6 +10,7 @@ import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
 import { climbCount, disciplineText, Facts } from '@/ui/components';
 import { NO_CLICK_FOCUS, OnModel } from '@/ui/kit';
+import { HoverShift, MotionPressable } from '@/ui/motion';
 import { AppText } from '@/ui/text';
 import type { ShownRoute } from '@/ui/wall/types';
 
@@ -194,19 +195,23 @@ export function GlassButton({
   active?: boolean;
 }) {
   return (
-    <Pressable
+    <MotionPressable
+      kind="choice"
       role="button"
       aria-pressed={active}
       accessibilityLabel={accessibilityLabel}
       onPress={onPress}
       {...NO_CLICK_FOCUS}
-      hitSlop={10}
-      style={({ pressed }) => [styles.glass, active && styles.glassActive, pressed && styles.pressed]}>
-      <Ionicons name={icon} size={16} color={active ? Colors.light.text : OnModel.text} />
-      <AppText type="small" style={[styles.glassText, active && styles.glassActiveText]}>
-        {label}
-      </AppText>
-    </Pressable>
+      style={styles.glassTarget}>
+      <View style={[styles.glass, active && styles.glassActive]}>
+        <HoverShift scale={1.12}>
+          <Ionicons name={icon} size={16} color={active ? Colors.light.text : OnModel.text} />
+        </HoverShift>
+        <AppText type="small" style={[styles.glassText, active && styles.glassActiveText]}>
+          {label}
+        </AppText>
+      </View>
+    </MotionPressable>
   );
 }
 
@@ -237,5 +242,5 @@ const styles = StyleSheet.create({
   glassText: { color: OnModel.text, fontWeight: '600' },
   glassActive: { backgroundColor: OnModel.text },
   glassActiveText: { color: Colors.light.text },
-  pressed: { opacity: 0.7 },
+  glassTarget: { minHeight: TapTarget, justifyContent: 'center', borderRadius: 18 },
 });

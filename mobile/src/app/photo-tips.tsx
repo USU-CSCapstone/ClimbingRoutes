@@ -17,7 +17,8 @@ import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { BackButton } from '@/ui/components';
 import { SHEET_OVERLAP } from '@/ui/home/hero';
-import { Display, GoCircle, INK, NATIVE_DRIVER, NO_CLICK_FOCUS, Pressy, useRise } from '@/ui/home/kit';
+import { Display, GoCircle, INK, NATIVE_DRIVER, NO_CLICK_FOCUS, useRise } from '@/ui/home/kit';
+import { MotionPressable } from '@/ui/motion';
 import { AppText } from '@/ui/text';
 import { AtWall } from '@/ui/tips/at-wall';
 import { CountCard, ShadeCard } from '@/ui/tips/before';
@@ -83,7 +84,8 @@ export default function PhotoTipsScreen() {
   }
 
   const next = (
-    <Pressy
+    <MotionPressable
+      kind="card"
       role="button"
       {...NO_CLICK_FOCUS}
       onPress={uploading ? back : () => router.navigate('/(tabs)/(search)/search')}
@@ -95,7 +97,7 @@ export default function PhotoTipsScreen() {
         </AppText>
       </View>
       <GoCircle size={52} background="#FFFFFF" color={INK} />
-    </Pressy>
+    </MotionPressable>
   );
 
   /** The room the cards have on a wide screen. */

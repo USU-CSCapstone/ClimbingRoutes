@@ -9,7 +9,7 @@ import { RouteOpen } from '@/ui/wall/route-open';
 import type { ShownRoute, WallInfo } from '@/ui/wall/types';
 
 /** Cards are a fixed height so the camera can frame routes above them before they're laid out. */
-export const CARD_HEIGHT = 172;
+export const CARD_HEIGHT = 208;
 
 /**
  * The picked route while the 3D model has a phone's whole screen: its name and
@@ -51,10 +51,10 @@ export function RouteCard({
         <AppText type="heading" numberOfLines={1} style={styles.name}>
           {route.name}
         </AppText>
-        <GradePill grade={route.grade} large />
+        <GradePill grade={route.grade} />
         <CloseButton label="Close route" onPress={onClose} />
       </View>
-      <RouteOpen wall={wall} route={route} onDetails={onMore} inCard active={active} style={styles.body} />
+      <RouteOpen wall={wall} route={route} onDetails={onMore} inCard linesKnown={linesKnown} active={active} style={styles.body} />
     </View>
   );
 }
@@ -62,14 +62,14 @@ export function RouteCard({
 const styles = StyleSheet.create({
   card: {
     height: CARD_HEIGHT,
-    padding: Spacing.three - Spacing.one,
+    padding: Spacing.two,
     paddingLeft: Spacing.three,
     borderRadius: 20,
     borderWidth: StyleSheet.hairlineWidth,
     boxShadow: '0 4px 12px rgba(0, 0, 0, 0.3)',
   },
-  top: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two + Spacing.half },
+  top: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   name: { flex: 1 },
   // The words take what room there is, and the buttons stay along the card's foot.
-  body: { flex: 1, justifyContent: 'space-between', paddingHorizontal: 0, paddingBottom: 0, paddingTop: Spacing.two },
+  body: { flex: 1, gap: Spacing.one, justifyContent: 'space-between', paddingHorizontal: 0, paddingBottom: 0, paddingTop: Spacing.one },
 });

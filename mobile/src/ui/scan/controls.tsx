@@ -1,11 +1,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { type Href, router } from 'expo-router';
 import type { ComponentProps, ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Spacing, TapTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { disabledColors } from '@/ui/components';
+import { Button } from '@/ui/components';
+import { tap } from '@/ui/haptics';
+import { HoverShift, MotionPressable } from '@/ui/motion';
 import { AppText } from '@/ui/text';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
@@ -42,6 +44,7 @@ export function ActionButton({
   primary,
   onCard,
   disabled,
+  busy,
 }: {
   label: string;
   icon?: IconName;
@@ -49,24 +52,17 @@ export function ActionButton({
   primary?: boolean;
   onCard?: boolean;
   disabled?: boolean;
+  busy?: boolean;
 }) {
-  const theme = useTheme();
-  // Grayed when it can't be pressed, with words that stay easy to read.
-  const colors = disabled
-    ? disabledColors(theme)
-    : primary
-      ? { bg: theme.text, fg: theme.background }
-      : { bg: onCard ? theme.background : theme.backgroundElement, fg: theme.text };
   return (
-    <Pressable
-      role="button"
-      accessibilityState={{ disabled }}
+    <Button
+      label={label}
+      icon={icon}
+      variant={primary ? 'primary' : onCard ? 'onCard' : 'secondary'}
       onPress={onPress}
       disabled={disabled}
-      style={({ pressed }) => [styles.button, { backgroundColor: colors.bg }, pressed && styles.pressed]}>
-      {icon ? <Ionicons name={icon} size={20} color={colors.fg} /> : null}
-      <AppText style={[styles.buttonText, { color: colors.fg }]}>{label}</AppText>
-    </Pressable>
+      busy={busy}
+    />
   );
 }
 
@@ -86,14 +82,19 @@ export function Choice({
 }) {
   const theme = useTheme();
   return (
-    <Pressable
+    <MotionPressable
+      kind="row"
       role="radio"
       aria-checked={selected}
-      onPress={onPress}
-      style={({ pressed }) => [
+      onPress={() => {
+        if (selected) return;
+        tap();
+        onPress();
+      }}
+      style={({ hovered }) => [
         styles.choice,
         { backgroundColor: theme.backgroundElement, borderColor: selected ? theme.text : 'transparent' },
-        pressed && styles.pressed,
+        hovered && !selected && { borderColor: theme.border },
       ]}>
       {icon ? <Ionicons name={icon} size={24} color={theme.text} /> : null}
       <View style={styles.choiceText}>
@@ -104,12 +105,14 @@ export function Choice({
           </AppText>
         ) : null}
       </View>
-      <Ionicons
-        name={selected ? 'checkmark-circle' : 'ellipse-outline'}
-        size={24}
-        color={selected ? theme.text : theme.textSecondary}
-      />
-    </Pressable>
+      <HoverShift scale={1.12}>
+        <Ionicons
+          name={selected ? 'checkmark-circle' : 'ellipse-outline'}
+          size={24}
+          color={selected ? theme.text : theme.textSecondary}
+        />
+      </HoverShift>
+    </MotionPressable>
   );
 }
 
@@ -124,16 +127,6 @@ export function Question({ title, children }: { title: string; children: ReactNo
 }
 
 const styles = StyleSheet.create({
-  button: {
-    minHeight: 52,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing.two,
-    borderRadius: 26,
-    paddingHorizontal: Spacing.four - Spacing.one,
-  },
-  buttonText: { fontSize: 16.5, lineHeight: 21, fontWeight: '700' },
   choice: {
     minHeight: TapTarget,
     flexDirection: 'row',
@@ -146,5 +139,4 @@ const styles = StyleSheet.create({
   choiceText: { flex: 1, gap: Spacing.half },
   choiceLabel: { fontWeight: '700' },
   question: { gap: Spacing.two },
-  pressed: { opacity: 0.8 },
 });

@@ -15,13 +15,14 @@ const LAPTOP = 'Moderator tools are in the web app. Open it in a browser on a la
  * security is what stops other accounts from seeing or changing anything.
  */
 export default function ModerateLayout() {
-  const { profile, loading, error } = useProfile();
+  const { profile, loading, error, refetch, isFetching } = useProfile();
 
   let gate = null;
   if (Platform.OS !== 'web') gate = <Message title="Use a laptop" detail={LAPTOP} />;
   else if (loading) gate = <Loading />;
-  else if (error) gate = <Message title="Couldn't check your account" detail={error.message} />;
-  else if (!profile) gate = <Message title="Sign in first" detail="Moderator tools need the moderator account." />;
+  else if (error) {
+    gate = <Message title="Couldn't check your account" detail={error.message} onRetry={() => refetch()} retrying={isFetching} />;
+  } else if (!profile) gate = <Message title="Sign in first" detail="Moderator tools need the moderator account." />;
   else if (!profile.is_moderator) gate = <Message title="Moderators only" detail="This account can't use moderator tools." />;
 
   if (gate) {

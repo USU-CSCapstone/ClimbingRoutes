@@ -11,7 +11,8 @@ import type { WallModel } from '@/core/database';
 import { useArea } from '@/data/queries';
 import { type EditedWall, type PublishedWall, useEditedWalls, useMyPublished, usePublishedWallList, useReviewQueue } from '@/data/review';
 import { useTheme } from '@/hooks/use-theme';
-import { MotionPressable, PRESS } from '@/ui/motion';
+import { Button } from '@/ui/components';
+import { MotionPressable } from '@/ui/motion';
 import { ActivityChart } from '@/ui/profile/activity-chart';
 import { GUTTER, type IconName, useTint } from '@/ui/profile/kit';
 import type { BandStat } from '@/ui/profile/top';
@@ -71,9 +72,7 @@ function PublishedTab({ userId, wide, onOpen }: { userId: string; wide: boolean;
         {mine.data ? (
           <ActivityChart label="Walls you published" timestamps={mine.data} />
         ) : (
-          <Note wide error={!!mine.error}>
-            {mine.error ? mine.error.message : 'Loading…'}
-          </Note>
+          <SectionStatus wide query={mine} />
         )}
       </View>
       <Heading label="Published walls" detail="Newest first" wide={wide} />
@@ -84,9 +83,7 @@ function PublishedTab({ userId, wide, onOpen }: { userId: string; wide: boolean;
           <Note wide={wide}>No published walls yet.</Note>
         )
       ) : (
-        <Note wide={wide} error={!!published.error}>
-          {published.error ? published.error.message : 'Loading…'}
-        </Note>
+        <SectionStatus wide={wide} query={published} />
       )}
     </>
   );
@@ -104,9 +101,7 @@ function WaitingTab({ wide, onOpen }: { wide: boolean; onOpen: (t: EditTarget) =
           <Note wide={wide}>Nothing to review. New models show up here once the team PC finishes them.</Note>
         )
       ) : (
-        <Note wide={wide} error={!!queue.error}>
-          {queue.error ? queue.error.message : 'Loading…'}
-        </Note>
+        <SectionStatus wide={wide} query={queue} />
       )}
     </>
   );
@@ -124,9 +119,7 @@ function EditedTab({ userId, wide, onOpen }: { userId: string; wide: boolean; on
           <Note wide={wide}>No walls changed yet. Walls show up here once you draw a line or save a description.</Note>
         )
       ) : (
-        <Note wide={wide} error={!!edited.error}>
-          {edited.error ? edited.error.message : 'Loading…'}
-        </Note>
+        <SectionStatus wide={wide} query={edited} />
       )}
     </>
   );
@@ -169,9 +162,22 @@ function Heading({ label, count, detail, wide }: { label: string; count?: number
   );
 }
 
-function Note({ children, wide, error }: { children: string; wide: boolean; error?: boolean }) {
+function SectionStatus({ wide, query }: {
+  wide: boolean;
+  query: { error: Error | null; refetch: () => void; isFetching: boolean };
+}) {
+  if (!query.error) return <Note wide={wide}>Loading…</Note>;
   return (
-    <AppText color={error ? 'danger' : 'textSecondary'} style={[styles.note, wide ? styles.wideInset : styles.phoneInset]}>
+    <View style={wide ? styles.wideInset : styles.phoneInset}>
+      <AppText role="alert" color="danger" style={styles.note}>{query.error.message}</AppText>
+      <Button label="Try again" icon="refresh" variant="secondary" size="small" busy={query.isFetching} onPress={() => query.refetch()} />
+    </View>
+  );
+}
+
+function Note({ children, wide }: { children: string; wide: boolean }) {
+  return (
+    <AppText color="textSecondary" style={[styles.note, wide ? styles.wideInset : styles.phoneInset]}>
       {children}
     </AppText>
   );
@@ -315,9 +321,7 @@ function Row({
       accessibilityLabel={`${action ? `${action} ` : ''}${name}${version == null ? '' : ` v${version}`}`}
       disabled={!opens}
       onPress={onPress}
-      press={opens ? PRESS.row : 1}
-      lift={opens ? 1.5 : 0}
-      shadow={opens ? '0 4px 14px rgba(0, 0, 0, 0.08)' : undefined}
+      kind="row"
       radius={ROW_RADIUS}
       style={({ hovered, pressed }) => [
         styles.row,

@@ -22,7 +22,13 @@ export default function ReviewRoute() {
       {model.isPending ? (
         <Loading />
       ) : model.error ? (
-        <Message icon="cloud-offline-outline" title="Couldn't load the model" detail={model.error.message} />
+        <Message
+          icon="cloud-offline-outline"
+          title="Couldn't load the model"
+          detail={model.error.message}
+          onRetry={() => model.refetch()}
+          retrying={model.isFetching}
+        />
       ) : (
         <Message icon="help-circle-outline" title="Model not found" />
       )}

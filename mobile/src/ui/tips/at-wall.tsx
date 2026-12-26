@@ -4,12 +4,14 @@
 // for photos taken outside the app, so change that too.
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Platform, Pressable, ScrollView, StyleSheet, View, type ViewStyle } from 'react-native';
+import { Animated, Easing, Platform, ScrollView, StyleSheet, View, type ViewStyle } from 'react-native';
 import Svg, { Circle, Line, Path, Rect } from 'react-native-svg';
 
-import { Spacing } from '@/constants/theme';
+import { Spacing, TapTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { sliderKeys } from '@/ui/control-keys';
 import { EASE_OUT, Fade, INK, NATIVE_DRIVER, useReduceMotion } from '@/ui/home/kit';
+import { MotionPressable, usePointerHover } from '@/ui/motion';
 import { AppText } from '@/ui/text';
 import { WallCut } from '@/ui/tips/art';
 import { FRAME, Seg, type SegOption, Shot, tick, useDemo, WRONG } from '@/ui/tips/card';
@@ -125,7 +127,7 @@ function StepCard({ width, height }: CardProps) {
   const [ring] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
-    const duration = reduce ? 0 : 420;
+    const duration = reduce !== false ? 0 : 420;
     const moves = Animated.parallel([
       ...SPOT.map((_, i) => Animated.timing(seen[i], { toValue: glow(i, taken), duration: duration * 0.8, useNativeDriver: NATIVE_DRIVER })),
       ...SPOT.map((_, i) => Animated.timing(landed[i], { toValue: i < taken ? 1 : 0, duration, easing: EASE_OUT, useNativeDriver: NATIVE_DRIVER })),
@@ -137,17 +139,18 @@ function StepCard({ width, height }: CardProps) {
 
   // A ring spreads from the shutter until it's first pressed, to show it's there to press.
   useEffect(() => {
+    if (reduce !== false) flash.setValue(0);
     if (tried || reduce !== false) return;
     const pulse = Animated.loop(Animated.timing(ring, { toValue: 1, duration: 1800, easing: Easing.out(Easing.ease), useNativeDriver: NATIVE_DRIVER }));
     pulse.start();
     return () => pulse.stop();
-  }, [tried, ring, reduce]);
+  }, [tried, ring, reduce, flash]);
 
   function shoot() {
     setTried(true);
     tick();
     setTaken((n) => (n === STEPS ? 1 : n + 1));
-    if (reduce) return;
+    if (reduce !== false) return;
     flash.setValue(0.55);
     Animated.timing(flash, { toValue: 0, duration: 320, useNativeDriver: NATIVE_DRIVER }).start();
   }
@@ -164,13 +167,14 @@ function StepCard({ width, height }: CardProps) {
       detail="A photo every step, starting and ending one step past the wall. Don’t turn on the spot."
       mark={done ? 'right' : 'none'}
       control={
-        <Pressable
+        <MotionPressable
+          kind="icon"
           role="button"
           accessibilityLabel={done ? 'Walk the wall again' : 'Take the next photo'}
           hitSlop={8}
           onPress={shoot}
-          style={({ pressed }) => [styles.shutter, pressed && styles.pressed]}>
-          {tried ? null : (
+          style={styles.shutter}>
+          {tried || reduce !== false ? null : (
             <Animated.View
               pointerEvents="none"
               style={[
@@ -183,7 +187,7 @@ function StepCard({ width, height }: CardProps) {
             />
           )}
           <View style={styles.shutterDisc}>{done ? <Ionicons name="refresh" size={24} color={INK} /> : null}</View>
-        </Pressable>
+        </MotionPressable>
       }>
       <WallCut width={width} height={height} picWidth={height * 1.38 * 1.5} focusX={0.46} focusY={0.56} />
       <View style={[styles.stage, stage]}>
@@ -232,7 +236,7 @@ function OverlapCard({ width, height, inView }: CardProps) {
   useEffect(() => {
     const move = Animated.timing(apart, {
       toValue: spacing === 'apart' ? 1 : 0,
-      duration: reduce ? 0 : 700,
+      duration: reduce !== false ? 0 : 700,
       easing: EASE_OUT,
       useNativeDriver: NATIVE_DRIVER,
     });
@@ -336,8 +340,8 @@ function LensCard({ width, height, inView }: CardProps) {
   const [lock] = useState(() => new Animated.Value(1));
   useEffect(() => {
     const move = Animated.parallel([
-      Animated.timing(zoom, { toValue: picked.scale, duration: reduce ? 0 : 700, easing: EASE_OUT, useNativeDriver: NATIVE_DRIVER }),
-      Animated.timing(lock, { toValue: lens === 'main' ? 1 : 0, duration: reduce ? 0 : 450, easing: EASE_OUT, useNativeDriver: NATIVE_DRIVER }),
+      Animated.timing(zoom, { toValue: picked.scale, duration: reduce !== false ? 0 : 700, easing: EASE_OUT, useNativeDriver: NATIVE_DRIVER }),
+      Animated.timing(lock, { toValue: lens === 'main' ? 1 : 0, duration: reduce !== false ? 0 : 450, easing: EASE_OUT, useNativeDriver: NATIVE_DRIVER }),
     ]);
     move.start();
     return () => move.stop();
@@ -354,24 +358,27 @@ function LensCard({ width, height, inView }: CardProps) {
       detail="Use the main lens with no zoom, and stop walking for each photo."
       mark={lens === 'main' ? 'right' : 'wrong'}
       control={
-        <View role="group" aria-label="Lens" style={styles.lenses}>
+        <View role="radiogroup" aria-label="Lens" style={styles.lenses}>
           {LENSES.map((option) => {
             const on = option.value === lens;
             return (
-              <Pressable
+              <MotionPressable
+                kind="choice"
                 key={option.value}
-                role="button"
+                role="radio"
                 accessibilityLabel={option.label}
-                accessibilityState={{ selected: on }}
-                hitSlop={4}
+                aria-checked={on}
                 onPress={() => {
                   used();
+                  if (on) return;
                   tick();
                   setLens(option.value);
                 }}
-                style={({ pressed }) => [styles.lens, on && styles.lensOn, pressed && styles.pressed]}>
-                <AppText style={[styles.lensText, on && styles.lensTextOn]}>{option.text}</AppText>
-              </Pressable>
+                style={styles.lensTarget}>
+                <View style={[styles.lens, on && styles.lensOn]}>
+                  <AppText style={[styles.lensText, on && styles.lensTextOn]}>{option.text}</AppText>
+                </View>
+              </MotionPressable>
             );
           })}
         </View>
@@ -410,6 +417,10 @@ function BackCard({ width, height, inView, onSlide }: CardProps & { onSlide: (sl
   const [back, setBack] = useState(1);
   // The demo walks back by itself. It isn't on the native driver, since each step redraws the drawing.
   const [walk] = useState(() => new Animated.Value(1));
+  const reduce = useReduceMotion();
+  useEffect(() => {
+    if (reduce !== false) walk.stopAnimation();
+  }, [walk, reduce]);
   useEffect(() => {
     const id = walk.addListener(({ value }) => setBack(value));
     return () => walk.removeListener(id);
@@ -490,6 +501,7 @@ function BackCard({ width, height, inView, onSlide }: CardProps & { onSlide: (sl
 function Slider({ value, onChange, onSlide }: { value: number; onChange: (value: number) => void; onSlide: (sliding: boolean) => void }) {
   /** Where the press began: along the slider, and across the screen, which later moves are measured from. */
   const from = useRef({ along: 0, page: 0 });
+  const { hovered, pointerProps } = usePointerHover();
   const at = (along: number) => Math.max(0, Math.min(1, (along - THUMB / 2) / (TRACK - THUMB)));
   return (
     <View
@@ -505,15 +517,18 @@ function Slider({ value, onChange, onSlide }: { value: number; onChange: (value:
       onResponderMove={(e) => onChange(at(from.current.along + e.nativeEvent.pageX - from.current.page))}
       onResponderRelease={() => onSlide(false)}
       onResponderTerminate={() => onSlide(false)}
+      {...pointerProps}
+      {...sliderKeys(Math.round(value * 100), 100, 5, (percent) => onChange(percent / 100))}
       accessibilityRole="adjustable"
       accessibilityLabel="How far back from the wall"
-      accessibilityValue={{ min: 0, max: 100, now: Math.round(value * 100) }}
-      accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
-      onAccessibilityAction={(e) => onChange(Math.max(0, Math.min(1, value + (e.nativeEvent.actionName === 'increment' ? 0.25 : -0.25))))}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={Math.round(value * 100)}
+      aria-valuetext={`${Math.round(value * 100)}%`}
       style={[styles.slider, WEB_SLIDER]}>
       {/* Neither takes the press, so where it lands is measured along the slider itself. */}
       <View pointerEvents="none" style={styles.track} />
-      <View pointerEvents="none" style={[styles.thumb, { left: value * (TRACK - THUMB) }]} />
+      <View pointerEvents="none" style={[styles.thumb, { left: value * (TRACK - THUMB) }, hovered && styles.halo]} />
     </View>
   );
 }
@@ -524,7 +539,6 @@ const styles = StyleSheet.create({
   dots: { flexDirection: 'row', justifyContent: 'center', gap: 7, paddingTop: Spacing.three - Spacing.one },
   dot: { width: 7, height: 7, borderRadius: 4 },
   dotOn: { width: 22 },
-  pressed: { opacity: 0.8 },
 
   stage: { position: 'absolute', left: 0, right: 0 },
   photo: { position: 'absolute', top: 0, bottom: 0, borderWidth: 2, borderColor: '#FFFFFF', borderRadius: 10, backgroundColor: 'rgba(255, 255, 255, 0.04)' },
@@ -542,6 +556,7 @@ const styles = StyleSheet.create({
   view: { position: 'absolute', left: 30, right: 30, top: 150, bottom: 118 },
   corner: { position: 'absolute', width: 26, height: 26 },
   lenses: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  lensTarget: { width: TapTarget, height: TapTarget, justifyContent: 'center', alignItems: 'center', borderRadius: TapTarget / 2 },
   lens: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: OnModel.background },
   lensOn: { width: 52, height: 52, borderRadius: 26, backgroundColor: '#FFFFFF' },
   lensText: { color: OnModel.text, fontSize: 13, lineHeight: 17, fontWeight: '700' },
@@ -550,7 +565,8 @@ const styles = StyleSheet.create({
   side: { backgroundColor: '#131417' },
   sideDrawing: { position: 'absolute', top: SIDE_TOP },
   sliderSpot: { paddingLeft: 46 },
-  slider: { width: TRACK, height: 44, justifyContent: 'center' },
+  slider: { width: TRACK, height: TapTarget, justifyContent: 'center' },
   track: { height: 8, borderRadius: 4, backgroundColor: 'rgba(255, 255, 255, 0.26)' },
+  halo: { boxShadow: '0 0 0 5px rgba(255, 255, 255, 0.25)' },
   thumb: { position: 'absolute', width: THUMB, height: THUMB, borderRadius: THUMB / 2, backgroundColor: '#FFFFFF', boxShadow: '0 2px 8px rgba(0, 0, 0, 0.4)' },
 });

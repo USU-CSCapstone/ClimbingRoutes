@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
-import { Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Platform, StyleSheet, TextInput, View } from 'react-native';
 
 import { Spacing, TapTarget } from '@/constants/theme';
 import type { Uuid } from '@/core/types';
@@ -9,6 +9,7 @@ import { useOpenBetaArea } from '@/data/queries';
 import { useSaveWallDetails } from '@/data/review';
 import { useFetchWallDetails } from '@/data/wall-details';
 import { useTheme } from '@/hooks/use-theme';
+import { MotionPressable, usePointerHover } from '@/ui/motion';
 import { ActionButton } from '@/ui/scan/controls';
 import { AppText } from '@/ui/text';
 
@@ -28,6 +29,7 @@ export function WallDetailsEditor({ wallUuid }: { wallUuid: Uuid }) {
   const [draft, setDraft] = useState<{ description: string; ours: boolean } | null>(null);
   const [opening, setOpening] = useState(false);
   const [openError, setOpenError] = useState<string | null>(null);
+  const { hovered, pointerProps } = usePointerHover();
   const [focused, setFocused] = useState(false);
 
   /**
@@ -56,12 +58,13 @@ export function WallDetailsEditor({ wallUuid }: { wallUuid: Uuid }) {
       <>
         <ActionButton
           icon="create-outline"
+          busy={opening}
           label={opening ? 'Loading…' : 'Edit description'}
           // The form starts from OpenBeta's text too, so it waits for it.
           disabled={!openBeta || opening}
           onPress={open}
         />
-        {openError ? <AppText color="danger">{`${openError} Nothing was changed. Try again.`}</AppText> : null}
+        {openError ? <AppText role="alert" color="danger">{`${openError} Nothing was changed. Try again.`}</AppText> : null}
       </>
     );
   }
@@ -78,6 +81,7 @@ export function WallDetailsEditor({ wallUuid }: { wallUuid: Uuid }) {
         Description
       </AppText>
       <TextInput
+        {...pointerProps}
         value={draft.description}
         onChangeText={(description) => setDraft({ ...draft, description })}
         maxLength={WALL_DESCRIPTION_MAX}
@@ -91,12 +95,13 @@ export function WallDetailsEditor({ wallUuid }: { wallUuid: Uuid }) {
         style={[
           styles.input,
           styles.description,
-          { color: theme.text, backgroundColor: theme.background, borderColor: focused ? theme.accent : theme.border },
+          { color: theme.text, backgroundColor: theme.background, borderColor: focused ? theme.accent : hovered ? theme.textSecondary : theme.border },
         ]}
       />
-      {save.error ? <AppText color="danger">{save.error.message}</AppText> : null}
+      {save.error ? <AppText role="alert" color="danger">{save.error.message}</AppText> : null}
       <ActionButton
         icon="checkmark"
+        busy={save.isPending}
         label={save.isPending ? 'Saving…' : 'Save'}
         onPress={() => save.mutate(wallDetailsToStore(draft.description, openBeta), { onSuccess: close })}
         disabled={save.isPending}
@@ -105,14 +110,15 @@ export function WallDetailsEditor({ wallUuid }: { wallUuid: Uuid }) {
       <ActionButton label="Cancel" onPress={close} disabled={save.isPending} />
       {/* Only when there's a description of ours to remove. */}
       {draft.ours ? (
-        <Pressable
+        <MotionPressable
+          kind="link"
           role="button"
           onPress={revert}
           disabled={save.isPending}
-          style={({ pressed }) => [styles.revert, pressed && styles.pressed, save.isPending && styles.disabled]}>
+          style={[styles.revert, save.isPending && styles.disabled]}>
           <Ionicons name="arrow-undo-outline" size={20} color={theme.accent} />
           <AppText style={[styles.revertText, { color: theme.accent }]}>Use OpenBeta’s</AppText>
-        </Pressable>
+        </MotionPressable>
       ) : null}
     </View>
   );
@@ -125,6 +131,5 @@ const styles = StyleSheet.create({
   description: { minHeight: TapTarget * 2.5, lineHeight: 22, textAlignVertical: 'top', borderWidth: 2 },
   revert: { minHeight: TapTarget, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing.two },
   revertText: { fontWeight: '700' },
-  pressed: { opacity: 0.8 },
   disabled: { opacity: 0.5 },
 });

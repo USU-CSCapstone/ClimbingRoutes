@@ -2,10 +2,10 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { type ReactNode, useState } from 'react';
-import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Spacing } from '@/constants/theme';
+import { Spacing, TapTarget } from '@/constants/theme';
 import { hasFilters } from '@/core/filters';
 import { modelUrl, type PublishedModel } from '@/core/models';
 import type { Area, Uuid } from '@/core/types';
@@ -15,6 +15,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { BackButton, Button, contentWidth, IconButton, LongText, PageTitle, SectionHeader } from '@/ui/components';
 import { FilterBar, openFilters } from '@/ui/filters';
 import { Display } from '@/ui/kit';
+import { HoverShift, MotionPressable } from '@/ui/motion';
 import { areaHref } from '@/ui/nav';
 import { useEditOpener } from '@/ui/review/edit-on-laptop';
 import { ScanCard } from '@/ui/scan/scan-card';
@@ -40,7 +41,7 @@ const SHEET_SHARE = 0.54;
 /** The round buttons that float over the model. */
 const FLOATING = 40;
 const TITLE_HEIGHT = 56;
-const BUTTON_HEIGHT = 36;
+const BUTTON_HEIGHT = TapTarget;
 
 const NOT_LOADED: ModelStatus = { attempt: 0, percent: null, info: null, error: null };
 
@@ -229,13 +230,6 @@ export function WallView({
             <View style={[styles.buttonRow, { paddingLeft: safe.left + MARGIN, paddingRight: safe.right + MARGIN }]}>
               <GlassButton icon="list" label="All routes" onPress={() => setFull(false)} />
               <GlassButton icon="options-outline" label={filterLabel} onPress={openFilters} />
-              {selectedRoute && !selectedRoute.line && linesKnown ? (
-                <View style={styles.glassChip}>
-                  <AppText type="small" numberOfLines={1} style={styles.onModel}>
-                    {`${selectedRoute.name} isn't drawn yet`}
-                  </AppText>
-                </View>
-              ) : null}
             </View>
             <RouteStrip wall={wall} routes={routes} index={index} linesKnown={linesKnown} onSelect={onSelect} onMore={setDetails} />
           </View>
@@ -287,6 +281,7 @@ function WallHeader({
   const theme = useTheme();
   const filtered = hasFilters(useFilters());
   const hidden = routes.filter((r) => r.dimmed).length;
+  const mismatch = hidden === 1 ? "1 doesn't match" : `${hidden} don't match`;
   const ordered = area.climbs.some((c) => c.leftRightIndex != null);
   const parent = area.path.at(-1);
   return (
@@ -297,21 +292,23 @@ function WallHeader({
           {place && parent ? (
             // The way up to the area the wall is in. This page closes and that one opens in Explore,
             // or comes back into view if it's where the wall was opened from.
-            <Pressable
+            <MotionPressable
+              kind="link"
               role="link"
               accessibilityLabel={`${place}: the area this wall is in`}
               onPress={() => router.dismissTo(areaHref(parent.uuid))}
-              hitSlop={10}
               style={styles.placeLink}>
               {({ pressed }) => (
                 <>
                   <AppText numberOfLines={1} style={[styles.place, { color: pressed ? theme.text : theme.textSecondary }]}>
                     {place}
                   </AppText>
-                  <Ionicons name="chevron-forward" size={12} color={theme.textSecondary} />
+                  <HoverShift x={4}>
+                    <Ionicons name="chevron-forward" size={12} color={theme.textSecondary} />
+                  </HoverShift>
                 </>
               )}
-            </Pressable>
+            </MotionPressable>
           ) : null}
           <PageTitle>{area.name}</PageTitle>
         </View>
@@ -323,7 +320,7 @@ function WallHeader({
       <FilterBar style={styles.filters} />
       <SectionHeader
         title="Routes"
-        detail={filtered && hidden > 0 ? `${hidden} don't match` : ordered ? 'Left to right' : undefined}
+        detail={filtered && hidden > 0 ? mismatch : ordered ? 'Left to right' : undefined}
         style={styles.sectionHeader}
       />
       {message ? (
@@ -361,9 +358,8 @@ function LookupFailed({ detail, onRetry }: { detail: string; onRetry?: () => voi
 const styles = StyleSheet.create({
   page: { flex: 1 },
   flex: { flex: 1 },
-  onModel: { color: OnModel.text },
   header: { paddingHorizontal: Spacing.three, paddingTop: Spacing.three, gap: Spacing.three - Spacing.one },
-  placeLink: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one, alignSelf: 'flex-start' },
+  placeLink: { minHeight: TapTarget, flexDirection: 'row', alignItems: 'center', gap: Spacing.one, alignSelf: 'flex-start' },
   place: { fontSize: 14.5, lineHeight: 20, fontWeight: '600', flexShrink: 1 },
   filters: { marginTop: Spacing.three + Spacing.one },
   sectionHeader: { paddingHorizontal: Spacing.three, marginTop: Spacing.four, marginBottom: Spacing.one },
@@ -401,8 +397,6 @@ const styles = StyleSheet.create({
     height: TITLE_HEIGHT,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.two,
-    paddingHorizontal: Spacing.two,
     borderRadius: TITLE_HEIGHT / 2,
     backgroundColor: OnModel.background,
   },
@@ -410,12 +404,4 @@ const styles = StyleSheet.create({
   titlePlace: { color: OnModel.muted },
   fullBottom: { position: 'absolute', left: 0, right: 0, gap: Spacing.two },
   buttonRow: { height: BUTTON_HEIGHT, flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
-  glassChip: {
-    minHeight: BUTTON_HEIGHT - Spacing.two,
-    justifyContent: 'center',
-    paddingHorizontal: Spacing.two + Spacing.one,
-    borderRadius: 14,
-    backgroundColor: OnModel.background,
-    flexShrink: 1,
-  },
 });

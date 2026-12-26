@@ -5,7 +5,7 @@ import * as Location from 'expo-location';
 import { DeviceMotion } from 'expo-sensors';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
-import { Linking, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Linking, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Colors, Spacing, TapTarget } from '@/constants/theme';
@@ -15,6 +15,7 @@ import { overlapGuideOn, setOverlapGuideOn } from '@/data/overlap-guide';
 import { usePreferences } from '@/data/preferences';
 import { createScan, photoUri, savePhoto } from '@/data/scans';
 import { buzz, thud } from '@/ui/haptics';
+import { MotionPressable } from '@/ui/motion';
 import { AppText } from '@/ui/text';
 
 /** JPEG quality. 1 made 6 MB photos in the camera test (#48), and 0.9 is much smaller to upload. */
@@ -191,31 +192,33 @@ function Camera({
     <View style={[styles.page, { paddingTop: safe.top, paddingBottom: safe.bottom }]}>
       <StatusBar style="light" />
       <View style={styles.bar}>
-        <Pressable
+        <MotionPressable
+          kind="icon"
           role="button"
           onPress={onClose}
           hitSlop={12}
-          style={({ pressed }) => [styles.barButton, pressed && styles.pressed]}>
+          style={styles.barButton}>
           <AppText style={[styles.text, styles.bold]}>Close</AppText>
-        </Pressable>
+        </MotionPressable>
         <View style={styles.status}>
           <AppText style={[styles.text, styles.bold]}>
             {taken === 0 ? `Aim for about ${plan.target} photos` : `Photo ${taken} of ~${plan.target}`}
           </AppText>
           <Progress taken={taken} target={plan.target} />
         </View>
-        <Pressable
+        <MotionPressable
+          kind="choice"
           role="switch"
           aria-checked={ghostOn}
           aria-label="Overlay of the last photo"
           onPress={toggleGhost}
           hitSlop={12}
-          style={({ pressed }) => [styles.barButton, styles.toggle, pressed && styles.pressed]}>
+          style={[styles.barButton, styles.toggle]}>
           <Ionicons name={ghostOn ? 'layers' : 'layers-outline'} size={22} color={ON_DARK.text} />
           <AppText type="small" style={[styles.text, styles.toggleLabel, !ghostOn && styles.muted]}>
             {ghostOn ? 'Overlay on' : 'Overlay off'}
           </AppText>
-        </Pressable>
+        </MotionPressable>
       </View>
 
       <View style={[styles.preview, { width: previewWidth, height: previewHeight }]}>
@@ -242,13 +245,14 @@ function Camera({
               {error ? `That photo wasn't saved: ${error}` : promptText(taken, direction)}
             </AppText>
           </View>
-          <Pressable
+          <MotionPressable
+            kind="choice"
             role="button"
             aria-label={`Walk the other way, ${direction === 'right' ? 'to the left' : 'to the right'}`}
             onPress={() => setDirection((d) => (d === 'right' ? 'left' : 'right'))}
-            style={({ pressed }) => [styles.pill, styles.flip, pressed && styles.pressed]}>
+            style={[styles.pill, styles.flip]}>
             <Ionicons name="swap-horizontal" size={24} color={ON_DARK.text} />
-          </Pressable>
+          </MotionPressable>
         </View>
       </View>
 
@@ -259,24 +263,26 @@ function Camera({
             <Image key={photo.file} source={{ uri: photo.uri }} style={styles.thumbnail} contentFit="cover" />
           ))}
         </View>
-        <Pressable
+        <MotionPressable
+          kind="icon"
           role="button"
           aria-label={`Take photo ${taken + 1}`}
           disabled={!ready || busy}
           onPress={shoot}
-          style={({ pressed }) => [styles.shutter, (!ready || busy) && styles.disabled, pressed && styles.pressed]}>
+          style={[styles.shutter, (!ready || busy) && styles.disabled]}>
           <View style={styles.shutterInner} />
-        </Pressable>
+        </MotionPressable>
         <View style={styles.doneArea}>
           {scan && scan.photos.length > 0 ? (
-            <Pressable
+            <MotionPressable
+              kind="choice"
               role="button"
               aria-label="Done, review the photos"
               onPress={() => onDone(scan)}
               disabled={busy}
-              style={({ pressed }) => [styles.done, busy && styles.disabled, pressed && styles.pressed]}>
+              style={[styles.done, busy && styles.disabled]}>
               <AppText style={[styles.text, styles.bold]}>Done</AppText>
-            </Pressable>
+            </MotionPressable>
           ) : null}
         </View>
       </View>
@@ -354,17 +360,17 @@ function Access({
       <AppText style={[styles.text, styles.muted]}>
         {cameraBlocked
           ? 'Turn on camera access for this app in Settings, then come back.'
-          : 'The camera takes the photos. Your location is saved with each one so the team can find the wall, but the camera works without it.'}
+          : 'The camera takes the photos. With your permission and location enabled in Privacy, the app can save where you stood. The camera works without it.'}
       </AppText>
-      <Pressable
+      <MotionPressable
         role="button"
         onPress={cameraBlocked ? () => Linking.openSettings() : onAllow}
-        style={({ pressed }) => [styles.allow, pressed && styles.pressed]}>
+        style={styles.allow}>
         <AppText style={styles.allowText}>{cameraBlocked ? 'Open Settings' : 'Continue'}</AppText>
-      </Pressable>
-      <Pressable role="button" onPress={onClose} style={({ pressed }) => [styles.barButton, pressed && styles.pressed]}>
+      </MotionPressable>
+      <MotionPressable kind="link" role="button" onPress={onClose} style={styles.barButton}>
         <AppText style={[styles.text, styles.bold]}>Not now</AppText>
-      </Pressable>
+      </MotionPressable>
     </View>
   );
 }
@@ -453,5 +459,4 @@ const styles = StyleSheet.create({
   },
   allowText: { color: '#000', fontWeight: '700' },
   disabled: { opacity: 0.4 },
-  pressed: { opacity: 0.7 },
 });

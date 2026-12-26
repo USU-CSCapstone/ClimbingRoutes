@@ -81,7 +81,7 @@ export function useMapDots(view: MapView) {
   const missingKey = missing.slice(0, MAP_FETCHES_AT_ONCE).join(',');
 
   useEffect(() => {
-    if (!missingKey) return;
+    if (!missingKey || error) return;
     for (const uuid of missingKey.split(',')) {
       queryClient
         .fetchQuery(mapAreaQuery(uuid))
@@ -94,7 +94,7 @@ export function useMapDots(view: MapView) {
           if (uuid === ROOT_AREA.uuid) setError(e);
         });
     }
-  }, [missingKey]);
+  }, [missingKey, error]);
 
   const published = usePublishedWalls().data;
   const filters = useFilters();
@@ -108,7 +108,7 @@ export function useMapDots(view: MapView) {
   const dots: MapDot[] = nodes
     .filter((n) => shownArea(n, stats.get(parentOf.get(n.uuid) ?? '')?.[n.uuid] ?? null, filters, location))
     .map((n) => ({ ...n, hasModel: published?.has(n.uuid) ?? false }));
-  return { dots, split, loading: missing.length > 0, error };
+  return { dots, split, loading: missing.length > 0, error, retry: () => setError(null) };
 }
 
 /**
@@ -116,10 +116,10 @@ export function useMapDots(view: MapView) {
  * routes) by name, for its panel. Shares the map's cache.
  */
 export function useMapArea(uuid: Uuid) {
-  const { data, isPending, error } = useQuery({ ...mapAreaQuery(uuid), select: childrenByName });
+  const { data, isPending, error, refetch, isRefetching } = useQuery({ ...mapAreaQuery(uuid), select: childrenByName });
   const published = usePublishedWalls().data;
   const children: MapDot[] = (data?.children ?? []).map((n) => ({ ...n, hasModel: published?.has(n.uuid) ?? false }));
-  return { area: data, children, isPending, error };
+  return { area: data, children, isPending, error, refetch, isRefetching };
 }
 
 // No abort signal: React Query cancels a fetch that read it once its last observer goes, and an area's

@@ -1,9 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { router } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Spacing } from '@/constants/theme';
+import { Spacing, TapTarget } from '@/constants/theme';
 import {
   DISTANCES_MILES,
   FILTER_TYPES,
@@ -19,7 +18,10 @@ import { useUserLocation } from '@/data/location';
 import { usePreferences } from '@/data/preferences';
 import { useTheme } from '@/hooks/use-theme';
 import { Button, contentWidth, disciplineLabel, Section } from '@/ui/components';
+import { tap } from '@/ui/haptics';
 import { Display } from '@/ui/kit';
+import { MotionPressable } from '@/ui/motion';
+import { backOr } from '@/ui/nav';
 import { AppText } from '@/ui/text';
 
 type Steps = { label: string; value: number }[];
@@ -58,8 +60,18 @@ export default function FiltersScreen() {
     <View style={[styles.screen, { backgroundColor: theme.background, paddingTop: safe.top }]}>
       <View style={styles.header}>
         <Display style={styles.title}>Filters</Display>
-        {hasFilters(filters) ? <Button label="Clear all" onPress={clearFilters} variant="secondary" size="small" /> : null}
-        <Button label="Done" onPress={() => router.back()} size="small" />
+        {hasFilters(filters) ? (
+          <Button
+            label="Clear all"
+            onPress={() => {
+              tap();
+              clearFilters();
+            }}
+            variant="secondary"
+            size="small"
+          />
+        ) : null}
+        <Button label="Done" onPress={() => backOr('/search')} size="small" />
       </View>
       <ScrollView contentContainerStyle={styles.page}>
         <Section label="Type">
@@ -69,6 +81,7 @@ export default function FiltersScreen() {
               return (
                 <Choice
                   key={type}
+                  multiple
                   label={disciplineLabel(type)}
                   on={on}
                   onPress={() =>
@@ -106,7 +119,7 @@ export default function FiltersScreen() {
         ) : null}
 
         <Section label="Distance from you">
-          <View style={styles.wrap}>
+          <View role="radiogroup" accessibilityLabel="Distance from you" style={styles.wrap}>
             <Choice
               label="Any"
               on={filters.withinMiles == null}
@@ -163,7 +176,7 @@ function GradeSection({
 
   return (
     <Section label={label}>
-      <View style={styles.wrap}>
+      <View role="radiogroup" accessibilityLabel={label} style={styles.wrap}>
         <Choice label="Any" on={!range} onPress={() => onChange(null)} />
         {presets.map((p) => (
           <Choice
@@ -208,20 +221,21 @@ function Stepper({
 }) {
   const theme = useTheme();
   const button = (icon: 'remove' | 'add', onPress: (() => void) | null, name: string) => (
-    <Pressable
+    <MotionPressable
+      kind="icon"
       role="button"
       accessibilityLabel={`${label} ${name}`}
       disabled={!onPress}
-      onPress={onPress ?? undefined}
-      hitSlop={4}
-      style={({ pressed }) => [
-        styles.stepButton,
-        { backgroundColor: theme.backgroundElement },
-        !onPress && styles.disabled,
-        pressed && styles.pressed,
-      ]}>
-      <Ionicons name={icon} size={22} color={theme.text} />
-    </Pressable>
+      onPress={() => {
+        if (!onPress) return;
+        tap();
+        onPress();
+      }}
+      style={styles.stepTarget}>
+      <View style={[styles.stepButton, { backgroundColor: onPress ? theme.backgroundElement : theme.raised }]}>
+        <Ionicons name={icon} size={22} color={onPress ? theme.text : theme.textSecondary} />
+      </View>
+    </MotionPressable>
   );
   return (
     <View style={styles.stepper}>
@@ -230,29 +244,32 @@ function Stepper({
       </AppText>
       <View style={styles.stepRow}>
         {button('remove', onDown, 'easier')}
-        <AppText style={styles.stepValue}>{value}</AppText>
+        <AppText accessibilityLiveRegion="polite" style={styles.stepValue}>{value}</AppText>
         {button('add', onUp, 'harder')}
       </View>
     </View>
   );
 }
 
-function Choice({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
+function Choice({ label, on, onPress, multiple }: { label: string; on: boolean; onPress: () => void; multiple?: boolean }) {
   const theme = useTheme();
   return (
-    <Pressable
-      role="checkbox"
-      accessibilityState={{ checked: on }}
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.choice,
-        { backgroundColor: on ? theme.text : theme.backgroundElement },
-        pressed && styles.pressed,
-      ]}>
-      <AppText type="small" style={[styles.choiceText, { color: on ? theme.background : theme.text }]}>
-        {label}
-      </AppText>
-    </Pressable>
+    <MotionPressable
+      kind="choice"
+      role={multiple ? 'checkbox' : 'radio'}
+      aria-checked={on}
+      onPress={() => {
+        if (on && !multiple) return;
+        tap();
+        onPress();
+      }}
+      style={styles.target}>
+      <View style={[styles.choice, { backgroundColor: on ? theme.text : theme.backgroundElement }]}>
+        <AppText type="small" style={[styles.choiceText, { color: on ? theme.background : theme.text }]}>
+          {label}
+        </AppText>
+      </View>
+    </MotionPressable>
   );
 }
 
@@ -274,19 +291,19 @@ const styles = StyleSheet.create({
     gap: Spacing.five,
     paddingBottom: Spacing.five,
   },
-  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two, marginTop: Spacing.one },
+  wrap: { flexDirection: 'row', flexWrap: 'wrap', columnGap: Spacing.two, marginTop: Spacing.one },
+  target: { minHeight: TapTarget, justifyContent: 'center', borderRadius: 20 },
   choice: {
-    height: 40,
+    minHeight: 40,
     justifyContent: 'center',
     paddingHorizontal: Spacing.three,
     borderRadius: 20,
   },
   choiceText: { fontWeight: '600' },
-  steppers: { flexDirection: 'row', gap: Spacing.three, marginTop: Spacing.two },
-  stepper: { flex: 1, gap: Spacing.one },
+  steppers: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.three, marginTop: Spacing.two },
+  stepper: { flexGrow: 1, flexBasis: 154, gap: Spacing.one },
   stepRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+  stepTarget: { height: TapTarget, width: 44, justifyContent: 'center', borderRadius: 22 },
   stepButton: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   stepValue: { flex: 1, textAlign: 'center', fontWeight: '700', fontVariant: ['tabular-nums'] },
-  disabled: { opacity: 0.35 },
-  pressed: { opacity: 0.7 },
 });

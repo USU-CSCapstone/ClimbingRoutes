@@ -5,7 +5,8 @@ import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { usePublishedWalls } from '@/data/models';
 import { useTheme } from '@/hooks/use-theme';
 import { FEATURED_WALL } from '@/ui/home/featured-wall';
-import { Display, Pressy, SectionTitle } from '@/ui/home/kit';
+import { Display, SectionTitle } from '@/ui/home/kit';
+import { HoverShift, MotionPressable } from '@/ui/motion';
 import { AppText } from '@/ui/text';
 import { CARD_HEIGHT, CARD_WIDTH, WallCard } from '@/ui/wall-card';
 
@@ -39,23 +40,25 @@ export function WallList({ onAddWall }: { onAddWall: () => void }) {
         decelerationRate="fast"
         snapToInterval={width + CARD.gap}
         snapToAlignment="start"
+        style={styles.scroller}
         contentContainerStyle={styles.rail}>
         {walls.map((uuid) => (
           <WallCard key={uuid} uuid={uuid} width={width} />
         ))}
-        <Pressy
+        <MotionPressable
+          kind="card"
           role="button"
           accessibilityLabel="Add a wall: how to scan one with your phone"
           onPress={onAddWall}
-          style={[styles.add, { borderColor: theme.border }]}>
-          <View style={[styles.plus, { backgroundColor: theme.backgroundElement }]}>
+          style={({ hovered }) => [styles.add, { borderColor: hovered ? theme.accent : theme.border, backgroundColor: theme.background }]}>
+          <HoverShift scale={1.12} style={[styles.plus, { backgroundColor: theme.backgroundElement }]}>
             <Ionicons name="add" size={22} color={theme.accent} />
-          </View>
+          </HoverShift>
           <Display style={styles.addTitle}>Add a wall</Display>
           <AppText color="textSecondary" style={styles.addDetail}>
             Scan one with your phone
           </AppText>
-        </Pressy>
+        </MotionPressable>
       </ScrollView>
     </View>
   );
@@ -63,7 +66,9 @@ export function WallList({ onAddWall }: { onAddWall: () => void }) {
 
 const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', paddingHorizontal: Spacing.three, marginBottom: Spacing.three - Spacing.one },
-  rail: { gap: CARD.gap, paddingHorizontal: Spacing.three },
+  // Leave the cards room to rise inside the horizontal scroll view.
+  scroller: { marginVertical: -Spacing.two },
+  rail: { paddingVertical: Spacing.two, gap: CARD.gap, paddingHorizontal: Spacing.three },
   add: { width: 156, height: CARD.height, borderRadius: 28, borderWidth: 2, borderStyle: 'dashed', justifyContent: 'flex-end', gap: 2, padding: Spacing.three },
   plus: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', marginBottom: 'auto' },
   addTitle: { fontSize: 16, lineHeight: 21, letterSpacing: -0.3 },

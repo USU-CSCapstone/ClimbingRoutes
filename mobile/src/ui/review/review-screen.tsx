@@ -276,19 +276,14 @@ export function ReviewScreen({ model }: { model: WallModel }) {
     return () => removeEventListener('keydown', onKeyDown);
   }, []);
 
-  const routesMessage = area.isPending
-    ? 'Loading routes…'
-    : area.error
-      ? `Couldn't load the routes: ${area.error.message}`
-      : routes.length === 0
-        ? 'OpenBeta lists no routes on this wall.'
-        : null;
+  const routesMessage = area.isPending ? 'Loading routes…' : routes.length === 0 ? 'OpenBeta lists no routes on this wall.' : null;
   const toggle = (uuid: Uuid) => select(selected === uuid ? null : uuid);
 
   let viewer;
   if (file.isPending) viewer = <Loading />;
-  else if (file.error) viewer = <Message title="Couldn't open the model file" detail={file.error.message} />;
-  else if (!file.data) viewer = <Message title="No model file" detail="A rejected model's file is removed." />;
+  else if (file.error) {
+    viewer = <Message title="Couldn't open the model file" detail={file.error.message} onRetry={() => file.refetch()} retrying={file.isFetching} />;
+  } else if (!file.data) viewer = <Message title="No model file" detail="A rejected model's file is removed." />;
   else {
     viewer = (
       <>
@@ -417,10 +412,15 @@ export function ReviewScreen({ model }: { model: WallModel }) {
                       {/* The text belongs to the wall, not this version. A rejected version is a dead end, so it isn't offered there. */}
                       {model.status !== 'rejected' ? <WallDetailsEditor wallUuid={model.wall_uuid} /> : null}
                       <SectionHeader title="Routes" detail={routes.length ? 'Left to right' : undefined} style={styles.label} />
-                      {routesMessage ? (
+                      {area.error && !area.data ? (
+                        <Message title="Couldn't load the routes" detail={area.error.message} onRetry={() => area.refetch()} retrying={area.isFetching} />
+                      ) : routesMessage ? (
                         <AppText type="small" color="textSecondary">
                           {routesMessage}
                         </AppText>
+                      ) : null}
+                      {saved.error && !linesKnown ? (
+                        <Message title="Couldn't load the route lines" detail={saved.error.message} onRetry={() => saved.refetch()} retrying={saved.isFetching} />
                       ) : null}
                     </View>
                   }

@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { type Href, router } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Spacing, TapTarget } from '@/constants/theme';
 import type { ClimbedRoute } from '@/core/database';
@@ -9,6 +9,7 @@ import { difficultyBand, gradeFromText, gradeValue } from '@/core/grades';
 import type { Grade } from '@/core/types';
 import { useClimbedRoutes } from '@/data/logbook';
 import { useTheme } from '@/hooks/use-theme';
+import { HoverShift, MotionPressable } from '@/ui/motion';
 import { Busy, Empty, GUTTER, useTint } from '@/ui/profile/kit';
 import { ActionButton } from '@/ui/scan/controls';
 import { AppText } from '@/ui/text';
@@ -91,11 +92,16 @@ function ClimbedRow({ route }: { route: ClimbedRoute }) {
   const theme = useTheme();
   const grade = gradeFromText(route.grade);
   return (
-    <Pressable
+    <MotionPressable
+      kind="row"
       role="link"
       accessibilityLabel={`${route.name}, ${route.grade ?? 'no grade'}, ${route.wall_name}`}
       onPress={() => router.push(routeOnWall(route.wall_uuid, route.climb_uuid))}
-      style={({ pressed }) => [styles.row, { borderBottomColor: theme.border }, pressed && { backgroundColor: theme.backgroundElement }]}>
+      style={({ hovered, pressed }) => [
+        styles.row,
+        { borderBottomColor: theme.border },
+        (hovered || pressed) && { backgroundColor: theme.backgroundElement },
+      ]}>
       <TickDot grade={grade} />
       <View style={styles.flex}>
         <AppText numberOfLines={1} style={styles.name}>
@@ -105,8 +111,10 @@ function ClimbedRow({ route }: { route: ClimbedRoute }) {
           {route.wall_name}
         </AppText>
       </View>
-      <GradePill grade={grade} />
-    </Pressable>
+      <HoverShift x={4}>
+        <GradePill grade={grade} />
+      </HoverShift>
+    </MotionPressable>
   );
 }
 

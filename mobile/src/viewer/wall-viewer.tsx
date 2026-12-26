@@ -159,5 +159,20 @@ export default function WallViewer({
     if (reframe) frameAgain();
   }, [model, reframe]);
 
-  return <div ref={container} style={{ position: 'absolute', inset: 0 }} />;
+  return (
+    <>
+      {/* The viewer owns transform for label placement. Scale independently to keep it pinned. */}
+      <style>{`
+        .wall-route-label { cursor: pointer; }
+        .wall-route-label:is(:hover, :focus-visible) { box-shadow: 0 0 0 2px white, 0 4px 14px rgba(0,0,0,.4); }
+        .wall-route-label:active { filter: brightness(1.3); }
+        @media (prefers-reduced-motion: no-preference) {
+          .wall-route-label { transition: scale 180ms cubic-bezier(.2,.8,.2,1.3); }
+          .wall-route-label:is(:hover, :focus-visible) { scale: 1.08; }
+          .wall-route-label:active { scale: .97; }
+        }
+      `}</style>
+      <div ref={container} style={{ position: 'absolute', inset: 0 }} />
+    </>
+  );
 }

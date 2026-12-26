@@ -10,7 +10,7 @@ import { RouteActions } from '@/ui/wall/route-actions';
 import type { ShownRoute, WallInfo } from '@/ui/wall/types';
 
 /** Keeps "Climbed Nov 14" spelled out only when it fits beside the bookmark and Details; narrower, the button shows just the day. */
-const ROOMY = 340;
+const ROOMY = 364;
 
 /**
  * What the wall page shows about a picked route: the start of its description,
@@ -23,6 +23,7 @@ export function RouteOpen({
   route,
   onDetails,
   inCard,
+  linesKnown,
   active = true,
   style,
 }: {
@@ -34,6 +35,8 @@ export function RouteOpen({
    * "Sport", which the row would have said, and Details is gray, to show on the card.
    */
   inCard?: boolean;
+  /** The card can explain a missing line once the wall's lines have loaded. */
+  linesKnown?: boolean;
   /** Whether to load the description yet. A strip of cards only loads the one in view. */
   active?: boolean;
   style?: StyleProp<ViewStyle>;
@@ -41,7 +44,9 @@ export function RouteOpen({
   const theme = useTheme();
   const climb = useClimb(route.uuid, active);
   const description = climb.data?.description?.replace(/\s+/g, ' ').trim();
-  const type = inCard ? disciplineText(route.disciplines) : '';
+  const type = inCard
+    ? [disciplineText(route.disciplines), linesKnown && !route.line ? 'Not drawn yet' : null].filter(Boolean).join(' · ')
+    : '';
   const [width, setWidth] = useState(0);
   // Under an open row the placeholder lines are a shade darker, or they wouldn't show on its gray.
   const line = inCard ? null : { backgroundColor: theme.border };
@@ -55,15 +60,15 @@ export function RouteOpen({
       ) : (
         <AppText type="small" color="textSecondary" numberOfLines={3}>
           {type ? <AppText type="small" style={styles.type}>{`${type} · `}</AppText> : null}
-          {description || 'OpenBeta has no description of this route yet.'}
+          {description || (climb.error ? 'Description unavailable. Open Details to try again.' : 'OpenBeta has no description of this route yet.')}
         </AppText>
       )}
       <View style={styles.actions}>
         <RouteActions wall={wall} route={route} roomy={width >= ROOMY} />
-        <View style={styles.flex} />
+        {width >= 320 ? <View style={styles.flex} /> : null}
         <Button
           label="Details"
-          trailingIcon="chevron-forward"
+          trailingIcon={width >= 320 ? 'chevron-forward' : undefined}
           onPress={onDetails}
           variant={inCard ? 'secondary' : 'onCard'}
           size="small"

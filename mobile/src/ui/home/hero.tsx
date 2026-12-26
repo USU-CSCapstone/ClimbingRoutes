@@ -38,8 +38,7 @@ export function PhoneHero({ width, height, scrollY }: { width: number; height: n
   // The picture starts a touch too close and eases back as the page opens.
   const [settle] = useState(() => new Animated.Value(1.09));
   useEffect(() => {
-    if (reduce == null) return;
-    if (reduce) return settle.setValue(1);
+    if (reduce !== false) return settle.setValue(1);
     const ease = Animated.timing(settle, { toValue: 1, duration: 1600, easing: EASE_OUT, useNativeDriver: NATIVE_DRIVER });
     ease.start();
     return () => ease.stop();
@@ -55,10 +54,10 @@ export function PhoneHero({ width, height, scrollY }: { width: number; height: n
   return (
     // Shorter than the picture, so the page's rounded top starts over it.
     <View style={{ height: height - SHEET_OVERLAP }}>
-      <Animated.View style={[styles.pinned, { height: height + STRETCH_ROOM, transform: [{ translateY: pinned }] }]}>
+      <Animated.View style={[styles.pinned, { height: height + STRETCH_ROOM, transform: [{ translateY: reduce === false ? pinned : 0 }] }]}>
         <Animated.View
-          style={[styles.art, { width, height, transform: [{ translateY: drift }, { scale: Animated.multiply(settle, stretch) }] }]}>
-          <WallStage width={width} height={height} focusX={FOCUS_X} />
+          style={[styles.art, { width, height }, reduce === false && { transform: [{ translateY: drift }, { scale: Animated.multiply(settle, stretch) }] }]}>
+          <WallStage width={width} height={height} focusX={FOCUS_X} bottomInset={SHEET_OVERLAP} />
         </Animated.View>
         <View pointerEvents="none" style={styles.shade}>
           <Fade
