@@ -1,8 +1,19 @@
 # Preview assets
 
-The built-in image generation tool created the two cover images. They are concept art for comparing layouts. Neither represents a verified photograph or topo of Date Wall. The full prompts are below. The previews use WebP copies.
+The built-in image generation tool created the three cover images. They are concept art for comparing layouts. None represents a verified photograph or topo of the location. The full prompts are below. The previews use WebP copies.
 
 Route identification uses the project's [wall still](../../../../mobile/assets/images/home-wall-plain.jpg) and the [existing traces](../../../../mobile/src/ui/home/featured-wall.ts). [OpenBeta](../../../../data/openbeta/date-wall.json) supplies the six climbs, grades and first ascents.
+
+## [Canyon](canyon.webp)
+
+Round 3 uses this panorama for the location card in Search. The camera button lets you try a real photograph in its place.
+
+```text
+Use case: photorealistic-natural.
+Asset type: Wide panoramic landscape photo for an outdoor climbing guide. Horizontal 2.2:1 aspect, full bleed. No lettering.
+Primary request: A high-end adventure photographer's elevated view down a rugged, winding forested limestone canyon in the Wasatch Range in northern Utah in late summer, like Logan Canyon. Geologically precise layers of warm pale grey shattered vertical limestone cliffs, dramatic rocky cliffs particularly on the RIGHT side catching low apricot sunlight, interrupted by sage brush and conifers. Gently receding ridges across center at distance. In the lower middle a thin silver-blue winding river, partly obscured by pines, traces a long S curve through the valley. Strong three-quarter light from the left, with the very near left slope in naturally deep pine green shadow and a subtle glow backlighting the middle distance, rich dark foreground. A sliver of pale morning sky above a distant silhouette at top. Broad, grounded, strong sense of depth and place. Cinematic editorial outdoor film photography with authentic grain and natural colors, lifted warm highlights and cooler emerald pine shadows. Close enough to see details in the cracks, trees and boulders at the base of the right cliff. Calm space in the lower left for future typography. This is a pure photo.
+Avoid text, watermarks, people, artificial structures, graphic elements, desert-red sandstone, snow, lakes, CGI, fakely saturated HDR, oversharpening.
+```
 
 ## [Exposure](exposure.webp)
 

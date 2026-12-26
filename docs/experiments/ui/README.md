@@ -1,5 +1,7 @@
 # Choosing a climb at Date Wall
 
+[Try round 3 with Navigate, Search and Profile](guidebook.html) · [How to try photos and the guest logbook](guidebook.md)
+
 [Try round 2 with Home and five tabs](journey.html) · [How the new navigation works](navigation.md)
 
 [Compare the three working previews](index.html) in a browser. Each preview runs from disk. Select its title to expand it. Switch between A, B and C to keep the same session.

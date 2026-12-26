@@ -180,6 +180,7 @@ function otherWall(w) {
   </section>`;
 }
 function results() {
+  if (study.results) return study.results();
   const q = query.trim().toLowerCase().replaceAll('−','-');
   const match = s=>s.toLowerCase().includes(q);
   const crags = walls.filter(w=>match(w.name)||match('Logan Canyon'));
@@ -189,6 +190,7 @@ function results() {
     ${strip(count(list.length,'route'))}${list.map(entry).join('')}`;
 }
 function searchPage() {
+  if (study.search) return study.search();
   return `<section class="library">
     ${heading('Search')}
     <div class="find">${icon('search',23)}<input type="search" placeholder="Wall, route or grade" aria-label="Search walls, routes or grades" autocomplete="off"></div>
@@ -196,6 +198,7 @@ function searchPage() {
   </section>`;
 }
 function profile() {
+  if (study.profile) return study.profile();
   const items = profileList==='saved' ? saved : climbed;
   return `<section class="library log">
     <div class="identity"><span class="avatar">${icon('profile',35)}</span><div><h1>Profile</h1>
@@ -217,6 +220,10 @@ let mapDrag;
 let scale;
 const visibleMap = () => main.querySelector('.map-stage');
 function resetMap() { Object.assign(position,{x:.4824,y:.43,zoom:1}); }
+function selectedCard() {
+  const w=walls[mapWall];
+  return (study.mapCard || card)(w,matching(w));
+}
 
 function mapPage() {
   if (!matching(walls[mapWall]).length) mapWall=matches()[0].id;
@@ -243,7 +250,7 @@ function mapPage() {
       <div class="attribution">Terrain courtesy of the U.S. Geological Survey · OpenBeta</div>
       <div class="map-result">
         ${button('west','Previous wall',icon('prev',19))}
-        <div aria-live="polite">${card(walls[mapWall],matching(walls[mapWall]))}</div>
+        <div aria-live="polite">${selectedCard()}</div>
         ${button('east','Next wall',icon('next',19))}
       </div>
     </div>
@@ -276,7 +283,7 @@ function selectPin(id,center) {
   mapWall = id;
   if (center) Object.assign(position,{x:w.x,y:w.y});
   main.querySelectorAll('.map-pin').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.go==='pin-'+id)));
-  main.querySelector('.map-result div').innerHTML=card(w,matching(w));
+  main.querySelector('.map-result div').innerHTML=selectedCard();
   placeMap();
 }
 main.addEventListener('pointerdown',e=>{
@@ -359,7 +366,9 @@ function go(next, nextWall=-1, replace=false) {
   repaint();
   window.scrollTo(0,wall<0?scrollPositions[tab]:0);
   if (wall>=0) main.querySelector('.back-btn,.return')?.focus({preventScroll:true});
-  if (wall<0 && tab===3) main.querySelector('input')?.focus({preventScroll:true});
+  if (wall<0 && tab===3 && (!study.search || matchMedia('(pointer:fine)').matches)) {
+    main.querySelector('input')?.focus({preventScroll:true});
+  }
 }
 function openWall(id,route) {
   mapWall=id;
@@ -380,6 +389,7 @@ function addOrRemove(set,id) {
 }
 
 handlePageAction = action => {
+  if (study.action?.(action)) return true;
   const [cmd,raw]=action.split('-');
   const id=Number(raw);
   const r=allClimbs[id-1];
@@ -451,7 +461,9 @@ window.addEventListener('popstate',e=>{
 document.addEventListener('keydown',e=>{
   if (!sheet.open && wall>0 && e.key==='Escape') history.back();
 });
-const path=location.hash.slice(1).split('/');
+// The third preview shares the tab history, route data and wall viewer.
+const study=window.guidebook?.() || {};
+const path=(location.hash.slice(1) || study.start || 'home').split('/');
 const initialTab=Math.max(0,tabs.findIndex(t=>t.toLowerCase()===path[0]));
 const initialWall=Number(path[1]?.split('-')[1]);
 history.replaceState({tab:initialTab,wall:-1},'','#'+tabs[initialTab].toLowerCase());

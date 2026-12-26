@@ -1,0 +1,194 @@
+/* Three views of the same place. Only areas and profile covers accept a photo. */
+.journey {
+  --area-photo:url(assets/canyon.webp);
+  --cover-photo:url(assets/exposure.webp);
+}
+body.area-photo .hero { background-image:var(--area-photo); background-position:50% }
+button[hidden] { display:none }
+button,input { scroll-margin-bottom:var(--dock) }
+.map-tray { width:min(490px,calc(100% - 28px)) }
+.map-result {
+  isolation:isolate; position:relative; overflow:hidden; background:#111e1a;
+  color:white; border-radius:22px; box-shadow:0 5px 19px #0c211d40
+}
+.map-result>button { border-radius:38px; align-self:stretch }
+.map-result>button .icon {
+  stroke-width:2.35; width:34px; height:34px; padding:7px; border-radius:50%;
+  background:#0b1b18a8
+}
+.map-result>button:enabled:hover { background:#ffffff18; color:var(--lime) }
+.map-card { width:100%; height:140px; text-align:left; justify-content:flex-start; padding:10px 0 }
+.map-card:enabled:hover { background:none }
+.map-picture {
+  position:absolute; z-index:-1; inset:0 0 0 30%; pointer-events:none;
+  mask-image:linear-gradient(90deg,transparent,#0005 36%,#000 77%,#000a); transition:scale .36s var(--ease)
+}
+.map-picture .still { filter:saturate(.45) contrast(1.15) }
+.map-picture .topo { background-size:430% }
+.map-picture .topo .pin { margin-left:36%; width:35px; height:35px }
+.map-copy { filter:drop-shadow(0 1px 5px #081912a6); animation:appear .24s var(--ease) }
+.map-copy .micro { color:var(--lime); font-size:12px; letter-spacing:.06em; gap:6px }
+.map-copy strong { display:flex; align-items:center; gap:10px; margin:5px 0; font-size:32px; line-height:1.04; letter-spacing:-.052em }
+.map-copy .up { color:var(--lime); stroke-width:2.6 }
+.map-copy small { color:#fff; margin:0; font-size:15px; font-weight:730 }
+.map-result button:focus-visible { outline-color:var(--lime) }
+@media(hover:hover) {
+  .map-card:hover .map-picture { scale:1.08 }
+  .map-card:hover strong { color:var(--lime) }
+}
+@media(max-width:980px) and (min-height:731px) {
+  .map-tools { right:14px; top:auto; bottom:calc(var(--dock) + 190px); border-radius:30px; display:flex }
+  .map-tools button+button { border:0; border-left:1px solid var(--rule) }
+}
+@media(max-width:480px) {
+  .map-copy strong { font-size:clamp(23px,7.1vw,30px) }
+  .map-picture { left:26% }
+  .map-card { height:126px }
+}
+@media(max-width:480px) and (min-height:731px) {
+  .map-tools { bottom:calc(var(--dock) + 176px) }
+}
+@media(min-width:721px) and (max-height:730px) {
+  .map-tools { bottom:auto; top:20px }
+}
+@media(max-height:730px) {
+  .map-card { height:110px }
+  .map-copy strong { font-size:24px }
+}
+@media(max-width:350px),(max-height:620px) {
+  .map-copy strong { font-size:21px }
+  .map-copy small { font-size:13px }
+  .map-copy .up,.map-picture .topo .pin { display:none }
+}
+@media(max-height:620px) {
+  .map-card { height:82px }
+  .map-copy .micro { display:none }
+  .map-copy strong { margin:0 0 4px }
+}
+
+/* Search keeps the filter controls visible above each set of results. */
+.lookup,.logbook { width:min(100%,920px); margin-inline:auto }
+.lookup { padding-top:max(env(safe-area-inset-top),24px) }
+.lookup h1,.logbook h1,.canyon-info strong {
+  font:400 clamp(52px,8vw,76px)/1.08 Anton,Impact,sans-serif; text-transform:uppercase; letter-spacing:-.022em
+}
+.lookup header { min-height:62px; margin-bottom:20px }
+.lookup .find input { font-weight:620; font-size:16px; height:60px; box-shadow:0 2px 4px #15362808 }
+.lookup .find input:focus-visible { outline:2px solid var(--accent) }
+.kinds { gap:8px; margin:9px 0 14px; justify-content:flex-start }
+.kinds .filter { flex:1; font-size:15px }
+.kinds .filter span { width:100%; padding:10px 4px }
+.kinds .filter[aria-pressed=true] span { color:var(--lime) }
+.canyon { position:relative }
+.canyon .area-photo {
+  position:relative; width:100%; overflow:hidden; isolation:isolate; background-color:#17241c;
+  height:clamp(188px,23.5dvh,310px); border-radius:22px; color:white; padding:21px;
+  justify-content:space-between; align-items:flex-end; text-align:left
+}
+.canyon .area-photo::before,.canyon .area-photo::after {
+  content:''; position:absolute; inset:0; z-index:-1;
+  background:var(--area-photo) center 48% / cover;
+  transition:transform .45s var(--ease)
+}
+.canyon .area-photo::after {
+  background:linear-gradient(0deg,#071810a1,transparent 78%),linear-gradient(75deg,#0a181883,transparent 75%)
+}
+.canyon-info strong { display:block; margin:7px 0 6px; font-size:clamp(31px,9.25vw,56px) }
+.canyon-info small { margin:0; color:white; font-weight:720; font-size:15px }
+.canyon-info .micro { color:var(--lime); gap:5px; font-size:12px }
+.canyon .go-circle { flex:none; align-self:flex-end; margin-bottom:2px }
+.camera-btn,.edit {
+  color:white; border-radius:50%; background:#091a17a6; border:1px solid #fff9;
+  backdrop-filter:blur(8px); flex:none
+}
+.camera-btn { position:absolute; right:10px; top:10px; background:none; border:0 }
+.camera-btn::before { content:''; position:absolute; inset:6px; background:#091a17bc; border-radius:50%; border:1px solid #fffa; z-index:-1 }
+.camera-btn { backdrop-filter:none; isolation:isolate }
+.camera-btn:enabled:hover { background:none }
+.camera-btn:enabled:hover::before,.edit:enabled:hover { background:#17342a }
+.lookup .strip { margin:11px 0 0 }
+.lookup .wall-card { padding:10px 4px 10px 0 }
+.lookup .wall-card+.wall-card { border-top:1px solid var(--rule); border-radius:0 }
+.lookup .tile-art { height:70px }
+.lookup .wall-card strong { font-weight:800 }
+.lookup .wall-card .next { color:var(--muted) }
+@media(hover:hover) {
+  .canyon .area-photo:hover::before { transform:scale(1.06) }
+  .canyon .area-photo:hover .go-circle { transform:rotate(10deg) scale(1.06) }
+}
+
+/* The logbook works with an empty profile or a handful of example climbs. */
+.log-cover,.cover-preview {
+  color:white; background:linear-gradient(#05161063,transparent 42%,#081713c2 96%),var(--cover-photo) 65% 29%/cover #14241b
+}
+.log-cover {
+  height:clamp(250px,32dvh,410px); padding:max(20px,env(safe-area-inset-top)) var(--gutter) 55px;
+  display:flex; flex-direction:column; justify-content:space-between
+}
+.log-cover header { min-height:58px }
+.guest { display:flex; gap:12px; align-items:center; min-width:0; letter-spacing:-.03em }
+.guest>span:last-child { min-width:0 }
+.guest strong { display:block; font-weight:800; font-size:19px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
+.guest small { margin-top:1px; color:white; font-size:14px; font-weight:660; letter-spacing:0 }
+.guest .avatar { width:56px; height:56px; flex:none; background:var(--lime); color:var(--ink) }
+.logbook h1 { font-size:clamp(45px,13.5vw,84px) }
+.log-body { margin-top:-26px; border-radius:26px 26px 0 0; background:var(--bg); padding:0 var(--gutter) calc(var(--dock) + 22px) }
+.log-stats { display:grid; grid-template-columns:repeat(3,1fr); padding:26px 0 23px }
+.log-stats span { text-align:center; color:var(--muted); font-size:14px; font-weight:700; letter-spacing:-.02em }
+.log-stats span+span { border-left:1px solid var(--rule) }
+.log-stats b { display:block; color:var(--ink); font-size:32px; line-height:1.1; letter-spacing:-.06em; margin-bottom:6px; font-weight:800 }
+.log-tabs { display:flex; padding:4px; background:#e2e9df; border-radius:34px; margin-bottom:12px }
+.log-tabs button { flex:1; border-radius:29px; gap:8px; font-size:16px; font-weight:790 }
+.log-tabs b { font-size:14px }
+.log-tabs [aria-pressed=true],.log-tabs [aria-pressed=true]:hover { color:white; background:var(--ink) }
+.log-tabs [aria-pressed=true] .icon { color:var(--lime) }
+.log-tabs [aria-pressed=true] .save { fill:var(--lime) }
+.log-tabs button[aria-pressed=true] b { color:var(--lime) }
+.log-row { display:flex; align-items:center; gap:4px; animation:appear .23s var(--ease) }
+.log-row+.log-row { border-top:1px solid var(--rule) }
+.log-open { flex:1; text-align:left; justify-content:flex-start; padding:14px 0; gap:15px; min-width:0 }
+.log-open .tile-art { width:clamp(84px,25vw,134px); height:88px }
+.log-open .tile-art>* { transition:scale .35s var(--ease) }
+.log-open .still { filter:contrast(1.2) }
+.log-copy strong { display:block; font-size:20px; font-weight:800; letter-spacing:-.045em; line-height:1.2 }
+.log-copy small { margin-top:2px; letter-spacing:-.01em; font-size:15px }
+.meta { display:flex; align-items:center; gap:8px; margin-top:5px; font-size:13px; font-weight:740 }
+.meta b { background:#e1edd6; padding:3px 9px; border-radius:8px; font-size:14px; font-weight:800; white-space:nowrap }
+.log-row .done,.log-row .keep[aria-pressed=true] { color:#163c30 }
+.log-row .done .icon { background:var(--lime); padding:5px; width:30px; height:30px; border-radius:50% }
+.log-note { text-align:center; margin:18px 0; color:var(--muted); font-size:14px }
+.log-note button { margin-inline:auto }
+.editor label { display:block; margin-bottom:9px; font-size:16px }
+.editor .cover-preview { display:grid; place-items:center; height:145px; border-radius:18px }
+.editor .primary { margin-top:20px; width:100% }
+.editor .credit { margin-top:15px }
+@media(hover:hover) {
+  .log-open:enabled:hover { background:none; color:var(--accent) }
+  .log-open:hover .tile-art>* { scale:1.1 }
+}
+@media(max-width:375px) {
+  .kinds { gap:5px }
+  .kinds .filter { font-size:14px }
+  .canyon .area-photo { padding:17px }
+  .lookup .wall-card { font-size:17px; gap:10px }
+  .lookup .tile-art { width:70px }
+  .lookup .wall-card small { font-size:14px }
+  .log-stats span { font-size:12px }
+  .log-stats b { font-size:29px }
+  .log-tabs button { font-size:14px; gap:6px }
+  .log-open { gap:10px }
+  .log-copy small { font-size:14px }
+  .log-open .tile-art { width:72px; height:78px }
+}
+@media(min-width:761px) {
+  .lookup,.log-body,.log-cover { padding-inline:48px }
+  .lookup header { margin-bottom:25px }
+  .canyon .area-photo { height:280px; padding:32px }
+  .log-cover { background-position:50% 29%; padding-top:35px }
+  .log-cover,.log-body { border-radius:26px }
+  .logbook { padding-top:24px; width:min(95%,920px) }
+}
+@media(prefers-reduced-motion:reduce) {
+  .map-card:hover .map-picture,.log-open:hover .tile-art>* { scale:1 }
+  .canyon .area-photo:hover::before,.canyon .area-photo:hover .go-circle { transform:none }
+}
