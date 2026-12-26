@@ -1,0 +1,95 @@
+.exposure {
+  --bg:#121411; --ink:#fffaf0; --muted:#d4d5ca; --accent:#e1ff36; --on-accent:#101309;
+  --display:Anton; --heading:400; --corners:6px;
+}
+.exposure h1,.exposure h2 { text-transform:uppercase; letter-spacing:-.015em }
+.exposure .brand { font:400 24px/.97 Anton,sans-serif; text-transform:uppercase; letter-spacing:0 }
+.exposure .brand span { width:auto }
+.exposure .logo { width:58px }
+.story {
+  min-height:100dvh; position:relative; isolation:isolate; background:#171712;
+  padding:0 5.4vw; display:grid; grid-template-rows:auto 1fr auto;
+}
+.story::before,.story::after { content:''; position:absolute; inset:0; z-index:-1 }
+.story::before { background:url(assets/exposure.webp) 68% 27%/cover }
+.story::after {
+  background:linear-gradient(180deg,#11100c78,transparent 26%,transparent 44%,#0a0a0ac7 95%),
+             linear-gradient(90deg,#0b0d11a8,transparent 61%)
+}
+.silhouette { display:none }
+.story header { min-height:clamp(82px,12vh,118px); border-bottom:1px solid #fff4 }
+.story .nav-btn { text-shadow:0 1px 10px #160e06; font-weight:800 }
+.story .utilities { padding:0 9px; gap:0; background:#11140ff2; border-radius:50px }
+.story .nav-btn { border-radius:50px; padding-inline:18px }
+.cover {
+  padding-block:clamp(72px,11vh,180px) clamp(65px,10vh,145px); align-self:center;
+  animation:appear .52s var(--ease)
+}
+.kicker { display:flex; align-items:center; gap:14px; font:800 clamp(14px,1.14vw,19px) Manrope,sans-serif;
+  letter-spacing:.045em; color:var(--accent); text-transform:uppercase }
+.kicker b { width:36px; height:3px; background:currentColor }
+.kicker span { opacity:.8 }
+.cover h1 {
+  font:400 min(13.9vw,24vh)/1.06 Anton,sans-serif;
+  letter-spacing:-.027em; margin:.075em 0 .095em -.021em
+}
+.specs { font-size:clamp(17px,1.5vw,24px); font-weight:700; gap:15px; letter-spacing:-.02em }
+.specs span+span { display:flex; align-items:center; gap:15px }
+.specs span+span::before { content:''; width:6px; height:6px; background:var(--accent); border-radius:50% }
+.cover .primary { margin-top:clamp(26px,5vh,56px); min-height:68px; font-size:20px; gap:60px; letter-spacing:-.04em }
+.lineup {
+  padding:clamp(20px,3vh,32px) 0; border-top:1px solid #ffffff70;
+  display:grid; grid-template-columns:.85fr repeat(3,1fr); align-items:center
+}
+.line-heading .mono { color:var(--accent); display:block; font-size:14px }
+.all-btn { font-size:17px; gap:16px; margin-top:-5px }
+.shortcut { padding:8px clamp(12px,2.2vw,40px); justify-content:flex-start; gap:16px; border-radius:0;
+  border-left:1px solid #fff5; text-align:left; font-size:clamp(18px,1.6vw,27px); letter-spacing:-.04em }
+.shortcut b { display:block; font-size:16px; color:var(--accent); font-weight:700 }
+.shortcut .up { margin-left:auto }
+.thumb { width:clamp(54px,5vw,88px); aspect-ratio:1; border-radius:5px; transition:transform .24s var(--ease) }
+.shortcut:hover .thumb { transform:rotate(-3deg) scale(1.05) }
+@media(max-width:940px) {
+  .cover h1 { font-size:16vw }
+  .shortcut .up { display:none }
+  .shortcut { gap:10px }
+}
+@media(max-width:720px) {
+  .story { padding:0 5.1vw; height:max(100dvh,558px); display:flex; flex-direction:column; justify-content:space-between; overflow:hidden; container-type:size }
+  .story::before { background-position:69.8% center }
+  .story::after { background:linear-gradient(#0007,transparent 21%,#0e0e0929 40%,#150f0891 78%,#0c0c0cea) }
+  .silhouette {
+    display:block; position:absolute; height:100%; aspect-ratio:1672/941;
+    background:url(assets/exposure.webp) center/100%; left:69.8%; translate:-69.8% 0;
+    pointer-events:none; z-index:1; clip-path:polygon(63.397% 29.756%,71.770% 29.756%,75.957% 27.630%,77.093% 39.851%,77.213% 44.208%,76.914% 45.377%,75.060% 47.184%,73.983% 48.565%,72.967% 48.565%,72.667% 47.715%,72.608% 45.802%,72.488% 45.271%,72.727% 44.740%,73.206% 44.952%,73.206% 38.789%,71.411% 40.914%,69.498% 43.571%,69.976% 43.571%,68.122% 48.247%,66.806% 55.154%,65.610% 62.806%,65.311% 63.549%,64.474% 63.337%,64.175% 65.143%,63.816% 67.588%,62.799% 68.650%,62.022% 68.544%,61.722% 67.694%,61.722% 66.631%,62.141% 65.143%,62.440% 64.506%,62.560% 62.699%,62.321% 62.062%,62.799% 58.661%,63.876% 53.666%,65.371% 49.203%,65.311% 43.889%,65.191% 43.146%,64.713% 41.658%,64.593% 39.001%,64.593% 37.620%,63.397% 37.513%,63.098% 36.982%)
+  }
+  .story header { min-height:80px; border:0; position:relative; z-index:2 }
+  .story .utilities { gap:6px; padding:0; background:none }
+  .story .nav-btn { background-color:#141510; padding:0; border-radius:50% }
+  .story .nav-btn span { display:none }
+  .exposure .brand { font-size:19px }
+  .exposure .logo { width:43px }
+  .exposure .brand span { white-space:normal; width:80px }
+  .exposure .brand { text-shadow:0 1px 8px #1c1710 }
+  .cover { align-self:stretch; padding:0 0 max(28px,4.5dvh,env(safe-area-inset-bottom)) }
+  .cover h1 { font-size:min(47.5vw,21.4cqh); letter-spacing:-.016em; line-height:.956; margin:.06em 0 .08em -.02em }
+  .cover h1 span { display:block }
+  .cover h1 span:first-child { font-size:.59em; margin-bottom:.06em }
+  .kicker { letter-spacing:.015em; gap:8px; text-shadow:0 0 10px #10130e; position:relative; z-index:2 }
+  .kicker b,.lineup { display:none }
+  .specs { font-size:17px; position:relative; z-index:2 }
+  .cover .primary { justify-content:space-between; width:100%; margin-top:22px; min-height:64px; z-index:2 }
+}
+@media(prefers-reduced-motion:reduce) {
+  .shortcut:hover .thumb { transform:none }
+}
+@media(max-height:650px) and (max-width:720px) {
+  .cover .primary { margin-top:14px; min-height:56px }
+  .cover { padding-bottom:max(16px,env(safe-area-inset-bottom)) }
+  .cover h1 { font-size:min(46vw,21cqh) }
+  .kicker { font-size:12px }
+}
+@media(min-width:721px) and (max-aspect-ratio:1/1) {
+  .cover h1 { font-size:14.5vw }
+  .story::before { background-position:62% center }
+}

@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Climbing Routes · Design studies</title>
+  <style>
+    @font-face{font-family:Manrope;src:url(assets/fonts/manrope.woff2);font-weight:200 800}
+    @font-face{font-family:Plex;src:url(assets/fonts/ibm-plex-mono.woff2)}
+    * {box-sizing:border-box}
+    body {margin:0;background:#e7e7e4;color:#1a201c;font:600 16px/1.4 Manrope,sans-serif}
+    a {display:flex;align-items:center;color:inherit;min-height:56px;text-decoration:none}
+    a:focus-visible {outline:3px solid #2c5dca;outline-offset:-3px}
+    header,main {max-width:1190px;margin:auto;padding:0 24px}
+    header {display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #20261d38;padding-block:15px}
+    h1 {font-size:23px;letter-spacing:-.055em;margin:0}
+    header p {margin:2px 0;font-weight:550;font-size:15px}
+    .meta {font:12px Plex,monospace;letter-spacing:.08em;text-transform:uppercase}
+    main {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4vw;max-width:min(1190px,117dvh);padding-bottom:24px}
+    article {min-width:0}
+    article a {font-size:22px;letter-spacing:-.05em;font-weight:800;gap:10px;min-height:66px}
+    article a::after {content:"↗";margin-left:auto;font:22px Arial,sans-serif;transition:transform .18s}
+    article a:hover::after {transform:translate(3px,-3px)}
+    b {font:14px Plex,monospace;border:1px solid currentColor;width:27px;height:27px;display:grid;place-items:center;border-radius:50%}
+    a:hover b {background:#202720;color:#fff}
+    .screen {aspect-ratio:390/844;width:100%;overflow:hidden;border-radius:17px;outline:1px solid #1112;box-shadow:0 8px 24px #242a2212}
+    iframe {display:block;border:0;transform-origin:0 0;background:#fff}
+    article p {margin:14px 0 0;font-size:15px;letter-spacing:-.015em}
+    nav {display:none}
+    .full nav {display:flex;justify-content:center;gap:12px;background:#e7e7e4}
+    .full nav a {font-weight:800;padding:0 20px;font-size:15px;gap:10px}
+    nav [aria-current] {box-shadow:inset 0 -3px #141c18}
+    nav a:hover {background:#151a1212}
+    nav a:first-child {margin-right:20px}
+    .full article,.full article a,.full article p,.full header {display:none}
+    .full main {display:block;width:100%;max-width:none;padding:0}
+    .full article.active {display:block}
+    .full .screen,.full iframe {width:100%;height:calc(100dvh - 56px);border-radius:0;outline:none;box-shadow:none;transform:none!important}
+    @media (max-width:920px) {
+      main {gap:18px;max-width:none}
+      .meta {display:none}
+      article a {font-size:18px}
+    }
+    @media (max-width:760px) {
+      main {display:block;max-width:426px;padding-inline:18px}
+      header {padding:16px 18px}
+      .full nav {gap:0;justify-content:space-evenly}
+      .full nav a {padding:0 8px;min-width:56px;justify-content:center}
+      .full nav a:first-child {margin:0}
+      nav span {display:none}
+      article {margin-bottom:24px}
+    }
+    @media (prefers-reduced-motion:reduce) {article a:hover::after {transform:none}}
+  </style>
+</head>
+<body>
+  <header>
+    <div><h1>Climbing Routes</h1><p>Try each screen here, or select a title to open it full size.</p></div>
+    <div class="meta">Date Wall &nbsp; / &nbsp; Logan Canyon, UT</div>
+  </header>
+  <nav aria-label="Switch designs">
+    <a href="#compare">← Compare</a>
+    <a href="#exposure" aria-label="A. Exposure"><b>A</b><span>Exposure</span></a>
+    <a href="#field-notes" aria-label="B. Field Notes"><b>B</b><span>Field Notes</span></a>
+    <a href="#contour" aria-label="C. Contour"><b>C</b><span>Contour</span></a>
+  </nav>
+  <main>
+    <article data-demo="exposure">
+      <a href="#exposure"><b>A</b> Exposure</a>
+      <div class="screen"><iframe src="exposure.html" title="Exposure" width="390" height="844"></iframe></div>
+      <p>Open the wall from the photo and find a 5.9+ climb.</p>
+    </article>
+    <article data-demo="field-notes">
+      <a href="#field-notes"><b>B</b> Field Notes</a>
+      <div class="screen"><iframe src="field-notes.html" title="Field Notes" width="390" height="844"></iframe></div>
+      <p>Sort by grade, bookmark a route, then open Trix to see a climb without a line.</p>
+    </article>
+    <article data-demo="contour">
+      <a href="#contour"><b>C</b> Contour</a>
+      <div class="screen"><iframe src="contour.html" title="Contour" width="390" height="844"></iframe></div>
+      <p>Pick a grade on the wall, zoom in, then hide the lines to compare the rock.</p>
+    </article>
+  </main>
+  <script>
+    const items = [...document.querySelectorAll('article')];
+    function show() {
+      const current = items.find(el => el.dataset.demo === location.hash.slice(1));
+      document.body.classList.toggle('full', Boolean(current));
+      for (const el of items) el.classList.toggle('active',el === current);
+      document.querySelectorAll('nav a').forEach(a=>{
+        if (a.hash === location.hash) a.setAttribute('aria-current','page');
+        else a.removeAttribute('aria-current');
+      });
+      window.scrollTo(0,0);
+    }
+    const resize = new ResizeObserver(entries=>{
+      for(const entry of entries) {
+        const frame = entry.target.querySelector('iframe');
+        frame.style.transform = 'scale(' + entry.contentRect.width / 390 + ')';
+      }
+    });
+    document.querySelectorAll('.screen').forEach(el=>resize.observe(el));
+    window.addEventListener('hashchange',show);
+    show();
+  </script>
+</body>
+</html>

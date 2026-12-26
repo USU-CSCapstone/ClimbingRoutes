@@ -1,0 +1,50 @@
+.contour {
+  --bg:#0d1416; --ink:#f2faf7; --muted:#b1c3c3; --accent:#6effd5; --on-accent:#091914;
+  --sans:Space; --corners:1px; --rule:#354244;
+  --cut:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px)
+}
+.contour .brand { font-size:24px }
+.contour header { min-height:78px }
+.contour .logo { width:36px }
+.contour .back-btn { color:var(--muted) }
+.contour .reader-title .mono { color:var(--muted) }
+.contour .primary,.contour .view-tools,.contour .marker span { clip-path:var(--cut) }
+.contour .view-label { background:#0d1416de; border:1px solid #afbbc444 }
+.contour .reader-title h1 { letter-spacing:-.072em }
+.contour .viewer { background:#0d1416 }
+.contour .rock image { filter:grayscale(.9) sepia(.25) hue-rotate(145deg) saturate(1.1) contrast(1.12) brightness(.88) }
+.contour .viewer::before {
+  background:linear-gradient(180deg,#09101470,transparent 26%,transparent 74%,#0d141696),#00648122;
+  z-index:1
+}
+
+
+.contour .marker span { font-weight:500; border:0; font-size:17px }
+.contour .marker { z-index:2 }
+.contour .trace .line { filter:drop-shadow(0 0 2px #0007) }
+.contour .chosen .line { filter:drop-shadow(0 0 4px #5bffddaa) }
+.contour .choice-main strong { font-size:clamp(24px,2.75vw,42px) }
+.contour .selection { background:#0d1518; min-height:124px }
+.contour .choice-copy .mono { color:var(--accent) }
+.contour .choice-main h2 { font-size:clamp(30px,3.8vw,60px); letter-spacing:-.07em }
+.contour .choice-actions .primary:hover { background:#c3ffee }
+@media(min-width:941px) {
+  .contour .reader-title .mono { display:none }
+  .contour .back-btn { margin:0 0 10px }
+  .contour .viewer {
+    background-image:linear-gradient(#84cdcc0c 1px,transparent 1px),linear-gradient(90deg,#84cdcc0c 1px,transparent 1px);
+    background-size:40px 40px
+  }
+  .contour .viewer::after {
+    content:''; position:absolute; pointer-events:none; inset:0;
+    background:linear-gradient(90deg,#0b111540,transparent 18%,transparent 78%,#0b111580)
+  }
+}
+@media(max-width:940px) {
+  .contour .reader-title .mono { font-size:12px }
+  .contour .selection { padding-block:18px max(24px,env(safe-area-inset-bottom)); border:none; background:var(--bg) }
+  .contour .choice-main h2 { font-size:clamp(34px,12.75vw,52px) }
+  .contour .choice-main strong { font-size:clamp(24px,9vw,39px) }
+  .contour .marker span { font-size:16px }
+  .contour .view-tools { bottom:10px }
+}
