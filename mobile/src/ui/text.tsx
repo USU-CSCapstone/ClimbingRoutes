@@ -1,4 +1,3 @@
-import { Inter_800ExtraBold } from '@expo-google-fonts/inter/800ExtraBold';
 import { useFonts } from 'expo-font';
 import { StyleSheet, Text, type TextProps } from 'react-native';
 
@@ -11,7 +10,7 @@ export type AppTextProps = TextProps & {
 };
 
 /**
- * The app's text. Titles and headings are Inter ExtraBold, as on Home, which
+ * The app's text. Titles and headings are Manrope ExtraBold, as on Home, which
  * ships with the app; until it has loaded, and if it can't, they're the system's bold.
  */
 export function AppText(props: AppTextProps) {
@@ -25,8 +24,8 @@ function Plain({ style, type = 'body', color = 'text', ...rest }: AppTextProps) 
 
 function Heading({ style, type = 'heading', color = 'text', ...rest }: AppTextProps) {
   const theme = useTheme();
-  const [loaded] = useFonts({ Inter_800ExtraBold });
-  return <Text style={[{ color: theme[color] }, styles[type], loaded && inter[type as 'title' | 'heading'], style]} {...rest} />;
+  const [loaded] = useFonts({ Manrope: require('@/assets/fonts/Manrope_800ExtraBold.ttf') });
+  return <Text style={[{ color: theme[color] }, styles[type], loaded && headings[type as 'title' | 'heading'], style]} {...rest} />;
 }
 
 const styles = StyleSheet.create({
@@ -37,7 +36,7 @@ const styles = StyleSheet.create({
 });
 
 // No weight beside the family: the file is the weight, and asking for more would thicken it again on the web.
-const inter = StyleSheet.create({
-  title: { fontFamily: 'Inter_800ExtraBold', fontWeight: 'normal', letterSpacing: -0.8 },
-  heading: { fontFamily: 'Inter_800ExtraBold', fontWeight: 'normal', letterSpacing: -0.4 },
+const headings = StyleSheet.create({
+  title: { fontFamily: 'Manrope', fontWeight: 'normal', letterSpacing: -0.8 },
+  heading: { fontFamily: 'Manrope', fontWeight: 'normal', letterSpacing: -0.4 },
 });

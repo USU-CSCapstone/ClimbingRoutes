@@ -5,9 +5,11 @@ import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
+  ScrollView,
   SectionList,
   StyleSheet,
   TextInput,
+  useWindowDimensions,
   View,
 } from 'react-native';
 
@@ -18,8 +20,10 @@ import type { SearchResult } from '@/core/types';
 import { useFilters } from '@/data/filters';
 import { useSearch } from '@/data/queries';
 import { useTheme } from '@/hooks/use-theme';
-import { Button, contentWidth, disciplineText, GradePill, LinkRow, Message, SectionHeader, SkeletonRows, TabTitle } from '@/ui/components';
-import { FilterBar } from '@/ui/filters';
+import { Button, contentWidth, disciplineText, GradePill, LinkRow, Message, SectionHeader, SkeletonRows } from '@/ui/components';
+import { Chip, GuideTitle } from '@/ui/guide/controls';
+import { CATEGORIES, type Category, Discover } from '@/ui/guide/discover';
+import { FilterBar, FilterButton } from '@/ui/filters';
 import { MotionPressable, usePointerHover } from '@/ui/motion';
 import { useHrefs } from '@/ui/nav';
 import { PlaceRow } from '@/ui/rows';
@@ -28,16 +32,15 @@ import { AppText } from '@/ui/text';
 /** Names to try, for a first search. */
 const SUGGESTIONS = ['Date Wall', 'Logan Canyon', 'Hooked'];
 
-/**
- * The Search tab: every route and area in the USA by name. The box is at the
- * bottom, where a thumb reaches it, with the filters over it.
- */
+/** A query from Home and a query typed here both search the national guide. */
 export function SearchScreen() {
   const theme = useTheme();
+  const { width } = useWindowDimensions();
   const hrefs = useHrefs();
   const navigation = useNavigation<{ setParams(params: { q?: string }): void }>();
   const { q } = useLocalSearchParams<{ q?: string }>();
   const { hovered, pointerProps } = usePointerHover();
+  const [category, setCategory] = useState<Category>('All');
   const [focused, setFocused] = useState(false);
   const [text, setText] = useState(q ?? '');
   // ?q= is what was typed on Home. It's taken into the box, then cleared, so typing
@@ -46,7 +49,10 @@ export function SearchScreen() {
   const [seenQ, setSeenQ] = useState(q);
   if (q !== seenQ) {
     setSeenQ(q);
-    if (q) setText(q);
+    if (q) {
+      setText(q);
+      setCategory('All');
+    }
   }
   useEffect(() => {
     if (q !== undefined) navigation.setParams({ q: undefined });
@@ -56,31 +62,31 @@ export function SearchScreen() {
   const filtered = hasFilters(useFilters());
 
   const ready = query.trim().length >= MIN_QUERY_LENGTH;
-  const areaSection = { title: 'Areas', data: (data?.areas ?? []) as SearchResult[] };
+  const areas = data?.areas ?? [];
+  const areaSection = { title: 'Areas', data: areas.filter((a) => !a.isLeaf) as SearchResult[] };
+  const wallSection = { title: 'Walls', data: areas.filter((a) => a.isLeaf) as SearchResult[] };
   const climbSection = { title: 'Routes', data: (data?.climbs ?? []) as SearchResult[] };
-  const sections = !ready
-    ? []
-    : (data?.best === 'areas' ? [areaSection, climbSection] : [climbSection, areaSection]).filter(
-        (s) => s.data.length > 0,
-      );
+  const places = areas[0]?.isLeaf ? [wallSection, areaSection] : [areaSection, wallSection];
+  const sections = (data?.best === 'areas' ? [...places, climbSection] : [climbSection, ...places])
+    .filter((section) => section.data.length > 0 && (category === 'All' || category === section.title));
 
-  const partialNote = `Only the ${GRADE_CHECK_LIMIT.toLocaleString()} best name matches were checked against your grades. Type more of the name to find others.`;
+  const partialNote = `We checked ${GRADE_CHECK_LIMIT.toLocaleString()} routes. Some matches may be missing. Narrow your search with a name or filter.`;
 
   let body;
   if (!ready) {
     body = (
-      <Message
-        icon="search"
-        title="Search by name"
-        detail="Routes and areas in the USA."
-        action={
-          <View style={styles.suggestions}>
-            {SUGGESTIONS.map((name) => (
-              <Button key={name} label={name} onPress={() => setText(name)} variant="secondary" size="small" />
-            ))}
-          </View>
-        }
-      />
+      <ScrollView contentContainerStyle={styles.list} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
+        <Discover category={category} onPick={setCategory} />
+        <SectionHeader title="Try a search" style={styles.sectionHeader} />
+        <View style={styles.suggestions}>
+          {SUGGESTIONS.map((name) => (
+            <Button key={name} label={name} variant="secondary" size="small" onPress={() => {
+              setCategory('All');
+              setText(name);
+            }} />
+          ))}
+        </View>
+      </ScrollView>
     );
   } else if (error && !data) {
     body = (
@@ -98,7 +104,9 @@ export function SearchScreen() {
         icon="search-outline"
         title="No matches"
         detail={
-          data.partial
+          category !== 'All' && (areas.length || data.climbs.length)
+            ? 'Try All to see other matches.'
+            : data.partial
             ? partialNote
             : filtered
             ? `Nothing matches “${query.trim()}” with your filters.`
@@ -136,6 +144,7 @@ export function SearchScreen() {
           ) : (
             <PlaceRow
               uuid={item.uuid}
+              thumbnail
               name={item.name}
               totalClimbs={item.totalClimbs}
               isLeaf={item.isLeaf}
@@ -150,49 +159,52 @@ export function SearchScreen() {
 
   return (
     <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <TabTitle>Search</TabTitle>
-      <View style={styles.flex}>{body}</View>
-      {/* The search box sits at the bottom so it's reachable one-handed, in the same column as the results. */}
-      <View style={{ backgroundColor: theme.background }}>
-        <View style={styles.inputBar}>
-          <FilterBar />
-          <View
-            {...pointerProps}
-            style={[
-              styles.inputWrap,
-              { backgroundColor: theme.backgroundElement },
-              hovered && { borderColor: theme.textSecondary },
-              focused && { borderColor: theme.accent },
-            ]}>
-            <Ionicons name="search" size={21} color={hovered || focused ? theme.accent : theme.textSecondary} />
-            <TextInput
-              value={text}
-              onFocus={() => setFocused(true)}
-              onBlur={() => setFocused(false)}
-              onChangeText={setText}
-              placeholder="Search routes and areas"
-              placeholderTextColor={theme.textSecondary}
-              autoCorrect={false}
-              autoCapitalize="none"
-              returnKeyType="search"
-              accessibilityLabel="Search routes and areas"
-              clearButtonMode="never"
-              style={[styles.input, { color: theme.text }]}
-            />
-            {isFetching ? <ActivityIndicator accessibilityLabel="Searching" color={theme.textSecondary} /> : null}
-            {text ? (
-              <MotionPressable
-                kind="icon"
-                role="button"
-                onPress={() => setText('')}
-                style={styles.end}
-                accessibilityLabel="Clear search">
-                <Ionicons name="close-circle" size={22} color={theme.textSecondary} />
-              </MotionPressable>
-            ) : null}
-          </View>
+      <GuideTitle title="Search" />
+      <View style={styles.inputBar}>
+        <View
+          {...pointerProps}
+          style={[
+            styles.inputWrap,
+            { backgroundColor: theme.raised, borderColor: theme.border },
+            hovered && { borderColor: theme.textSecondary },
+            focused && { borderColor: theme.accent },
+          ]}>
+          <Ionicons name="search" size={21} color={hovered || focused ? theme.accent : theme.textSecondary} />
+          <TextInput
+            value={text}
+            onFocus={() => setFocused(true)}
+            onBlur={() => setFocused(false)}
+            onChangeText={setText}
+            placeholder={width < 360 ? 'Name or grade' : 'Area, wall, route or grade'}
+            placeholderTextColor={theme.textSecondary}
+            autoCorrect={false}
+            autoCapitalize="none"
+            returnKeyType="search"
+            accessibilityLabel="Search routes and areas"
+            clearButtonMode="never"
+            style={[styles.input, { color: theme.text }]}
+          />
+          {isFetching ? <ActivityIndicator accessibilityLabel="Searching" color={theme.textSecondary} /> : null}
+          {text ? (
+            <MotionPressable
+              kind="icon"
+              role="button"
+              onPress={() => setText('')}
+              style={styles.end}
+              accessibilityLabel="Clear search">
+              <Ionicons name="close-circle" size={22} color={theme.textSecondary} />
+            </MotionPressable>
+          ) : null}
+          {!filtered ? <FilterButton /> : null}
         </View>
+        <View style={styles.chips}>
+          {CATEGORIES.map((item) => (
+            <Chip key={item} label={item} picked={item === category} onPress={() => setCategory(item)} />
+          ))}
+        </View>
+        {filtered ? <FilterBar /> : null}
       </View>
+      <View style={styles.flex}>{body}</View>
     </KeyboardAvoidingView>
   );
 }
@@ -220,20 +232,21 @@ const styles = StyleSheet.create({
   list: { ...contentWidth, paddingBottom: Spacing.three },
   partial: { paddingHorizontal: Spacing.three, paddingTop: Spacing.three },
   sectionHeader: { paddingHorizontal: Spacing.three, paddingTop: Spacing.four, paddingBottom: Spacing.one },
-  suggestions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: Spacing.two },
-  inputBar: { ...contentWidth, paddingTop: Spacing.two, paddingBottom: Spacing.three - Spacing.one, gap: Spacing.two + Spacing.half },
+  suggestions: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: Spacing.three, gap: Spacing.two },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.one, marginHorizontal: Spacing.three + Spacing.one },
+  inputBar: { ...contentWidth, gap: Spacing.two, paddingBottom: Spacing.one },
   inputWrap: {
-    marginHorizontal: Spacing.three,
-    height: TapTarget,
+    marginHorizontal: Spacing.three + Spacing.one,
+    minHeight: TapTarget + Spacing.one,
     borderRadius: TapTarget / 2,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.two + Spacing.half,
+    gap: Spacing.two,
     paddingLeft: Spacing.three + Spacing.half,
-    paddingRight: Spacing.two,
+    paddingRight: 0,
     borderWidth: 2,
     borderColor: 'transparent',
   },
-  end: { minWidth: TapTarget, minHeight: TapTarget, alignItems: 'center', justifyContent: 'center', marginRight: -Spacing.two },
-  input: { flex: 1, fontSize: 17, height: TapTarget, ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null) },
+  end: { minWidth: TapTarget, minHeight: TapTarget, alignItems: 'center', justifyContent: 'center', marginRight: 0 },
+  input: { flex: 1, minWidth: 0, fontSize: 16, height: TapTarget, ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null) },
 });

@@ -73,12 +73,15 @@ const MAP_FETCHES_AT_ONCE = 6;
  * The dots to draw for the current view. Areas load as the view reaches them
  * and stay cached, so panning back is instant.
  */
-export function useMapDots(view: MapView) {
+export function useMapDots(view: MapView, path: Uuid[] = []) {
   const [areas, setAreas] = useState<Map<Uuid, MapArea>>(() => new Map());
   const [error, setError] = useState<Error | null>(null);
   const { nodes, split, missing } = visibleNodes(ROOT_AREA.uuid, view, (uuid) => areas.get(uuid));
   // A few at a time so OpenBeta isn't flooded; the rest load as these finish.
-  const missingKey = missing.slice(0, MAP_FETCHES_AT_ONCE).join(',');
+  // A canyon's center can be miles from the wall the map opens on. Load
+  // the known ancestors first so the nearest neighboring canyon doesn't hide it.
+  const pending = new Set([...path.filter((id) => !areas.has(id)), ...missing]);
+  const missingKey = [...pending].slice(0, MAP_FETCHES_AT_ONCE).join(',');
 
   useEffect(() => {
     if (!missingKey || error) return;

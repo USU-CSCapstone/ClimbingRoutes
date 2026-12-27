@@ -18,10 +18,10 @@ USU Computer Science capstone project.
 
 **Now**
 
-- A Home page with search, the walls that open in 3D, and how to scan a wall
-- Search routes and areas by name
+- Home features Logan Canyon, a wall preview and grade shortcuts, followed by search, 3D walls and the scan guide
+- Search by name or grade and narrow the list to areas, walls or routes
 - Browse the USA from state to area to wall
-- Map of the USA that groups walls into their areas when zoomed out, with walls that have a 3D model marked. Tapping one opens a panel with its routes
+- Navigate opens a map of Logan Canyon with a control for the national view. Walls group into areas when zoomed out. Tap a wall for its preview and Routes for the full panel
 - Filters for route type, grade and distance, shared by Explore, the map, search and the 3D wall
 - Route pages with grade, type, length, bolts, description and first ascent when OpenBeta has them
 - A page for every wall, with its routes left to right. A wall with a model opens with it: each route drawn on the rock, numbered to match the route list. Tap a route in the list or its line to select it. Date Wall in Logan Canyon is the first
@@ -30,6 +30,7 @@ USU Computer Science capstone project.
 
 **In progress**
 
+- Guest logbook for the current session. Saved and climbed routes stay in memory until reload
 - Accounts: create one in the app, save routes and mark them climbed, see your scans on the Profile tab, and Settings for your picture, units, light or dark and privacy
 
 **Planned**

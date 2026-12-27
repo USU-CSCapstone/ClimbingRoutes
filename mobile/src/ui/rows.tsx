@@ -6,6 +6,8 @@ import type { Uuid } from '@/core/types';
 import { usePublishedWalls } from '@/data/models';
 import { useTheme } from '@/hooks/use-theme';
 import { climbCount, GradePill, IconTile, LinkRow } from '@/ui/components';
+import { Thumbnail } from '@/ui/guide/media';
+import { FEATURED_WALL } from '@/ui/home/featured-wall';
 import { NumberBadge } from '@/ui/wall/parts';
 import type { ShownRoute } from '@/ui/wall/types';
 
@@ -20,6 +22,7 @@ export function PlaceRow({
   totalClimbs,
   isLeaf,
   detail,
+  thumbnail,
   href,
   onPress,
 }: {
@@ -29,17 +32,18 @@ export function PlaceRow({
   isLeaf: boolean;
   /** Added to the line under the name, like where it is. */
   detail?: string;
+  thumbnail?: boolean;
   href?: Href;
   onPress?: () => void;
 }) {
   const hasModel = usePublishedWalls().data?.has(uuid) ?? false;
   const wall = isLeaf || hasModel;
-  const subtitle = [climbCount(totalClimbs), detail].filter(Boolean).join(' · ');
+  const subtitle = [climbCount(totalClimbs), hasModel && thumbnail ? '3D' : null, detail].filter(Boolean).join(' · ');
   return (
     <LinkRow
       href={href}
       onPress={onPress}
-      leading={<IconTile icon={hasModel ? 'cube' : wall ? 'flag-outline' : 'map-outline'} tone={hasModel ? 'model' : 'plain'} />}
+      leading={wall && (thumbnail || uuid === FEATURED_WALL.uuid) ? <Thumbnail uuid={uuid} /> : <IconTile icon={hasModel ? 'cube' : wall ? 'flag-outline' : 'map-outline'} tone={hasModel ? 'model' : 'plain'} />}
       title={name}
       subtitle={subtitle}
       // The tile's picture, in words.

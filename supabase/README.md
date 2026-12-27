@@ -100,7 +100,7 @@ The team's project already exists. These steps are for making a new one; to work
 
 Then by hand, in the app on web and in Expo Go:
 
-1. Signed out, Profile shows what an account is for with Create account and Sign in, and Explore, Map and Search still work
+1. Signed out, Profile has a temporary logbook, Create account and Sign in. Check that guest bookmarks disappear on reload and never appear on an account. Explore, Navigate and Search still work
 2. A wrong password shows "Wrong email or password."
 3. A personal account signs in, shows its username, and stays signed in after the app is closed and reopened
 4. Sign out, under the gear on Profile, returns to the signed-out page

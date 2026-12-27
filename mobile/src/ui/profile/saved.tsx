@@ -14,6 +14,7 @@ import { useArea } from '@/data/queries';
 import { useTheme } from '@/hooks/use-theme';
 import { disciplineText } from '@/ui/components';
 import { tap } from '@/ui/haptics';
+import { Thumbnail } from '@/ui/guide/media';
 import { FEATURED_WALL } from '@/ui/home/featured-wall';
 import { CLIP, Display } from '@/ui/home/kit';
 import { HoverShift, MotionPressable } from '@/ui/motion';
@@ -45,7 +46,7 @@ export function SavedTab() {
   if (!saved.data) return <Busy />;
   if (!saved.data.length) {
     return (
-      <Empty icon="bookmark-outline" title="No saved routes yet" detail="Open a wall in 3D, pick a route and tap its bookmark to keep it here.">
+      <Empty icon="bookmark-outline" title="No saved routes yet" detail="Tap the bookmark on a route to keep it here.">
         <ActionButton icon="compass-outline" label="Find a wall" onPress={() => router.navigate('/(tabs)/(explore)/explore')} primary />
       </Empty>
     );
@@ -131,20 +132,19 @@ function WallGroup({ wallUuid, saved, climbedOn }: { wallUuid: string; saved: Sa
                 onPress={() => router.push(routeOnWall(wallUuid, route.climb_uuid))}
                 kind="row"
                 style={({ hovered, pressed }) => [styles.open, (hovered || pressed) && { backgroundColor: theme.backgroundElement }]}>
-                <View style={styles.badge}>{found ? <NumberBadge route={found} linesKnown={linesKnown} size={BADGE} /> : null}</View>
+                {wallUuid === FEATURED_WALL.uuid && found?.line ? <Thumbnail uuid={wallUuid} route={route.name} /> : null}
                 <View style={styles.flex}>
-                  <AppText numberOfLines={1} style={styles.name}>
-                    {route.name}
-                  </AppText>
+                  <Display numberOfLines={2} style={styles.name}>{route.name}</Display>
                   {details ? (
-                    <AppText type="small" color="textSecondary" numberOfLines={1}>
+                    <AppText type="small" color="textSecondary">
                       {details}
                     </AppText>
                   ) : null}
+                  <View style={styles.metadata}>
+                    <HoverShift x={4}><GradePill grade={gradeFromText(route.grade)} /></HoverShift>
+                    {found ? <NumberBadge route={found} linesKnown={linesKnown} size={BADGE} /> : null}
+                  </View>
                 </View>
-                <HoverShift x={4}>
-                  <GradePill grade={gradeFromText(route.grade)} />
-                </HoverShift>
               </MotionPressable>
               <MotionPressable
                 kind="icon"
@@ -187,7 +187,7 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.two,
   },
   bookmark: { width: TapTarget, minHeight: TapTarget, justifyContent: 'center', alignItems: 'center' },
-  badge: { width: BADGE, height: BADGE },
-  name: { fontWeight: '600' },
+  metadata: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, marginTop: Spacing.one },
+  name: { fontSize: 19, lineHeight: 25, letterSpacing: -0.4 },
   note: { paddingHorizontal: GUTTER, paddingVertical: Spacing.three - Spacing.half },
 });

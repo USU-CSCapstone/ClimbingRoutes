@@ -1,4 +1,4 @@
-// The app's building blocks, in Home's style: Inter ExtraBold titles, soft gray
+// The app's building blocks, in Home's style: Manrope ExtraBold titles, soft sage
 // cards, pill buttons, round icon buttons and rows with a leading tile.
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { type Href, router, useNavigation } from 'expo-router';
@@ -74,7 +74,7 @@ export function Facts({ facts, style }: { facts: string[]; style?: StyleProp<Vie
 /**
  * A pill button. Primary is the page's ink color, like Home's arrows; secondary is
  * soft gray, and onCard is the page's own color, for a button that sits on a gray
- * card. Accent is the app's blue.
+ * card. Accent follows the current theme.
  */
 export function Button({
   label,
@@ -684,7 +684,7 @@ const styles = StyleSheet.create({
     paddingRight: Spacing.three,
   },
   rowText: { flex: 1, gap: 2 },
-  rowTitle: { fontSize: 17, lineHeight: 22, fontWeight: '600' },
+  rowTitle: { fontSize: 18, lineHeight: 24, fontWeight: '700', letterSpacing: -0.35 },
   rowSubtitle: { fontSize: 14.5, lineHeight: 19 },
   rowTrailing: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   grade: { minWidth: 52, paddingHorizontal: Spacing.two, paddingVertical: 3, borderRadius: 8, alignItems: 'center' },

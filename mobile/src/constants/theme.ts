@@ -2,34 +2,39 @@ import { Platform } from 'react-native';
 
 // High-contrast palette for reading outdoors in sunlight.
 
+// Photo overlays and the active tab stay dark in both themes.
+export const Guide = {
+  ink: '#10231D', forest: '#182E26', lime: '#D2FE63', white: '#FFFFFF',
+  glass: 'rgba(8, 24, 19, 0.72)', shadow: '0 4px 18px rgba(12, 36, 27, 0.17)',
+  grades: ['#E2EDD5', '#D4E4DF', '#F1E1CB'],
+} as const;
+
 export const Colors = {
   light: {
-    text: '#000000',
-    textSecondary: '#3A3D42',
-    background: '#FFFFFF',
-    backgroundElement: '#EEEFF2',
-    /** A surface that floats over the 3D model: just off the page's white, so it doesn't glare. */
-    raised: '#F7F8FA',
-    border: '#C9CCD1',
-    accent: '#0B57D0',
-    accentText: '#FFFFFF',
-    /** The Save line button: the dark theme's softer blue in both themes, calmer than the accent. */
-    save: '#8AB4F8',
-    saveText: '#000000',
+    text: Guide.ink,
+    textSecondary: '#4B6057',
+    background: '#F7F8F3',
+    backgroundElement: '#E5ECE3',
+    raised: Guide.white,
+    border: '#C1CFC5',
+    accent: '#116447',
+    accentText: Guide.white,
+    save: Guide.lime,
+    saveText: Guide.ink,
     danger: '#B3261E',
   },
   dark: {
-    text: '#FFFFFF',
-    textSecondary: '#C8CBD0',
-    background: '#000000',
-    backgroundElement: '#1C1D20',
-    raised: '#232428',
-    border: '#3A3D42',
-    accent: '#8AB4F8',
-    accentText: '#000000',
-    save: '#8AB4F8',
-    saveText: '#000000',
-    danger: '#F2B8B5',
+    text: '#F6FBF6',
+    textSecondary: '#BBCDC5',
+    background: '#0C1715',
+    backgroundElement: '#1C2D28',
+    raised: '#233730',
+    border: '#40584F',
+    accent: '#9DE7BD',
+    accentText: Guide.ink,
+    save: Guide.lime,
+    saveText: Guide.ink,
+    danger: '#FFB4AC',
   },
 } as const;
 
@@ -49,7 +54,7 @@ export const TapTarget = 56;
 /**
  * The widest a page's column gets. A browser window is often far wider than a
  * tablet, and a column kept to 800 left most of it as margin, so on the web
- * every page and the bar across the top reach 1200.
+ * every page reach 1200.
  */
 export const MaxContentWidth = Platform.OS === 'web' ? 1200 : 800;
 

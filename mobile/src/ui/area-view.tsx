@@ -24,11 +24,13 @@ import {
   Message,
   PageTitle,
   SectionHeader,
-  TabTitle,
   TopoNumber,
 } from '@/ui/components';
 import { FilterBar } from '@/ui/filters';
 import { EXPLORE, useHrefs, wallHref } from '@/ui/nav';
+import { GuideTitle } from '@/ui/guide/controls';
+import { CanyonCard } from '@/ui/guide/discover';
+import { CANYON } from '@/ui/guide/media';
 import { PlaceRow } from '@/ui/rows';
 import { TopBar, usePageScroll } from '@/ui/top-bar';
 import { CARD_WIDTH, WallCard } from '@/ui/wall-card';
@@ -109,6 +111,7 @@ export function AreaView({ uuid, root }: { uuid: Uuid; root?: boolean }) {
         renderItem={({ item }) =>
           item.kind === 'area' ? (
             <PlaceRow
+              thumbnail={area.uuid === CANYON.uuid}
               uuid={item.area.uuid}
               name={item.area.name}
               totalClimbs={item.area.totalClimbs}
@@ -131,7 +134,7 @@ export function AreaView({ uuid, root }: { uuid: Uuid; root?: boolean }) {
 
   return (
     <View style={styles.page}>
-      {root ? <TabTitle>Explore</TabTitle> : <TopBar title={area?.name} scrollY={page.scrollY} up={up} />}
+      {root ? <GuideTitle title="Explore" /> : <TopBar title={area?.name} scrollY={page.scrollY} up={up} />}
       {body}
     </View>
   );
@@ -160,6 +163,7 @@ function AreaHeader({ area, root, hidden }: { area: Area; root?: boolean; hidden
         </View>
       )}
       {inThreeD.length ? <ThreeDRail walls={inThreeD} /> : null}
+      {root ? <CanyonCard /> : null}
       <FilterBar style={root ? styles.rootFilters : styles.filters} />
       <SectionHeader
         title={root ? 'States' : area.climbs.length ? 'Routes' : 'Walls and areas'}

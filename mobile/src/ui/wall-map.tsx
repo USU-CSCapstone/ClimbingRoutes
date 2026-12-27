@@ -2,6 +2,7 @@
 
 // A DOM component: MapLibre runs as-is on web and in a WebView on iOS and
 // Android, so the map works in Expo Go with no native build.
+import { Asset } from 'expo-asset';
 import { type DOMImperativeFactory, useDOMImperativeHandle } from 'expo/dom';
 import type { ExpressionSpecification, MapLibreEvent, Map as MapLibreMap } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
@@ -21,6 +22,7 @@ export interface WallMapRef extends DOMImperativeFactory {
   moveTo: DOMImperativeFactory[string];
   /** Zooms in or out by this many levels, for the screen's own zoom buttons. */
   zoomBy: DOMImperativeFactory[string];
+  overview: DOMImperativeFactory[string];
 }
 
 /** Where the map opens: on a box to fit, or at a point and zoom. */
@@ -31,9 +33,18 @@ export type MapStart = { bounds: BBox } | { center: [number, number]; zoom: numb
 const STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty';
 
 // The base map is light in both themes, so dots use fixed colors.
-const BLACK = '#000000';
+const BLACK = '#10231D';
 const WHITE = '#FFFFFF';
-const MODEL = '#0B57D0';
+const MODEL = '#146249';
+const LIME = '#D2FE63';
+
+// This relief is the four-by-four block of Web Mercator tiles starting
+// at (3103, 6096) at zoom 14. Keep roads, trails and labels above it.
+const relief = Asset.fromModule(require('@/assets/images/logan-terrain.webp')).uri;
+const west = -111.81884765625;
+const east = -111.73095703125;
+const north = 41.77131168;
+const south = 41.70572852;
 
 const KIND: ExpressionSpecification = ['get', 'kind'];
 /** A dot's size up close: areas grow with their route count, a wall with a model is medium, other walls are small. */
@@ -41,10 +52,10 @@ const RADIUS: ExpressionSpecification = [
   'match',
   KIND,
   'area',
-  ['interpolate', ['linear'], ['get', 'climbs'], 1, 12, 100, 15, 1000, 20, 10000, 26],
+  ['interpolate', ['linear'], ['number', ['get', 'climbs'], 0], 1, 12, 100, 15, 1000, 20, 10000, 26],
   'model',
+  17,
   14,
-  8,
 ];
 /** Dots are full size from the NEAR zoom in, and FAR_SCALE of it from the FAR zoom out. */
 const NEAR = 4.5;
@@ -58,6 +69,7 @@ export default function WallMap({
   onSelect,
   onViewChange,
   panelOffsets,
+  panelHeight,
   ref,
 }: {
   /** Read once, when the map is first shown. */
@@ -71,10 +83,12 @@ export default function WallMap({
    * Where a picked wall or area is moved to, in pixels from the middle of the map, so the panel it opens
    * doesn't cover it.
    */
+  panelHeight: number;
   panelOffsets: { wall: [number, number]; area: [number, number] };
   ref?: Ref<WallMapRef>;
   dom?: import('expo/dom').DOMProps;
 }) {
+  const [beforeRoads, setBeforeRoads] = useState<string>();
   const [cursor, setCursor] = useState('');
   const mapRef = useRef<MapRef>(null);
   const hovered = useRef<string | null>(null);
@@ -90,8 +104,19 @@ export default function WallMap({
   // The handle below outlives renders, so it reads the offsets from here.
   const offsets = useRef(panelOffsets);
   useEffect(() => {
+    const previous = offsets.current;
     offsets.current = panelOffsets;
-  });
+    // Rotating a phone can move the list from below the map to its left.
+    // Keep the pin clear of it without interrupting ordinary pans.
+    const map = mapRef.current?.getMap();
+    const dot = selected && dots.find((d) => d.uuid === selected);
+    if (!dot || !map) return;
+    const key = dot.isLeaf ? 'wall' : 'area';
+    const offset = panelOffsets[key];
+    if (offset[0] !== previous[key][0] || offset[1] !== previous[key][1]) {
+      map.easeTo({ center: [dot.location.lng, dot.location.lat], offset });
+    }
+  }, [panelOffsets, selected, dots]);
 
   /** Moves a picked dot into the middle of the map its panel leaves showing. */
   const moveTo = (map: MapLibreMap, center: [number, number], zoom: number, wall: boolean) => {
@@ -105,6 +130,10 @@ export default function WallMap({
         const [lng, lat, zoom, wall] = args as [number, number, number, boolean];
         const map = mapRef.current?.getMap();
         if (map) moveTo(map, [lng, lat], zoom, wall);
+      },
+      overview(...args) {
+        const [bounds] = args as [BBox];
+        mapRef.current?.getMap().fitBounds(bounds, { padding: 24 });
       },
       zoomBy(...args) {
         const [levels] = args as [number];
@@ -137,7 +166,12 @@ export default function WallMap({
         setCursor('');
         highlight(e.target, null);
       }}
-      onLoad={reportView}
+      onLoad={(event) => {
+        const layers = event.target.getStyle().layers;
+        const firstRoad = layers.find((l) => l.type === 'line' && l['source-layer'] === 'transportation');
+        setBeforeRoads(firstRoad?.id ?? layers.find((l) => l.type === 'symbol')?.id);
+        reportView(event);
+      }}
       onMoveEnd={reportView}
       onClick={(e) => {
         const feature = e.features?.[0];
@@ -154,20 +188,32 @@ export default function WallMap({
         moveTo(e.target, [lng, lat], kind === 'area' ? zoom + 2 : zoom, kind !== 'area');
       }}>
       {/* The zoom buttons are the screen's own round ones, drawn over the map, rather than MapLibre's square ones. */}
-      <AttributionControl position="bottom-right" compact={false} />
+      <AttributionControl
+        position="bottom-right"
+        compact={false}
+        customAttribution="Terrain courtesy of the U.S. Geological Survey"
+        style={{ fontSize: '10px', lineHeight: '14px', margin: 0, marginBottom: panelHeight, maxWidth: '100vw' }}
+      />
+      {beforeRoads ? (
+        <Source id="logan-relief" type="image" url={relief}
+          coordinates={[[west, north], [east, north], [east, south], [west, south]]}>
+          <Layer id="relief" type="raster" beforeId={beforeRoads}
+            paint={{ 'raster-opacity': ['interpolate', ['linear'], ['zoom'], 10, 0, 12, 0.86, 15, 0.86, 17, 0] }} />
+        </Source>
+      ) : null}
       <Source id="dots" type="geojson" promoteId="uuid" data={toGeoJson(dots, selected)}>
         {/* Invisible, larger circles so small dots are easy to tap. */}
-        <Layer id="dot-hit" type="circle" paint={{ 'circle-radius': 22, 'circle-opacity': 0 }} />
-        {/* Areas are black and sized by route count, walls are small and white. */}
+        <Layer id="dot-hit" type="circle" paint={{ 'circle-radius': 28, 'circle-opacity': 0 }} />
+        {/* The selected place stays distinct from the model markers. */}
         <Layer
           id="dot"
           type="circle"
           paint={{
             // Zoomed far out the dots are closer together, so they're drawn smaller to pile up less.
-            'circle-radius': ['interpolate', ['linear'], ['zoom'], FAR, ['*', FAR_SCALE, RADIUS], NEAR, RADIUS],
-            'circle-color': ['match', KIND, 'area', BLACK, 'model', MODEL, WHITE],
-            'circle-stroke-color': ['match', KIND, 'wall', BLACK, WHITE],
-            'circle-stroke-width': ['case', ['boolean', ['feature-state', 'hover'], false], 7, ['get', 'selected'], 5, 2.5],
+            'circle-radius': ['interpolate', ['linear'], ['zoom'], FAR, ['*', FAR_SCALE, RADIUS], NEAR, ['case', ['get', 'selected'], 21, RADIUS]],
+            'circle-color': ['case', ['get', 'selected'], LIME, ['match', KIND, 'model', MODEL, BLACK]],
+            'circle-stroke-color': ['case', ['get', 'selected'], BLACK, WHITE],
+            'circle-stroke-width': ['case', ['boolean', ['feature-state', 'hover'], false], 7, ['get', 'selected'], 3, 2],
           }}
         />
         {/* Route count inside area dots, "3D" inside modeled walls. */}
@@ -178,23 +224,25 @@ export default function WallMap({
             'text-field': ['get', 'inside'],
             'text-font': ['Noto Sans Bold'],
             'text-size': 11,
-            'text-allow-overlap': true,
-            'text-ignore-placement': true,
+            'symbol-sort-key': ['case', ['get', 'selected'], 0, 1],
+            'text-padding': 6,
           }}
-          paint={{ 'text-color': WHITE }}
+          paint={{ 'text-color': ['case', ['get', 'selected'], BLACK, WHITE] }}
         />
         <Layer
           id="dot-name"
           type="symbol"
+          filter={selected ? ['==', ['get', 'uuid'], selected] : ['has', 'name']}
           layout={{
             'text-field': ['get', 'name'],
             'text-font': ['Noto Sans Bold'],
             'text-size': 13,
             'text-anchor': 'top',
-            'text-offset': [0, 1.4],
+            'text-offset': [0, 1.8],
+            'text-allow-overlap': !!selected,
             'text-max-width': 10,
             // Bigger areas keep their names when labels collide.
-            'symbol-sort-key': ['-', ['get', 'climbs']],
+            'symbol-sort-key': ['-', ['number', ['get', 'climbs'], 0]],
           }}
           paint={{ 'text-color': BLACK, 'text-halo-color': WHITE, 'text-halo-width': 2 }}
         />
@@ -214,7 +262,7 @@ function toGeoJson(dots: MapDot[], selected: Uuid | null) {
         name: d.name,
         climbs: d.totalClimbs,
         kind: d.hasModel ? 'model' : d.isLeaf ? 'wall' : 'area',
-        inside: d.hasModel ? '3D' : d.isLeaf ? '' : shortCount(d.totalClimbs),
+        inside: d.hasModel ? '3D' : shortCount(d.totalClimbs),
         selected: d.uuid === selected,
       },
     })),

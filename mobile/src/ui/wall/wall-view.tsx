@@ -5,7 +5,7 @@ import { type ReactNode, useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Spacing, TapTarget } from '@/constants/theme';
+import { Guide, Spacing, TapTarget } from '@/constants/theme';
 import { hasFilters } from '@/core/filters';
 import { modelUrl, type PublishedModel } from '@/core/models';
 import type { Area, Uuid } from '@/core/types';
@@ -88,7 +88,7 @@ export function WallView({
   const [wholeWall, setWholeWall] = useState(0);
   const [reframe, setReframe] = useState(0);
   // On a phone: the model has the whole screen, and the routes are cards along the bottom.
-  const [fullScreen, setFullScreen] = useState(false);
+  const [fullScreen, setFullScreen] = useState(() => screen.height >= 600 && !wide);
   const [details, setDetails] = useState<ShownRoute | null>(null);
   // Only the moderator gets Edit, which opens this version's editing page.
   const moderator = useProfile().profile?.is_moderator === true;
@@ -213,14 +213,14 @@ export function WallView({
           <View style={[styles.titleBar, { top: safe.top + MARGIN, left: safe.left + MARGIN, right: safe.right + MARGIN }]}>
             <BackButton onPress={back} variant="glass" />
             <View style={styles.flex}>
-              <Display numberOfLines={1} style={styles.titleName}>
-                {area.name}
-              </Display>
               {place ? (
                 <AppText type="small" numberOfLines={1} style={styles.titlePlace}>
                   {place}
                 </AppText>
               ) : null}
+              <Display numberOfLines={1} style={styles.titleName}>
+                {area.name}
+              </Display>
             </View>
             <IconButton icon="scan-outline" label="Show the whole wall" onPress={showWholeWall} variant="glass" />
             {moderator ? <IconButton icon="create-outline" label="Edit this wall" onPress={edit} variant="glass" /> : null}
@@ -228,7 +228,7 @@ export function WallView({
           </View>
           <View style={[styles.fullBottom, { bottom: safe.bottom + MARGIN }]}>
             <View style={[styles.buttonRow, { paddingLeft: safe.left + MARGIN, paddingRight: safe.right + MARGIN }]}>
-              <GlassButton icon="list" label="All routes" onPress={() => setFull(false)} />
+              <GlassButton icon="list" label="All routes" accessibilityLabel="All routes" onPress={() => setFull(false)} />
               <GlassButton icon="options-outline" label={filterLabel} onPress={openFilters} />
             </View>
             <RouteStrip wall={wall} routes={routes} index={index} linesKnown={linesKnown} onSelect={onSelect} onMore={setDetails} />
@@ -398,10 +398,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     borderRadius: TITLE_HEIGHT / 2,
-    backgroundColor: OnModel.background,
+    backgroundColor: Guide.glass,
   },
   titleName: { color: OnModel.text, fontSize: 19, lineHeight: 24, letterSpacing: -0.4 },
-  titlePlace: { color: OnModel.muted },
+  titlePlace: { color: Guide.lime, fontWeight: '700', fontSize: 11, lineHeight: 15, letterSpacing: 0.7, textTransform: 'uppercase' },
   fullBottom: { position: 'absolute', left: 0, right: 0, gap: Spacing.two },
   buttonRow: { height: BUTTON_HEIGHT, flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
 });

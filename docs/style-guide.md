@@ -14,16 +14,18 @@ Read [theme tokens](../mobile/src/constants/theme.ts) through `useTheme()`. Valu
 
 | Token | Light | Dark | Use |
 | --- | --- | --- | --- |
-| `background` | #FFFFFF | #000000 | Page and sheet |
-| `backgroundElement` | #EEEFF2 | #1C1D20 | Inset group, track or pressed row |
-| `raised` | #F7F8FA | #232428 | Surface above the model |
-| `border` | #C9CCD1 | #3A3D42 | Quiet divider |
-| `text` | #000000 | #FFFFFF | Names, instructions, values |
-| `textSecondary` | #3A3D42 | #C8CBD0 | Dates, units, help |
-| `accent` / `accentText` | #0B57D0 / #FFFFFF | #8AB4F8 / #000000 | Links, focus and labels on accent fills |
-| `danger` | #B3261E | #F2B8B5 | Error or destructive action |
-| `save` / `saveText` | #8AB4F8 / #000000 | #8AB4F8 / #000000 | Save line in the editor |
+| `background` | #F7F8F3 | #0C1715 | Page and sheet |
+| `backgroundElement` | #E5ECE3 | #1C2D28 | Inset group, track or pressed row |
+| `raised` | #FFFFFF | #233730 | Surface above the model |
+| `border` | #C1CFC5 | #40584F | Quiet divider |
+| `text` | #10231D | #F6FBF6 | Names, instructions, values |
+| `textSecondary` | #4B6057 | #BBCDC5 | Dates, units, help |
+| `accent` / `accentText` | #116447 / #FFFFFF | #9DE7BD / #10231D | Links, focus and labels on accent fills |
+| `danger` | #B3261E | #FFB4AC | Error or destructive action |
+| `save` / `saveText` | #D2FE63 / #10231D | #D2FE63 / #10231D | Save line in the editor |
 
+- Use the bottom bar for Home, Explore, Navigate, Search and Profile at every width. Keep the active label visible alongside its lime icon.
+- Use a landscape photo for an area and a view of the actual wall for a topo. Use a terrain illustration when the wall has no picture. Keep route lines off the landscape.
 - Keep the Home and Profile bands dark in both themes. Use [OnModel](../mobile/src/ui/kit.tsx) for text over imagery. Check the lightest rock and the darkest shadow. A busy photograph needs a backing behind the words.
 - Keep `Difficulty.line` for routes and grade graphics, `mark` for small marks and the matching light or dark tint pair for pills. Show the grade or label alongside color. Keep ungraded routes identifiable. In the dashboard, icons and words distinguish completion, work in progress and waiting from grade.
 - Aim for at least 4.5:1 contrast for normal text and 3:1 for large text, essential control boundaries and focus indicators. Check the resulting color after opacity and overlays. A hairline alone is a poor way to mark selection in sunlight.
@@ -39,7 +41,7 @@ Use [AppText](../mobile/src/ui/text.tsx). Sizes below are font size / line heigh
 | `body` | 17 / 24 | Instructions and row names, weight 600 for emphasis |
 | `small` | 15 / 20 | Status, date, supporting detail |
 
-Titles and headings use Inter ExtraBold with a system bold fallback. Keep existing `Display` treatments for prominent numbers and feature headings. Dashboard tags use 13 / 18 sparingly. Never shrink an instruction to fit a tag. Let names and essential messages wrap at large text sizes. If a preview truncates, provide the full name when opened and to screen readers.
+Use Anton for short cover lines and tab headings. Other titles and headings use Manrope ExtraBold with a system bold fallback. Keep existing `Display` treatments for prominent numbers and feature headings. Dashboard tags use 13 / 18 sparingly. Never shrink an instruction to fit a tag. Let names and essential messages wrap at large text sizes. If a preview truncates, provide the full name when opened and to screen readers.
 
 - Use `Spacing.half`, `one`, `two`, `three`, `four`, `five` for 2, 4, 8, 16, 24, 32. Start with 16 at the phone edges, 8 between related items and 24 between groups. Align the section heading with the row content below.
 - For a dashboard row, start with 64 minimum height, 8 vertical padding, 12 between items and a 36 round icon tile. Let the central text column shrink and progress text wrap. Keep the verb visible. Use hairlines between rows.

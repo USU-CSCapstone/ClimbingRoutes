@@ -7,7 +7,8 @@ import { Difficulty, MaxContentWidth, Spacing } from '@/constants/theme';
 import type { Profile } from '@/core/database';
 import { IconButton } from '@/ui/components';
 import { SHEET_OVERLAP } from '@/ui/home/hero';
-import { CLIP, Display, Fade, INK, NO_CLICK_FOCUS } from '@/ui/home/kit';
+import { Cover } from '@/ui/guide/media';
+import { CLIP, Display, Headline, Fade, INK, NO_CLICK_FOCUS } from '@/ui/home/kit';
 import { MotionPressable } from '@/ui/motion';
 import { Avatar } from '@/ui/profile/avatar';
 import { GUTTER } from '@/ui/profile/kit';
@@ -73,19 +74,23 @@ export function ProfileTop({
   onPick?: (key: string) => void;
   onAccount: () => void;
 }) {
-  const height = wide ? WIDE_BAND : PHONE_BAND + (stats ? STATS_ROOM : 0);
+  const height = moderator ? (wide ? WIDE_BAND : PHONE_BAND + STATS_ROOM) : 250;
   return (
     <View style={[styles.band, { height }]}>
-      <WallCut width={width} height={height} picWidth={Math.max(width, 760)} focusX={0.3} focusY={0.4} style={styles.picture} />
-      <Fade
-        color={VIEWER_BACKGROUND}
-        stops={[
-          [0, 0.92],
-          [0.6, 0.55],
-          [1, 0.88],
-        ]}
-      />
-      <View style={[styles.row, wide ? styles.rowWide : styles.rowPhone]}>
+      {moderator ? (
+        <>
+          <WallCut width={width} height={height} picWidth={Math.max(width, 760)} focusX={0.3} focusY={0.4} style={styles.picture} />
+          <Fade
+            color={VIEWER_BACKGROUND}
+            stops={[
+              [0, 0.92],
+              [0.6, 0.55],
+              [1, 0.88],
+            ]}
+          />
+        </>
+      ) : <Cover kind="profile" />}
+      <View style={[styles.row, wide ? styles.rowWide : styles.rowPhone, !moderator && styles.climber]}>
         <Avatar profile={profile} name={name} size={AVATAR} />
         <View style={styles.names}>
           <Display numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={styles.name}>
@@ -114,6 +119,7 @@ export function ProfileTop({
         {stats && wide ? <Stats stats={stats} picked={picked} onPick={onPick} inline /> : null}
         <IconButton icon="settings-outline" label="Settings" onPress={onAccount} variant="glass" spin />
       </View>
+      {!moderator ? <Headline style={styles.logTitle}>My logbook</Headline> : null}
       {stats && !wide ? <Stats stats={stats} picked={picked} onPick={onPick} /> : null}
     </View>
   );
@@ -180,6 +186,8 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three - Spacing.half },
   rowPhone: { paddingTop: Spacing.two, paddingHorizontal: GUTTER },
   rowWide: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', paddingHorizontal: GUTTER, height: '100%' },
+  climber: { height: 'auto', paddingTop: Spacing.three },
+  logTitle: { color: OnModel.text, paddingHorizontal: GUTTER, width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', marginTop: 'auto', marginBottom: Spacing.five + Spacing.two },
   names: { flex: 1, minWidth: 0 },
   name: { color: OnModel.text, fontSize: 30, lineHeight: 34, letterSpacing: -1 },
   joined: { color: OnModel.muted, fontSize: 15, lineHeight: 20, marginTop: 1 },

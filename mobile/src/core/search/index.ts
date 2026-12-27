@@ -2,7 +2,7 @@
 // fails, GraphQL area search keeps area results working (it can't search climbs).
 import { ROOT_AREA, TYPESENSE_KEY, TYPESENSE_URL } from '../config';
 import { hasFilters, matchesClimb, NO_FILTERS, rangesInUse, type RouteFilters } from '../filters';
-import { gradeFromText } from '../grades';
+import { gradeFromText, gradeSpan } from '../grades';
 import { displayName } from '../names';
 import { gql } from '../openbeta/graphql';
 import type { Discipline, LatLng, SearchResults } from '../types';
@@ -32,6 +32,19 @@ export async function search(
   const q = query.trim();
   if (q.length < MIN_QUERY_LENGTH) return { areas: [], climbs: [], best: 'climbs' };
   try {
+    // Grade-only searches use the same bounded scan as a grade filter. Keep
+    // any narrower limits the climber already chose.
+    if (/^(?:5\.\d{1,2}[a-d]?|V(?:B|\d{1,2}))[+-]?$/i.test(q)) {
+      const span = gradeSpan(gradeFromText(/^v/i.test(q) ? q.toUpperCase() : q.toLowerCase()));
+      if (span) {
+        const current = filters[span.system];
+        const min = Math.max(span.lo, current?.min ?? span.lo);
+        const max = Math.min(span.hi, current?.max ?? span.hi);
+        const range = { ...filters, yds: null, vscale: null, [span.system]: { min, max } };
+        if (min > max || !rangesInUse(range)[span.system]) return { areas: [], climbs: [], best: 'climbs' };
+        return await searchTypesense('*', range, user, signal);
+      }
+    }
     return await searchTypesense(q, filters, user, signal);
   } catch (err) {
     if (signal?.aborted) throw err;
@@ -109,7 +122,7 @@ async function searchTypesense(
     signal,
   );
 
-  const areas = (areaResult.hits ?? []).map(({ document }) => {
+  const areas = (q === '*' ? [] : areaResult.hits ?? []).map(({ document }) => {
     const a = document as TsArea;
     return {
       kind: 'area' as const,
@@ -132,6 +145,8 @@ async function searchTypesense(
       seen.add(c.climbUUID);
       const disciplines = c.disciplines.map(toDiscipline);
       const grade = gradeFromText(c.grade);
+      // The general filter leaves grades it cannot compare visible. A typed grade must match.
+      if (q === '*' && !gradeSpan(grade)) continue;
       if (!matchesClimb({ grade, disciplines }, filters)) continue;
       topClimb ??= text_match;
       climbs.push({ kind: 'climb', uuid: c.climbUUID, name: displayName(c.climbName), grade, disciplines, path: c.areaNames.map(displayName) });
@@ -156,7 +171,7 @@ async function searchTypesense(
   // Otherwise the better top hit wins ("hooked" → the route Hooked, not the area Mount Hooker).
   const topArea = areaResult.hits?.[0];
   const exactArea = topArea?.text_match_info?.typo_prefix_score === 0;
-  const areasWin = !!topArea && (exactArea || topArea.text_match >= (topClimb ?? 0));
+  const areasWin = areas.length > 0 && !!topArea && (exactArea || topArea.text_match >= (topClimb ?? 0));
   return { areas, climbs, best: areasWin ? 'areas' : 'climbs', partial };
 }
 

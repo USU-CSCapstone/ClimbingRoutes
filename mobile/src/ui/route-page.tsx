@@ -21,6 +21,7 @@ import {
 } from '@/ui/components';
 import { EXPLORE, useHrefs, wallHref } from '@/ui/nav';
 import { AppText } from '@/ui/text';
+import { RouteActions } from '@/ui/wall/route-actions';
 import { TopBar, usePageScroll } from '@/ui/top-bar';
 
 /**
@@ -58,6 +59,11 @@ export function RoutePage({ uuid }: { uuid: Uuid }) {
             </AppText>
           ) : null}
         </View>
+        {wall ? (
+          <View style={styles.actions}>
+            <RouteActions wall={wall} route={climb} roomy />
+          </View>
+        ) : null}
         {wall && hasModel ? (
           <Button label="View in 3D" icon="cube-outline" onPress={() => router.push(wallHref(wall.uuid, climb.uuid))} />
         ) : null}
@@ -88,6 +94,7 @@ export function RoutePage({ uuid }: { uuid: Uuid }) {
 }
 
 const styles = StyleSheet.create({
+  actions: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   page: { flex: 1 },
   content: { ...contentWidth, paddingHorizontal: Spacing.three, paddingTop: Spacing.one, paddingBottom: Spacing.five, gap: Spacing.four },
   top: { gap: Spacing.three - Spacing.one },

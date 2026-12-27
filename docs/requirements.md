@@ -15,7 +15,7 @@ Outdoor climbers, starting with single-pitch sport climbers. Boulderers come lat
 
 ### Must have
 
-- **Search:** find any route or area by name. Results show name, grade, type and where it is
+- **Search:** find any route or area by name. A grade search checks a bounded set of routes. Results show name, grade, type and where it is
 - **Browse:** move from a region down through areas and crags to a single wall. Areas above the walls share one page listing their sub-areas; a wall opens its wall page
 - **Wall page:** the same for every wall: its 3D model, which loads when the page opens, or the offer to scan it when it has no model, with its facts, grades and routes numbered left to right, like a guidebook topo, when OpenBeta provides the order. Picking a route lights its line and opens its row, with Details for the rest
 - **Route page:** name, grade, type, length, bolts, description and first ascent when OpenBeta has them, with a breadcrumb back up to the wall. OpenBeta is credited
@@ -31,8 +31,8 @@ Outdoor climbers, starting with single-pitch sport climbers. Boulderers come lat
 
 ## Part 2: 3D walls
 
-- Tapping a wall in Explore, search or the map's panel opens its wall page, where the model loads straight away. On a phone a button gives the model the whole screen. A route page links to the route on the model (#85)
-- **Map panels:** tapping a wall on the map opens its panel, down the left on wide screens and over the bottom half on phones: its facts, a link to its wall page, and its routes. Tapping an area lists its walls and sub-areas, and the map moves to whatever is picked (#62)
+- Tapping a wall in Explore, search or the map's panel opens its wall page, where the model loads straight away. On taller phones a wall with a model opens full screen. All routes shows the list. The expand button returns to the full model. A route page links to the route on the model (#85)
+- **Map panels:** Navigate opens near Date Wall. Tap a wall marker for a preview. Tap the preview to open the wall or Routes for the full panel with facts and climbs. The panel opens on the left on wide screens and over the lower half on portrait phones. Short screens go straight to the panel. Tapping an area lists its walls and sub-areas, and the map moves to whatever is picked (#62)
 - Routes are drawn as lines on the rock, numbered to match the route list
 - Tapping a route in the list moves the camera to it. Tapping a line selects that route
 - The camera stays within a front arc of the wall, because the model has no back side
@@ -72,11 +72,11 @@ Outdoor climbers, starting with single-pitch sport climbers. Boulderers come lat
   - If the team PC adds a model to the same wall while a clean-up is saving, the worker can overwrite the cleaned file. A size check on the uploaded file narrows this but doesn't close it. The full fix is a change to the team PC worker: claim its version row before uploading (#84)
 ### Accounts and profiles (#83)
 
-An account is optional: everything in the guide works signed out.
+An account is optional. Signed out, the logbook lasts until the app reloads. Guest entries stay separate from accounts.
 
 - **Create account:** a username, an email and a password, in the app. Usernames are unique, 3 to 20 lowercase letters, numbers or underscores
-- **Save and Climbed:** a route's card on the 3D wall has a bookmark that saves it and "Climbed it", which marks it climbed today. The day can be changed afterwards, or the climb removed. The wall's route list marks both
-- **Profile tab:** three lists (the moderator account sees a dashboard instead, see Moderator tools). Climbed: the routes by day, with how they spread across the grades. Saved: routes under the wall each is on. Scans: every scan sent and where it is, how many walls are in 3D because of them, and the reviewer's reason for any that weren't used
+- **Save and Climbed:** a route page and its card on the 3D wall have a bookmark that saves it and "Climbed it", which marks it climbed today. The day can be changed afterwards, or the climb removed. The wall's route list marks both
+- **Profile tab:** signed-in climbers have three lists (the moderator account sees a dashboard instead, see Moderator tools). Climbed: the routes by day, with how they spread across the grades. Saved: routes under the wall each is on. Scans: every scan sent and where it is, how many walls are in 3D because of them, and the reviewer's reason for any that weren't used
 - **Settings:** opened by the gear on Profile. Edit your picture (a photo, or your first letter on a color you pick) and username; change your email or password; choose feet or meters, light or dark, and haptics; see and remove the 3D walls kept on the device (not shown to the moderator account); privacy settings, with a download of your routes and deleting your account; the privacy policy and the terms; and sign out. Preferences are kept on the device
 - Profiles are private. Nobody sees another account's lists, the moderator included. The moderator's own Profile shows no Climbed, Saved or Scans
 

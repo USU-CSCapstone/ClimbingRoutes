@@ -8,20 +8,15 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { monthAndYear } from '@/core/days';
 import { useProfile, useSession } from '@/data/auth';
-import { useMyScans } from '@/data/captures';
-import { useClimbedRoutes, useSavedRoutes } from '@/data/logbook';
 import { supabaseConfigured } from '@/data/supabase';
 import { useTheme } from '@/hooks/use-theme';
 import { Loading, Message } from '@/ui/components';
 import { SHEET_OVERLAP } from '@/ui/home/hero';
 import { NATIVE_DRIVER } from '@/ui/kit';
-import { ClimbedTab } from '@/ui/profile/climbed';
+import { Logbook } from '@/ui/profile/logbook';
 import { Busy, GUTTER, WIDE } from '@/ui/profile/kit';
 import { ModeratorDashboard, useModeratorTabs } from '@/ui/profile/moderator-dashboard';
-import { SavedTab } from '@/ui/profile/saved';
-import { ScansTab } from '@/ui/profile/scans';
 import { SignedOut } from '@/ui/profile/signed-out';
-import { type ProfileTab, ProfileTabs } from '@/ui/profile/tabs';
 import { ProfileTop } from '@/ui/profile/top';
 import { ActionButton } from '@/ui/scan/controls';
 import { AppText } from '@/ui/text';
@@ -40,7 +35,7 @@ const SIGNED_IN_PULL_ROOM = 520;
  * The Profile tab (#83). Signed in: who you are, then what you've climbed,
  * the routes you've saved and the scans you've sent, as three tabs. The
  * moderator account gets its numbers, as tabs over its lists, instead (#84). Signed
- * out: what an account is for, and the ways in. Either way the top is dark,
+ * out: a temporary logbook and the ways to sign in. Either way the top is dark,
  * like Home's, in both themes.
  */
 export default function ProfileScreen() {
@@ -107,7 +102,7 @@ function SignedIn({ session, width, wide, scrollY }: { session: Session; width: 
         </View>
       ) : null}
       {/* Which page this is depends on the account, so wait for it rather than show the wrong one. If it can't load, the notice above is all. */}
-      {moderator ? <ModeratorDashboard userId={session.user.id} tab={tabs.tab} wide={wide} /> : profile ? <ClimberLists userId={session.user.id} wide={wide} /> : error ? null : <Busy />}
+      {moderator ? <ModeratorDashboard userId={session.user.id} tab={tabs.tab} wide={wide} /> : profile ? <Logbook userId={session.user.id} wide={wide} /> : error ? null : <Busy />}
     </>
   );
   return (
@@ -135,22 +130,6 @@ function SignedIn({ session, width, wide, scrollY }: { session: Session; width: 
       ) : (
         <View style={[styles.sheet, { backgroundColor: theme.background }]}>{body}</View>
       )}
-    </>
-  );
-}
-
-/** A climber's three lists: what they've climbed, the routes they've saved and the scans they've sent. */
-function ClimberLists({ userId, wide }: { userId: string; wide: boolean }) {
-  const [tab, setTab] = useState<ProfileTab>('climbed');
-  const counts = {
-    climbed: useClimbedRoutes().data?.length,
-    saved: useSavedRoutes().data?.length,
-    scans: useMyScans(userId).data?.length,
-  };
-  return (
-    <>
-      <ProfileTabs value={tab} counts={counts} onChange={setTab} />
-      {tab === 'climbed' ? <ClimbedTab wide={wide} /> : tab === 'saved' ? <SavedTab /> : <ScansTab />}
     </>
   );
 }

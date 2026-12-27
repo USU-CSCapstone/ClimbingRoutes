@@ -23,39 +23,45 @@ const STALE_MS = 5 * 60 * 1000;
 /** Postgres's code for "this row already exists". */
 const DUPLICATE = '23505';
 
+// Signed out, the optimistic entries are the whole logbook. The guest keys
+// never sync, and survive switching tabs until the app reloads.
 const savedKey = (userId: string | undefined): QueryKey => ['saved-routes', userId];
 const climbedKey = (userId: string | undefined): QueryKey => ['climbed-routes', userId];
 
-/** Routes this account saved, newest first. Stays undefined while signed out. */
+/** Routes this account saved, newest first. */
 export function useSavedRoutes() {
   const userId = useUserId();
   return useQuery({
     queryKey: savedKey(userId),
     queryFn: async ({ signal }): Promise<SavedRoute[]> => {
+      if (!userId) return [];
       const { data, error } = await supabase
         .from('saved_routes')
         .select()
-        .eq('user_id', userId!)
+        .eq('user_id', userId)
         .order('created_at', { ascending: false })
         .abortSignal(signal);
       if (error) throw new Error(`Couldn't load your saved routes: ${error.message}`);
       return data;
     },
     enabled: userId != null,
+    initialData: userId == null ? [] : undefined,
+    gcTime: userId == null ? Infinity : undefined,
     staleTime: STALE_MS,
   });
 }
 
-/** Routes this account climbed, the latest day first. Stays undefined while signed out. */
+/** Routes this account climbed, the latest day first. */
 export function useClimbedRoutes() {
   const userId = useUserId();
   return useQuery({
     queryKey: climbedKey(userId),
     queryFn: async ({ signal }): Promise<ClimbedRoute[]> => {
+      if (!userId) return [];
       const { data, error } = await supabase
         .from('climbed_routes')
         .select()
-        .eq('user_id', userId!)
+        .eq('user_id', userId)
         .order('climbed_on', { ascending: false })
         .order('created_at', { ascending: false })
         .abortSignal(signal);
@@ -63,6 +69,8 @@ export function useClimbedRoutes() {
       return data;
     },
     enabled: userId != null,
+    initialData: userId == null ? [] : undefined,
+    gcTime: userId == null ? Infinity : undefined,
     staleTime: STALE_MS,
   });
 }
@@ -74,7 +82,7 @@ export function useSetSaved() {
   const key = savedKey(userId);
   return useMutation({
     mutationFn: async ({ route, saved }: { route: RouteRef; saved: boolean }) => {
-      if (!userId) throw new Error('Sign in to save routes.');
+      if (!userId) return;
       if (saved) {
         const { error } = await supabase.from('saved_routes').insert({
           climb_uuid: route.climbUuid,
@@ -98,7 +106,7 @@ export function useSetSaved() {
       return { before };
     },
     onError: (_error, _change, context) => queryClient.setQueryData(key, context?.before),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: key }),
+    onSettled: () => userId ? queryClient.invalidateQueries({ queryKey: key }) : undefined,
   });
 }
 
@@ -109,7 +117,7 @@ export function useSetClimbed() {
   const key = climbedKey(userId);
   return useMutation({
     mutationFn: async ({ route, day, known }: { route: RouteRef; day: string; known?: boolean }) => {
-      if (!userId) throw new Error('Sign in to keep track of what you’ve climbed.');
+      if (!userId) return;
       // A new row, or a new day on the one that's there. Not an upsert: that would need permission to
       // rewrite the whole row, and only the day can change. `known` is whether this phone already had it.
       const move = async () => {
@@ -140,7 +148,7 @@ export function useSetClimbed() {
       return { before };
     },
     onError: (_error, _change, context) => queryClient.setQueryData(key, context?.before),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: key }),
+    onSettled: () => userId ? queryClient.invalidateQueries({ queryKey: key }) : undefined,
   });
 }
 
@@ -151,7 +159,7 @@ export function useRemoveClimbed() {
   const key = climbedKey(userId);
   return useMutation({
     mutationFn: async (climbUuid: Uuid) => {
-      if (!userId) throw new Error('Sign in first.');
+      if (!userId) return;
       const { error } = await supabase.from('climbed_routes').delete().eq('user_id', userId).eq('climb_uuid', climbUuid);
       if (error) throw new Error(`Couldn't remove it: ${error.message}`);
     },
@@ -162,7 +170,7 @@ export function useRemoveClimbed() {
       return { before };
     },
     onError: (_error, _climb, context) => queryClient.setQueryData(key, context?.before),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: key }),
+    onSettled: () => userId ? queryClient.invalidateQueries({ queryKey: key }) : undefined,
   });
 }
 

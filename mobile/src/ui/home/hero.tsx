@@ -1,153 +1,80 @@
-import { useEffect, useState } from 'react';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { router } from 'expo-router';
 import { Animated, StyleSheet, View } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
 
-import type { ReactNode } from 'react';
+import { Guide, MaxContentWidth, Spacing, TapTarget } from '@/constants/theme';
+import { useProfile } from '@/data/auth';
+import { PhotoButton } from '@/ui/guide/controls';
+import { CANYON, Cover } from '@/ui/guide/media';
+import { CLIP, Display, Headline, useReduceMotion, useRise } from '@/ui/kit';
+import { HoverShift, MotionPressable } from '@/ui/motion';
+import { useHrefs } from '@/ui/nav';
+import { AppText } from '@/ui/text';
 
-import { MaxContentWidth, Spacing } from '@/constants/theme';
-import { FEATURED_WALL } from '@/ui/home/featured-wall';
-import { CLIP, Display, EASE_OUT, Fade, NATIVE_DRIVER, useReduceMotion, useRise } from '@/ui/home/kit';
-import { WallStage } from '@/ui/home/wall-stage';
-import { VIEWER_BACKGROUND } from '@/ui/wall/model-layer';
-import { OnModel } from '@/ui/wall/parts';
-
-/** How far the page's rounded top reaches up over the picture on a phone. */
 export const SHEET_OVERLAP = 28;
-/** How far the search box reaches up into the dark band on a wide screen: half its height. */
-export const SEAM_OVERLAP = 28;
-/** Dark space kept under the picture, behind the page, for it to stretch into when the page is pulled down. */
-const STRETCH_ROOM = 400;
-/** The shade behind the title: solid, then thinning out over the rock. */
-const SHADE_HEIGHT = 190;
-/** The share of the picture's overflow cut from its left, which centers the routes on a phone. */
-const FOCUS_X = 0.3;
-/** The share of a wide screen's content width the picture takes, beside the app's name. */
-const WIDE_PICTURE = 0.55;
-/** The widest the picture gets in a wide browser window, where it sits beside the search box. */
-const WEB_PICTURE = 600;
 
-/**
- * The top of Home on a phone: the wall fills the screen's width and stays where
- * it is while the page slides up over it. It drifts and dims a little as it's
- * covered, and stretches when the page is pulled down. `scrollY` is how far the
- * page has scrolled.
- */
-export function PhoneHero({ width, height, scrollY }: { width: number; height: number; scrollY: Animated.Value }) {
+export function Hero({ width, height, scrollY }: { width: number; height: number; scrollY: Animated.Value }) {
+  const hrefs = useHrefs();
+  const moderator = useProfile().profile?.is_moderator === true;
   const reduce = useReduceMotion();
-  const title = useRise(120);
-
-  // The picture starts a touch too close and eases back as the page opens.
-  const [settle] = useState(() => new Animated.Value(1.09));
-  useEffect(() => {
-    if (reduce !== false) return settle.setValue(1);
-    const ease = Animated.timing(settle, { toValue: 1, duration: 1600, easing: EASE_OUT, useNativeDriver: NATIVE_DRIVER });
-    ease.start();
-    return () => ease.stop();
-  }, [settle, reduce]);
-
-  // Moving down exactly as fast as the page scrolls up is what holds it in place.
-  const pinned = scrollY.interpolate({ inputRange: [-1, 0, height, height + 1], outputRange: [-1, 0, height, height] });
-  const drift = scrollY.interpolate({ inputRange: [0, height], outputRange: [0, -0.12 * height], extrapolate: 'clamp' });
-  const stretch = scrollY.interpolate({ inputRange: [-height, 0, height], outputRange: [2, 1, 1.12], extrapolateRight: 'clamp' });
-  const dim = scrollY.interpolate({ inputRange: [0, height * 0.8], outputRange: [0, 0.55], extrapolate: 'clamp' });
-  const titleFade = scrollY.interpolate({ inputRange: [0, 220], outputRange: [1, 0], extrapolate: 'clamp' });
-
+  const rise = useRise(80);
+  const wide = width >= 760;
+  const size = Math.round(Math.min(wide ? 148 : 98, width * (wide ? 0.1 : 0.19), height * (wide ? 0.27 : 0.18)));
+  const drift = scrollY.interpolate({ inputRange: [-height, 0, height], outputRange: [-height / 2, 0, height * 0.25], extrapolate: 'clamp' });
+  const zoom = scrollY.interpolate({ inputRange: [-height, 0], outputRange: [2, 1], extrapolate: 'clamp' });
   return (
-    // Shorter than the picture, so the page's rounded top starts over it.
-    <View style={{ height: height - SHEET_OVERLAP }}>
-      <Animated.View style={[styles.pinned, { height: height + STRETCH_ROOM, transform: [{ translateY: reduce === false ? pinned : 0 }] }]}>
-        <Animated.View
-          style={[styles.art, { width, height }, reduce === false && { transform: [{ translateY: drift }, { scale: Animated.multiply(settle, stretch) }] }]}>
-          <WallStage width={width} height={height} focusX={FOCUS_X} bottomInset={SHEET_OVERLAP} />
-        </Animated.View>
-        <View pointerEvents="none" style={styles.shade}>
-          <Fade
-            color={VIEWER_BACKGROUND}
-            stops={[
-              [0, 1],
-              [0.28, 1],
-              [0.56, 0.72],
-              [1, 0],
-            ]}
-          />
-        </View>
-        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.dim, { opacity: dim }]} />
-        <Animated.View
-          pointerEvents="none"
-          style={[styles.titles, { opacity: Animated.multiply(title.opacity, titleFade), transform: title.transform }]}>
-          <Display style={styles.name}>Climbing Routes</Display>
-        </Animated.View>
+    <View style={[styles.hero, { minHeight: height }]}>
+      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, reduce === false && { transform: [{ translateY: drift }, { scale: zoom }] }]}>
+        <Cover kind="home" />
       </Animated.View>
-    </View>
-  );
-}
-
-/**
- * The top of Home on a wide screen: a dark band with the wall in it. The search
- * box isn't in here: the page lays it over the band's bottom edge, which is
- * what the extra room at the bottom is for.
- *
- * With no `children`, the app's name is on the left with the wall beside it.
- * A wide browser window already has the name in the bar across its top, so
- * there the page passes the search box and the ways into the guide as
- * `children`, which take the left side.
- */
-export function WideHero({ width, children }: { width: number; children?: ReactNode }) {
-  if (children) {
-    const room = Math.min(width, MaxContentWidth) - Spacing.three * 2;
-    const pictureWidth = Math.min(WEB_PICTURE, Math.round(room * 0.5));
-    const pictureHeight = Math.round(pictureWidth / FEATURED_WALL.aspect);
-    return (
-      <View style={styles.band}>
-        <View style={[styles.wideRow, styles.webRow]}>
-          <View style={styles.webSide}>{children}</View>
-          <View style={[styles.widePicture, { width: pictureWidth, height: pictureHeight }]}>
-            <WallStage width={pictureWidth} height={pictureHeight} />
+      <View style={styles.content}>
+        <View style={styles.header}>
+          <Svg width={38} height={28} viewBox="0 0 58 38">
+            <Path fill={Guide.lime} d="M0 35 22 3h10L10 35Zm17 0L38 3h9L27 35Zm17 0L47 15l10 20H46l-1-5-3 5Z" />
+          </Svg>
+          <Display style={[styles.brand, width < 370 && { fontSize: 19 }]}>Climbing Routes</Display>
+          {moderator ? (
+            <PhotoButton icon="shield-outline" label="Moderator dashboard" onPress={() => router.navigate('/(tabs)/profile')} />
+          ) : (
+            <PhotoButton icon="bookmark-outline" label="Saved routes" onPress={() => router.navigate('/(tabs)/profile?list=saved')} />
+          )}
+        </View>
+        <Animated.View style={rise}>
+          <View style={styles.kicker}>
+            <View style={styles.line} />
+            <AppText style={styles.eyebrow}>Featured area   /   Utah</AppText>
           </View>
-        </View>
-      </View>
-    );
-  }
-  const inner = Math.min(width, MaxContentWidth) - Spacing.three * 2;
-  const pictureWidth = Math.round(inner * WIDE_PICTURE);
-  const pictureHeight = Math.round(pictureWidth / FEATURED_WALL.aspect);
-  return (
-    <View style={styles.band}>
-      <View style={styles.wideRow}>
-        <View style={styles.wideText}>
-          <Display numberOfLines={1} adjustsFontSizeToFit style={[styles.name, styles.nameWide]}>
-            Climbing Routes
-          </Display>
-        </View>
-        <View style={[styles.widePicture, { width: pictureWidth, height: pictureHeight }]}>
-          <WallStage width={pictureWidth} height={pictureHeight} />
-        </View>
+          <Headline style={{ fontSize: size, lineHeight: Math.ceil(size * 1.09), color: Guide.white }}>
+            {wide ? CANYON.name : 'Logan\nCanyon'}
+          </Headline>
+          <View style={styles.actions}>
+            <MotionPressable role="link" kind="button" onPress={() => router.push(hrefs.area(CANYON.uuid))} style={styles.primary}>
+              <AppText style={styles.label}>Explore walls</AppText>
+              <HoverShift x={4}><Ionicons name="arrow-forward" color={Guide.ink} size={21} /></HoverShift>
+            </MotionPressable>
+            <MotionPressable role="link" kind="button" accessibilityLabel="Map of Logan Canyon"
+              onPress={() => router.navigate('/(tabs)/(map)/map?focus=logan')} style={[styles.primary, styles.map]}>
+              <HoverShift scale={1.12}><Ionicons name="map-outline" color={Guide.white} size={21} /></HoverShift>
+              <AppText style={[styles.label, { color: Guide.white }]}>Map</AppText>
+            </MotionPressable>
+          </View>
+        </Animated.View>
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  pinned: { position: 'absolute', top: 0, left: 0, right: 0, overflow: CLIP, backgroundColor: VIEWER_BACKGROUND },
-  art: { transformOrigin: 'top' },
-  shade: { position: 'absolute', top: 0, left: 0, right: 0, height: SHADE_HEIGHT },
-  dim: { backgroundColor: VIEWER_BACKGROUND },
-  titles: { position: 'absolute', top: Spacing.three, left: Spacing.three, right: Spacing.three },
-  name: { color: OnModel.text, fontSize: 40, lineHeight: 42, letterSpacing: -1.4 },
-  nameWide: { fontSize: 42, lineHeight: 46, letterSpacing: -1.5 },
-  band: { backgroundColor: VIEWER_BACKGROUND },
-  wideRow: {
-    width: '100%',
-    maxWidth: MaxContentWidth,
-    alignSelf: 'center',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.three,
-    paddingHorizontal: Spacing.three,
-    paddingTop: Spacing.three + Spacing.one,
-    paddingBottom: Spacing.three + Spacing.one + SEAM_OVERLAP,
-  },
-  wideText: { flex: 1 },
-  webRow: { gap: Spacing.five, paddingVertical: Spacing.four },
-  webSide: { flex: 1, gap: Spacing.three },
-  widePicture: { overflow: CLIP, borderRadius: 22 },
+  hero: { overflow: CLIP, backgroundColor: Guide.ink },
+  content: { flex: 1, width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', justifyContent: 'space-between', gap: Spacing.four, paddingHorizontal: Spacing.three + Spacing.one, paddingTop: Spacing.three - Spacing.one, paddingBottom: SHEET_OVERLAP + Spacing.four },
+  header: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+  brand: { color: Guide.white, fontSize: 22, lineHeight: 28, letterSpacing: -1, flex: 1 },
+  kicker: { flexDirection: 'row', gap: Spacing.two, alignItems: 'center', marginBottom: Spacing.one },
+  line: { width: 24, height: 3, backgroundColor: Guide.lime },
+  eyebrow: { color: Guide.lime, textTransform: 'uppercase', fontWeight: '800', fontSize: 12, lineHeight: 18, letterSpacing: 1 },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two, marginTop: Spacing.three + Spacing.one },
+  primary: { minHeight: TapTarget, paddingHorizontal: Spacing.three, flexDirection: 'row', alignItems: 'center', gap: Spacing.two, backgroundColor: Guide.lime, borderRadius: TapTarget },
+  label: { fontSize: 16, lineHeight: 22, color: Guide.ink, fontWeight: '700', letterSpacing: -0.3 },
+  map: { backgroundColor: Guide.glass, borderColor: Guide.white, borderWidth: 1 },
 });

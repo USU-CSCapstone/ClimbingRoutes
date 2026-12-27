@@ -1,11 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 
 import { Difficulty, Spacing, TapTarget } from '@/constants/theme';
 import { dayLabel, dayName, shiftDay, today } from '@/core/days';
-import { useUserId } from '@/data/auth';
+import { useSession } from '@/data/auth';
 import { type RouteRef, useClimbedRoutes, useRemoveClimbed, useSavedRoutes, useSetClimbed, useSetSaved } from '@/data/logbook';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useReduceMotion } from '@/hooks/use-reduce-motion';
@@ -18,16 +17,16 @@ import { AppText } from '@/ui/text';
 import type { ShownRoute, WallInfo } from '@/ui/wall/types';
 
 /**
- * A route's two buttons for the signed-in climber: a bookmark that saves it,
+ * A route's two buttons for the climber: a bookmark that saves it,
  * and "Climbed it", which marks it climbed today. Once climbed, the button
  * shows the day, and tapping it again offers to change the day or take the
- * climb back. Signed out, both lead to the Profile tab, which has the ways in.
+ * climb back. Guest changes live in memory until reload.
  * `roomy` is whether there's room to spell the day out as "Climbed Nov 14".
  */
-export function RouteActions({ wall, route, roomy }: { wall: WallInfo; route: ShownRoute; roomy: boolean }) {
+export function RouteActions({ wall, route, roomy }: { wall: WallInfo; route: Pick<ShownRoute, 'uuid' | 'name' | 'grade'>; roomy: boolean }) {
   const theme = useTheme();
   const dark = useColorScheme() === 'dark';
-  const userId = useUserId();
+  const { loading } = useSession();
   const saved = useSavedRoutes().data?.some((r) => r.climb_uuid === route.uuid) ?? false;
   const climbedOn = useClimbedRoutes().data?.find((r) => r.climb_uuid === route.uuid)?.climbed_on ?? null;
   const setSaved = useSetSaved();
@@ -36,19 +35,15 @@ export function RouteActions({ wall, route, roomy }: { wall: WallInfo; route: Sh
   const [editing, setEditing] = useState(false);
 
   const ref: RouteRef = { climbUuid: route.uuid, wallUuid: wall.uuid, name: route.name, grade: route.grade?.text ?? null, wallName: wall.name };
-  const signIn = () => router.navigate('/(tabs)/profile');
-  const blue = Difficulty[1][dark ? 'dark' : 'light'];
   const green = Difficulty[0][dark ? 'dark' : 'light'];
   const outline = { borderColor: theme.border, backgroundColor: theme.background };
 
   function toggleSaved() {
-    if (!userId) return signIn();
     tap();
     setSaved.mutate({ route: ref, saved: !saved });
   }
 
   function climbed() {
-    if (!userId) return signIn();
     if (climbedOn) return setEditing(true);
     tap();
     setClimbed.mutate({ route: ref, day: today() });
@@ -62,10 +57,10 @@ export function RouteActions({ wall, route, roomy }: { wall: WallInfo; route: Sh
         accessibilityLabel={saved ? `Take ${route.name} off your saved routes` : `Save ${route.name}`}
         aria-selected={saved}
         aria-busy={setSaved.isPending}
-        disabled={setSaved.isPending}
+        disabled={loading || setSaved.isPending}
         onPress={toggleSaved}
-        style={[styles.save, saved ? { backgroundColor: blue.bg, borderColor: blue.bg } : outline]}>
-        <Ionicons name={saved ? 'bookmark' : 'bookmark-outline'} size={19} color={saved ? blue.text : theme.text} />
+        style={[styles.save, saved ? { backgroundColor: green.bg, borderColor: green.bg } : outline]}>
+        <Ionicons name={saved ? 'bookmark' : 'bookmark-outline'} size={19} color={saved ? green.text : theme.text} />
       </MotionPressable>
       <MotionPressable
         kind="choice"
@@ -73,7 +68,7 @@ export function RouteActions({ wall, route, roomy }: { wall: WallInfo; route: Sh
         accessibilityLabel={climbedOn ? `Climbed ${dayLabel(climbedOn)}. Change the day or remove it` : `Mark ${route.name} climbed today`}
         aria-selected={!!climbedOn}
         aria-busy={setClimbed.isPending}
-        disabled={setClimbed.isPending}
+        disabled={loading || setClimbed.isPending}
         onPress={climbed}
         style={[styles.climbed, climbedOn ? { backgroundColor: green.bg, borderColor: green.bg } : outline]}>
         <Ionicons name={climbedOn ? 'checkmark-circle' : 'checkmark-circle-outline'} size={19} color={climbedOn ? green.text : theme.text} />

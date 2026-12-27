@@ -41,7 +41,7 @@ export function ClimbedTab({ wide }: { wide: boolean }) {
       <Empty
         icon="checkmark-circle-outline"
         title="Nothing climbed yet"
-        detail="Open a wall in 3D, pick a route you’ve done and tap Climbed it.">
+        detail="Open a route you’ve done and tap Climbed it.">
         <ActionButton icon="compass-outline" label="Find a wall" onPress={() => router.navigate('/(tabs)/(explore)/explore')} primary />
       </Empty>
     );
@@ -148,7 +148,7 @@ function byDay(routes: ClimbedRoute[]): { day: string; routes: ClimbedRoute[] }[
 }
 
 /** The hardest grade climbed, like "5.10a", or "5.10a · V4" when there are boulders too. Null if none can be read. */
-function hardest(grades: (Grade | null)[]): string | null {
+export function hardest(grades: (Grade | null)[]): string | null {
   const best: Partial<Record<'yds' | 'vscale', { text: string; value: number }>> = {};
   for (const grade of grades) {
     const value = gradeValue(grade);
