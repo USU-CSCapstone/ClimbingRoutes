@@ -233,7 +233,7 @@ const styles = StyleSheet.create({
   // Placeholder rows reach the panel's edges, as the rows they stand in for do.
   bleed: { marginHorizontal: -Spacing.three },
   frame: { flex: 1, overflow: 'hidden', boxShadow: '0 6px 28px rgba(0, 0, 0, 0.22)' },
-  frameWide: { borderRadius: 24 },
+  frameWide: { boxShadow: 'none' },
   framePhone: { borderTopLeftRadius: 24, borderTopRightRadius: 24 },
   grabber: { alignSelf: 'center', width: 40, height: 5, borderRadius: 3, marginTop: Spacing.two },
 });

@@ -14,20 +14,22 @@ Read [theme tokens](../mobile/src/constants/theme.ts) through `useTheme()`. Valu
 
 | Token | Light | Dark | Use |
 | --- | --- | --- | --- |
-| `background` | #F7F8F3 | #0C1715 | Page and sheet |
-| `backgroundElement` | #E5ECE3 | #1C2D28 | Inset group, track or pressed row |
-| `raised` | #FFFFFF | #233730 | Surface above the model |
-| `border` | #C1CFC5 | #40584F | Quiet divider |
-| `text` | #10231D | #F6FBF6 | Names, instructions, values |
-| `textSecondary` | #4B6057 | #BBCDC5 | Dates, units, help |
-| `accent` / `accentText` | #116447 / #FFFFFF | #9DE7BD / #10231D | Links, focus and labels on accent fills |
-| `danger` | #B3261E | #FFB4AC | Error or destructive action |
-| `save` / `saveText` | #D2FE63 / #10231D | #D2FE63 / #10231D | Save line in the editor |
+| `background` | #FAF9F5 | #171C1A | Page and sheet |
+| `backgroundElement` | #EFEDE5 | #29312E | Inset group, track or pressed row |
+| `raised` | #FFFFFF | #222A27 | Surface above the model |
+| `border` | #DFDDD3 | #424B46 | Quiet divider |
+| `text` | #302E29 | #F5F3EB | Names, instructions, values |
+| `textSecondary` | #706C63 | #C4C4B9 | Dates, units, help |
+| `accent` / `accentText` | #93482E / #FFFFFF | #F5B291 / #202A26 | Links, focus and labels on accent fills |
+| `selected` | #F4E7DC | #49362E | Selected map row, guest avatar |
+| `pine` / `sage` | #345948 / #E7EEE4 | #ACD4BB / #2D4036 | Search actions and highlighted results |
+| `danger` | #AC2D21 | #FFB4AC | Error or destructive action |
+| `save` / `saveText` | #EBC697 / #202A26 | #EBC697 / #202A26 | Save line in the editor |
 
-- Use the bottom bar for Home, Explore, Navigate, Search and Profile at every width. Keep the active label visible alongside its lime icon.
+- Keep all five destinations in the phone bottom bar. On wider screens, use Home, Explore and Navigate on the left and Search, saved routes and Profile on the right. The search field opens the full page. On desktop wall pages, keep Back and the parent area above the scrolling route list.
 - Use a landscape photo for an area and a view of the actual wall for a topo. Use a terrain illustration when the wall has no picture. Keep route lines off the landscape.
-- Keep the Home and Profile bands dark in both themes. Use [OnModel](../mobile/src/ui/kit.tsx) for text over imagery. Check the lightest rock and the darkest shadow. A busy photograph needs a backing behind the words.
-- Keep `Difficulty.line` for routes and grade graphics, `mark` for small marks and the matching light or dark tint pair for pills. Show the grade or label alongside color. Keep ungraded routes identifiable. In the dashboard, icons and words distinguish completion, work in progress and waiting from grade.
+- Keep the photo overlays and the model backdrop dark in both themes. Use [OnModel](../mobile/src/ui/kit.tsx) for text over imagery. Check the lightest rock and the darkest shadow. A busy photograph needs a backing behind the words.
+- Use `Guide.lines` for the three featured preview routes. Keep `Difficulty.line` for the full viewer and grade graphics, `mark` for small marks and the matching light or dark tint pair for pills. Show the grade or label alongside color. Keep ungraded routes identifiable. In the dashboard, icons and words distinguish completion, work in progress and waiting from grade.
 - Aim for at least 4.5:1 contrast for normal text and 3:1 for large text, essential control boundaries and focus indicators. Check the resulting color after opacity and overlays. A hairline alone is a poor way to mark selection in sunlight.
 
 ## Type, space and layout
@@ -38,15 +40,15 @@ Use [AppText](../mobile/src/ui/text.tsx). Sizes below are font size / line heigh
 | --- | --- | --- |
 | `title` | 30 / 36 | Page title |
 | `heading` | 20 / 26 | Main section |
-| `body` | 17 / 24 | Instructions and row names, weight 600 for emphasis |
-| `small` | 15 / 20 | Status, date, supporting detail |
+| `body` | 16 / 23 | Instructions and row names, weight 600 for emphasis |
+| `small` | 14 / 20 | Status, date, supporting detail |
 
-Use Anton for short cover lines and tab headings. Other titles and headings use Manrope ExtraBold with a system bold fallback. Keep existing `Display` treatments for prominent numbers and feature headings. Dashboard tags use 13 / 18 sparingly. Never shrink an instruction to fit a tag. Let names and essential messages wrap at large text sizes. If a preview truncates, provide the full name when opened and to screen readers.
+Use Fraunces Medium for the Home, Explore, Navigate and Profile headlines. Use Manrope for the search page, all controls and supporting text. Choose a weight through `AppText`. The system font covers loading or a missing file. Dashboard tags use 13 / 18 sparingly. Never shrink an instruction to fit a tag. Let names and essential messages wrap at large text sizes. If a preview truncates, provide the full name when opened and to screen readers.
 
 - Use `Spacing.half`, `one`, `two`, `three`, `four`, `five` for 2, 4, 8, 16, 24, 32. Start with 16 at the phone edges, 8 between related items and 24 between groups. Align the section heading with the row content below.
 - For a dashboard row, start with 64 minimum height, 8 vertical padding, 12 between items and a 36 round icon tile. Let the central text column shrink and progress text wrap. Keep the verb visible. Use hairlines between rows.
 - Use `TapTarget` (56) as the minimum interactive height. Center a compact visual inside a larger target. Allow room between adjacent actions. Verify the actual clickable area, including parent clipping and adjacent targets, before counting extra hit padding.
-- Preserve safe areas, keyboard clearance and scroll access to the last action. Profile uses a rounded sheet overlapping the band by 28 on phones and a centered column from 700 wide. Settings splits at 860, map and wall panels at 900. Keep these local thresholds. `MaxContentWidth` caps normal content at 800 on native and 1200 on web.
+- Preserve safe areas, keyboard clearance and scroll access to the last action. At 920 units, move navigation to the top and use the extra width for side-by-side content. Keep the map beside its list on short landscape screens too. Stack the profile and logbook on phones. Settings splits at 860 and the full wall at 900.
 
 ## Choose a component
 

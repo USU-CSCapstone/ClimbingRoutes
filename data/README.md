@@ -9,11 +9,19 @@ Route lines drawn on wall models, and saved OpenBeta data, for the route drawing
 
 ## Demo data
 
-Date Wall in Logan Canyon, Utah, is the only wall with a model so far. It was the proof of concept's test wall. To open it in the app, see [Things to try](../docs/setup.md#things-to-try).
+Date Wall in Logan Canyon, Utah, was the first wall with a model. It was the proof of concept's test wall. To open it in the app, see [Things to try](../docs/setup.md#things-to-try).
 
 Its model is published in Supabase as Date Wall's v1: 47 photos, 36 MB, 1M triangles and two 8K JPEG textures, with Smitten, Hooked and NCMO drawn (`routes/wall47.json`). `routes/crag16.json` holds lines for an earlier 16-photo model that was only used for comparison.
 
 Date Wall has six routes on OpenBeta. Trix, The Flirt and Twitterpation aren't drawn, because they can't be placed on the current model (#35).
+
+## Date Wall preview
+
+Home and desktop Search share a small copy of Date Wall v1 in `mobile/assets/models/date-wall-preview.json`. Its source is `data/models/wall47.glb` at commit `1b67374` and the lines in `routes/wall47.json`. The full wall still uses Supabase.
+
+The preview stores two parts with about 63,500 triangles in total. Each part has a JPEG texture, vertices and triangle indices. The vertices use three signed 16-bit coordinates at 250 units per model unit followed by two unsigned 16-bit texture coordinates. Indices are unsigned 16-bit. Both buffers are little-endian and base64 encoded. The paths follow the original surface, sampled every fifth point after draping. The camera views in `src/viewer/preview-scene.ts` use those same model coordinates.
+
+When the featured model changes, update the preview, camera views and the thumbnail traces in `src/ui/home/featured-wall.ts` together. Check the route names, numbers and alignment against the full viewer.
 
 ## routes/\<model\>.json
 

@@ -1,6 +1,6 @@
 // Small pieces the Profile tab's parts share.
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { type ComponentProps, type ReactNode, useEffect, useState } from 'react';
+import { type ComponentProps, type ReactNode, useState } from 'react';
 import { ActivityIndicator, Platform, StyleSheet, TextInput, type TextInputProps, View } from 'react-native';
 
 import { Difficulty, Spacing, TapTarget } from '@/constants/theme';
@@ -10,9 +10,11 @@ import { useTheme } from '@/hooks/use-theme';
 import { MotionPressable, usePointerHover } from '@/ui/motion';
 import { AppText } from '@/ui/text';
 
+export { useDebounced } from '@/hooks/use-debounced';
+
 export type IconName = ComponentProps<typeof Ionicons>['name'];
 
-/** From this width the page is a centered column under a band, as Home changes at. */
+/** Width for the moderator band and account forms. */
 export const WIDE = 700;
 /** The page's side margin. */
 export const GUTTER = Spacing.three;
@@ -21,16 +23,6 @@ export const GUTTER = Spacing.three;
 export function useTint(band: DifficultyBand): { bg: string; text: string } {
   const dark = useColorScheme() === 'dark';
   return Difficulty[band][dark ? 'dark' : 'light'];
-}
-
-/** The value, once it has stopped changing for `ms`. */
-export function useDebounced<T>(value: T, ms: number): T {
-  const [settled, setSettled] = useState(value);
-  useEffect(() => {
-    const timer = setTimeout(() => setSettled(value), ms);
-    return () => clearTimeout(timer);
-  }, [value, ms]);
-  return settled;
 }
 
 /** A small rounded label, like "Published" or "Not used", in a difficulty color. */
@@ -165,7 +157,7 @@ const styles = StyleSheet.create({
   busy: { paddingVertical: Spacing.five + Spacing.four, alignItems: 'center' },
   empty: { alignItems: 'center', gap: Spacing.two, paddingHorizontal: Spacing.four, paddingTop: Spacing.five, paddingBottom: Spacing.four },
   emptyIcon: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', marginBottom: Spacing.one },
-  emptyAction: { alignSelf: 'stretch', marginTop: Spacing.two },
+  emptyAction: { width: '100%', maxWidth: 250, marginTop: Spacing.two },
   center: { textAlign: 'center' },
   reveal: { minHeight: TapTarget, width: TapTarget, marginRight: -Spacing.three, alignItems: 'center', justifyContent: 'center' },
   field: {

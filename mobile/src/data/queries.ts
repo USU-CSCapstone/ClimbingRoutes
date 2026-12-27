@@ -142,9 +142,9 @@ function needsStats(f: RouteFilters): boolean {
   return f.types.length > 0 || !!yds || !!vscale;
 }
 
-/** Climb counts for the children of each parent, while a grade or type filter is set. */
-function useStatsOf(parents: Uuid[], filters: RouteFilters): Map<Uuid, Record<Uuid, AreaStats>> {
-  const enabled = needsStats(filters);
+/** Climb counts for the children of each parent, for grade ranges and filters. */
+function useStatsOf(parents: Uuid[], filters: RouteFilters, showGrades = false): Map<Uuid, Record<Uuid, AreaStats>> {
+  const enabled = showGrades || needsStats(filters);
   const results = useQueries({
     queries: parents.map((uuid) => ({
       queryKey: ['childStats', uuid],
@@ -161,8 +161,8 @@ function useStatsOf(parents: Uuid[], filters: RouteFilters): Map<Uuid, Record<Uu
 }
 
 /** Climb counts for an area's children, for filtering its list of sub-areas. */
-export function useChildStats(uuid: Uuid): Record<Uuid, AreaStats> | null {
-  return useStatsOf([uuid], useFilters()).get(uuid) ?? null;
+export function useChildStats(uuid: Uuid, showGrades = false): Record<Uuid, AreaStats> | null {
+  return useStatsOf([uuid], useFilters(), showGrades).get(uuid) ?? null;
 }
 
 /**

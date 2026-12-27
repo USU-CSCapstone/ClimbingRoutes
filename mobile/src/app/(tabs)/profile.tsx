@@ -1,48 +1,31 @@
 import type { Session } from '@supabase/supabase-js';
-import { type Href, router, useIsFocused } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
+import { type Href, router } from 'expo-router';
 import { useState } from 'react';
-import { Animated, KeyboardAvoidingView, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Animated, KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { monthAndYear } from '@/core/days';
 import { useProfile, useSession } from '@/data/auth';
 import { supabaseConfigured } from '@/data/supabase';
+import { useGuideLayout } from '@/hooks/use-guide-layout';
 import { useTheme } from '@/hooks/use-theme';
 import { Loading, Message } from '@/ui/components';
 import { SHEET_OVERLAP } from '@/ui/home/hero';
 import { NATIVE_DRIVER } from '@/ui/kit';
-import { Logbook } from '@/ui/profile/logbook';
 import { Busy, GUTTER, WIDE } from '@/ui/profile/kit';
+import { Logbook } from '@/ui/profile/logbook';
 import { ModeratorDashboard, useModeratorTabs } from '@/ui/profile/moderator-dashboard';
 import { SignedOut } from '@/ui/profile/signed-out';
 import { ProfileTop } from '@/ui/profile/top';
 import { ActionButton } from '@/ui/scan/controls';
 import { AppText } from '@/ui/text';
-import { VIEWER_BACKGROUND } from '@/ui/wall/model-layer';
 
-/** Dark kept behind the top of the page on a phone, which is what shows when the page is pulled down. */
-const PULL_ROOM = 220;
-/**
- * Signed in, the dark top stays put when pulled and the dark shows between it
- * and the sheet, so it reaches past the top's own height. Signed out the whole
- * page still comes down, so the shorter one is enough.
- */
-const SIGNED_IN_PULL_ROOM = 520;
-
-/**
- * The Profile tab (#83). Signed in: who you are, then what you've climbed,
- * the routes you've saved and the scans you've sent, as three tabs. The
- * moderator account gets its numbers, as tabs over its lists, instead (#84). Signed
- * out: a temporary logbook and the ways to sign in. Either way the top is dark,
- * like Home's, in both themes.
- */
+/** Moderators keep the work queue in place of a personal logbook. */
 export default function ProfileScreen() {
   const theme = useTheme();
   const safe = useSafeAreaInsets();
-  const focused = useIsFocused();
-  const screen = useWindowDimensions();
+  const screen = useGuideLayout();
   const wide = screen.width >= WIDE;
   const { session, loading } = useSession();
   const [scrollY] = useState(() => new Animated.Value(0));
@@ -62,10 +45,8 @@ export default function ProfileScreen() {
 
   return (
     <View style={[styles.flex, { backgroundColor: theme.background }]}>
-      {focused ? <StatusBar style="light" /> : null}
-      <View style={[styles.statusStrip, { height: safe.top }]} />
+      <View style={{ height: screen.wide ? 0 : safe.top }} />
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        {wide ? null : <View pointerEvents="none" style={[styles.pullRoom, { height: session ? SIGNED_IN_PULL_ROOM : PULL_ROOM }]} />}
         <Animated.ScrollView
           onScroll={onScroll}
           scrollEventThrottle={16}
@@ -93,6 +74,13 @@ function SignedIn({ session, width, wide, scrollY }: { session: Session; width: 
   // Pulled down at the top, the dark top stays where it is and only the sheet with the lists comes down.
   const pinned = scrollY.interpolate({ inputRange: [-1, 0], outputRange: [-1, 0], extrapolateRight: 'clamp' });
 
+  if (profile && !moderator && !error) {
+    return (
+      <Logbook userId={session.user.id} profile={profile} name={name} action="Settings"
+        onEdit={() => router.push('/settings' as Href)} />
+    );
+  }
+
   const body = (
     <>
       {error ? (
@@ -102,7 +90,7 @@ function SignedIn({ session, width, wide, scrollY }: { session: Session; width: 
         </View>
       ) : null}
       {/* Which page this is depends on the account, so wait for it rather than show the wrong one. If it can't load, the notice above is all. */}
-      {moderator ? <ModeratorDashboard userId={session.user.id} tab={tabs.tab} wide={wide} /> : profile ? <Logbook userId={session.user.id} wide={wide} /> : error ? null : <Busy />}
+      {moderator ? <ModeratorDashboard userId={session.user.id} tab={tabs.tab} wide={wide} /> : error ? null : <Busy />}
     </>
   );
   return (
@@ -137,8 +125,6 @@ function SignedIn({ session, width, wide, scrollY }: { session: Session; width: 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   grow: { flexGrow: 1 },
-  statusStrip: { backgroundColor: VIEWER_BACKGROUND },
-  pullRoom: { position: 'absolute', top: 0, left: 0, right: 0, backgroundColor: VIEWER_BACKGROUND },
   // Rounded where it rides up over the dark top.
   sheet: {
     flex: 1,

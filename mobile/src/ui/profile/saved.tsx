@@ -1,36 +1,28 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Image } from 'expo-image';
-import { type Href, router } from 'expo-router';
+import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
-import { Spacing, TapTarget } from '@/constants/theme';
+import { Guide, Spacing, TapTarget } from '@/constants/theme';
 import type { SavedRoute } from '@/core/database';
 import { dayLabel } from '@/core/days';
-import { gradeFromText } from '@/core/grades';
 import { wallRoutes } from '@/core/walls';
 import { useClimbedRoutes, useSavedRoutes, useSetSaved } from '@/data/logbook';
 import { useLatestModel, useRouteLines } from '@/data/models';
 import { useArea } from '@/data/queries';
+import { useGuideLayout } from '@/hooks/use-guide-layout';
 import { useTheme } from '@/hooks/use-theme';
 import { disciplineText } from '@/ui/components';
+import { WallArt } from '@/ui/guide/media';
+import { ModelLabel } from '@/ui/guide/place';
 import { tap } from '@/ui/haptics';
-import { Thumbnail } from '@/ui/guide/media';
-import { FEATURED_WALL } from '@/ui/home/featured-wall';
-import { CLIP, Display } from '@/ui/home/kit';
+import { CLIP, Headline } from '@/ui/home/kit';
 import { HoverShift, MotionPressable } from '@/ui/motion';
+import { useHrefs } from '@/ui/nav';
 import { routeOnWall } from '@/ui/profile/climbed';
-import { Busy, Empty, GUTTER, PillButton } from '@/ui/profile/kit';
+import { Busy, Empty } from '@/ui/profile/kit';
 import { ActionButton } from '@/ui/scan/controls';
 import { AppText } from '@/ui/text';
-import { VIEWER_BACKGROUND } from '@/ui/wall/model-layer';
-import { GradePill, lineColor, NumberBadge, OnModel, placeName } from '@/ui/wall/parts';
-import type { ShownRoute } from '@/ui/wall/types';
-
-const THUMB = { width: 72, height: 54 };
-/** The featured still, sized and shifted so its routes fill the small picture, as Home's wall card does. */
-const STILL = { scale: 2.27, left: -0.32, top: -0.32 };
-const BADGE = 28;
-
+import { placeName } from '@/ui/wall/parts';
 /** The routes this account saved, under the wall each is on, with the wall saved to most recently first. */
 export function SavedTab() {
   const saved = useSavedRoutes();
@@ -61,9 +53,6 @@ export function SavedTab() {
       {[...walls].map(([wallUuid, routes]) => (
         <WallGroup key={wallUuid} wallUuid={wallUuid} saved={routes} climbedOn={climbedOn} />
       ))}
-      <AppText type="small" color="textSecondary" style={styles.note}>
-        Tap a route to open its wall with that route picked. Tap its bookmark to take it off this list.
-      </AppText>
     </View>
   );
 }
@@ -82,41 +71,25 @@ function WallGroup({ wallUuid, saved, climbedOn }: { wallUuid: string; saved: Sa
 
   const hasModel = model.data != null;
   const linesKnown = lines.data !== undefined;
-  const onWall = new Map<string, ShownRoute>(
-    area.data ? wallRoutes(area.data.climbs, lines.data ?? []).map((r) => [r.uuid, { ...r, color: lineColor(r.grade) }]) : [],
-  );
+  const hrefs = useHrefs();
+  const { wide } = useGuideLayout();
+  const onWall = new Map(area.data ? wallRoutes(area.data.climbs, lines.data ?? []).map((r) => [r.uuid, r]) : []);
   const name = area.data?.name ?? saved[0].wall_name;
   const place = placeName(area.data);
 
   return (
     <View>
-      <View style={styles.wall}>
-        <View style={styles.thumb}>
-          {wallUuid === FEATURED_WALL.uuid ? (
-            <Image
-              source={FEATURED_WALL.drawn}
-              contentFit="fill"
-              style={[styles.still, { width: THUMB.width * STILL.scale, left: THUMB.width * STILL.left, top: THUMB.width * STILL.top }]}
-            />
-          ) : (
-            <Ionicons name="cube-outline" size={24} color={OnModel.muted} />
-          )}
-        </View>
+      <MotionPressable role="link" kind="row" style={styles.wall} onPress={() => router.push(hrefs.wall(wallUuid))}>
         <View style={styles.flex}>
-          <Display numberOfLines={1} style={styles.wallName}>
-            {name}
-          </Display>
-          {place ? (
-            <AppText type="small" color="textSecondary" numberOfLines={1}>
-              {place}
-            </AppText>
-          ) : null}
+          <View style={styles.title}>
+            <Headline numberOfLines={1} style={styles.wallName}>{name}</Headline>
+            {hasModel ? <ModelLabel /> : null}
+          </View>
+          {place ? <AppText style={styles.detail} color="textSecondary" numberOfLines={1}>{place}</AppText> : null}
         </View>
-        {hasModel ? (
-          <PillButton icon="cube-outline" label="3D" hint={`Open ${name} in 3D`} onPress={() => router.push(`/walls/${wallUuid}` as Href)} />
-        ) : null}
-      </View>
-      <View style={[styles.rows, { borderTopColor: theme.border }]}>
+        <HoverShift x={3}><Ionicons name="chevron-forward" size={18} color={theme.text} /></HoverShift>
+      </MotionPressable>
+      <View>
         {saved.map((route) => {
           const found = onWall.get(route.climb_uuid);
           const drawn = hasModel && linesKnown && found ? (found.line ? 'In 3D' : 'Not drawn yet') : null;
@@ -132,19 +105,22 @@ function WallGroup({ wallUuid, saved, climbedOn }: { wallUuid: string; saved: Sa
                 onPress={() => router.push(routeOnWall(wallUuid, route.climb_uuid))}
                 kind="row"
                 style={({ hovered, pressed }) => [styles.open, (hovered || pressed) && { backgroundColor: theme.backgroundElement }]}>
-                {wallUuid === FEATURED_WALL.uuid && found?.line ? <Thumbnail uuid={wallUuid} route={route.name} /> : null}
-                <View style={styles.flex}>
-                  <Display numberOfLines={2} style={styles.name}>{route.name}</Display>
-                  {details ? (
-                    <AppText type="small" color="textSecondary">
-                      {details}
-                    </AppText>
+                <View style={[styles.thumb, wide && { width: 94, height: 78 }]}>
+                  <WallArt uuid={wallUuid} route={route.name} location={area.data?.location} />
+                  {found ? (
+                    <View style={styles.number}>
+                      <AppText style={styles.digit}>{found.number}</AppText>
+                    </View>
                   ) : null}
-                  <View style={styles.metadata}>
-                    <HoverShift x={4}><GradePill grade={gradeFromText(route.grade)} /></HoverShift>
-                    {found ? <NumberBadge route={found} linesKnown={linesKnown} size={BADGE} /> : null}
-                  </View>
                 </View>
+                <View style={styles.flex}>
+                  <AppText serif={wide} numberOfLines={2} style={[styles.name, wide && { fontSize: 22, lineHeight: 30 }]}>{route.name}</AppText>
+                  <AppText color="textSecondary" numberOfLines={2} style={styles.detail}>
+                    {day ? 'Climbed ' + dayLabel(day) : [kind, drawn === 'Not drawn yet' ? drawn : null].filter(Boolean).join(' · ')}
+                  </AppText>
+                </View>
+                <AppText style={styles.grade}>{route.grade ?? '–'}</AppText>
+                {day ? <Ionicons name="checkmark" size={16} color={theme.pine} /> : null}
               </MotionPressable>
               <MotionPressable
                 kind="icon"
@@ -165,29 +141,24 @@ function WallGroup({ wallUuid, saved, climbedOn }: { wallUuid: string; saved: Sa
           );
         })}
       </View>
+      {setSaved.error ? <AppText color="danger" type="small">{setSaved.error.message}</AppText> : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
-  wall: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three - Spacing.one, paddingHorizontal: GUTTER, paddingTop: Spacing.three - Spacing.half, paddingBottom: Spacing.two + Spacing.half },
-  thumb: { ...THUMB, borderRadius: 12, overflow: CLIP, backgroundColor: VIEWER_BACKGROUND, alignItems: 'center', justifyContent: 'center' },
-  still: { position: 'absolute', aspectRatio: FEATURED_WALL.aspect },
-  wallName: { fontSize: 20, lineHeight: 26, letterSpacing: -0.5 },
-  rows: { borderTopWidth: StyleSheet.hairlineWidth },
-  row: { flexDirection: 'row', alignItems: 'center', borderBottomWidth: StyleSheet.hairlineWidth },
-  open: {
-    flex: 1,
-    minHeight: TapTarget + Spacing.one,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.three - Spacing.one,
-    paddingLeft: GUTTER,
-    paddingVertical: Spacing.two,
-  },
-  bookmark: { width: TapTarget, minHeight: TapTarget, justifyContent: 'center', alignItems: 'center' },
-  metadata: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, marginTop: Spacing.one },
-  name: { fontSize: 19, lineHeight: 25, letterSpacing: -0.4 },
-  note: { paddingHorizontal: GUTTER, paddingVertical: Spacing.three - Spacing.half },
+  wall: { flexDirection: 'row', alignItems: 'center', minHeight: 70, paddingVertical: 11 },
+  title: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+  thumb: { width: 58, height: 50, borderRadius: 8, overflow: CLIP },
+  number: { position: 'absolute', bottom: 3, left: 3, borderRadius: 12, backgroundColor: Guide.glass,
+    width: 19, height: 19, alignItems: 'center', justifyContent: 'center' },
+  digit: { color: Guide.white, fontWeight: '700', fontSize: 11, lineHeight: 15 },
+  wallName: { fontSize: 22, lineHeight: 27, letterSpacing: -0.6, flexShrink: 1 },
+  row: { flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1 },
+  open: { flex: 1, minHeight: TapTarget, flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10 },
+  bookmark: { width: 42, minHeight: TapTarget, justifyContent: 'center', alignItems: 'flex-end' },
+  name: { fontWeight: '700', fontSize: 16, lineHeight: 23, letterSpacing: -0.4 },
+  grade: { fontWeight: '700', fontSize: 15, lineHeight: 20 },
+  detail: { fontSize: 13, lineHeight: 18 },
 });

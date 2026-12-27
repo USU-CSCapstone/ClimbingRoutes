@@ -27,10 +27,8 @@ import {
   TopoNumber,
 } from '@/ui/components';
 import { FilterBar } from '@/ui/filters';
-import { EXPLORE, useHrefs, wallHref } from '@/ui/nav';
-import { GuideTitle } from '@/ui/guide/controls';
-import { CanyonCard } from '@/ui/guide/discover';
 import { CANYON } from '@/ui/guide/media';
+import { EXPLORE, useHrefs, wallHref } from '@/ui/nav';
 import { PlaceRow } from '@/ui/rows';
 import { TopBar, usePageScroll } from '@/ui/top-bar';
 import { CARD_WIDTH, WallCard } from '@/ui/wall-card';
@@ -42,10 +40,9 @@ type Item =
 /**
  * One page for every level above the walls: its walls and sub-areas, with any
  * that have a 3D model as large cards first. A wall has its own page, so a link
- * that turns out to be a wall goes there. `root` is the top of Explore, which is
- * the USA's page: it's a tab's own page, so its title sits at the top with no Back.
+ * that turns out to be a wall goes there.
  */
-export function AreaView({ uuid, root }: { uuid: Uuid; root?: boolean }) {
+export function AreaView({ uuid }: { uuid: Uuid }) {
   const { data: area, isPending, error, refetch, isRefetching } = useArea(uuid);
   const hrefs = useHrefs();
   const filters = useFilters();
@@ -71,7 +68,7 @@ export function AreaView({ uuid, root }: { uuid: Uuid; root?: boolean }) {
   }, [wall, navigation]);
 
   // The USA has one page, and it's Explore.
-  if (!root && uuid === ROOT_AREA.uuid) return <Redirect href={EXPLORE} />;
+  if (uuid === ROOT_AREA.uuid) return <Redirect href={EXPLORE} />;
 
   let body;
   if (isPending) body = <Loading />;
@@ -97,7 +94,7 @@ export function AreaView({ uuid, root }: { uuid: Uuid; root?: boolean }) {
         {...page}
         data={items}
         keyExtractor={(item) => (item.kind === 'area' ? item.area.uuid : item.climb.uuid)}
-        ListHeaderComponent={<AreaHeader area={area} root={root} hidden={hidden} />}
+        ListHeaderComponent={<AreaHeader area={area} hidden={hidden} />}
         ListEmptyComponent={
           hidden > 0 ? (
             <Message icon="options-outline" title="Nothing matches your filters" detail="Change or clear the filters to see more." />
@@ -134,13 +131,13 @@ export function AreaView({ uuid, root }: { uuid: Uuid; root?: boolean }) {
 
   return (
     <View style={styles.page}>
-      {root ? <GuideTitle title="Explore" /> : <TopBar title={area?.name} scrollY={page.scrollY} up={up} />}
+      <TopBar title={area?.name} scrollY={page.scrollY} up={up} />
       {body}
     </View>
   );
 }
 
-function AreaHeader({ area, root, hidden }: { area: Area; root?: boolean; hidden: number }) {
+function AreaHeader({ area, hidden }: { area: Area; hidden: number }) {
   const filtered = hasFilters(useFilters());
   const published = usePublishedWalls().data;
   const walls = area.children.filter((c) => c.isLeaf).length;
@@ -154,19 +151,16 @@ function AreaHeader({ area, root, hidden }: { area: Area; root?: boolean; hidden
   ].filter((f): f is string => f != null);
   return (
     <View>
-      {root ? null : (
-        <View style={styles.header}>
-          {area.path.length > 0 ? <Breadcrumb path={area.path} /> : null}
-          <PageTitle>{area.name}</PageTitle>
-          <Facts facts={facts} />
-          {area.description ? <LongText text={area.description} /> : null}
-        </View>
-      )}
+      <View style={styles.header}>
+        {area.path.length > 0 ? <Breadcrumb path={area.path} /> : null}
+        <PageTitle>{area.name}</PageTitle>
+        <Facts facts={facts} />
+        {area.description ? <LongText text={area.description} /> : null}
+      </View>
       {inThreeD.length ? <ThreeDRail walls={inThreeD} /> : null}
-      {root ? <CanyonCard /> : null}
-      <FilterBar style={root ? styles.rootFilters : styles.filters} />
+      <FilterBar style={styles.filters} />
       <SectionHeader
-        title={root ? 'States' : area.climbs.length ? 'Routes' : 'Walls and areas'}
+        title={area.climbs.length ? 'Routes' : 'Walls and areas'}
         detail={filtered && hidden > 0 ? `${hidden} hidden by filters` : undefined}
         style={styles.sectionHeader}
       />
@@ -208,6 +202,5 @@ const styles = StyleSheet.create({
   scroller: { marginVertical: -Spacing.two },
   railCards: { paddingVertical: Spacing.two, gap: RAIL_GAP, paddingHorizontal: Spacing.three },
   filters: { marginTop: Spacing.four },
-  rootFilters: { marginTop: Spacing.three - Spacing.one },
   sectionHeader: { paddingHorizontal: Spacing.three, marginTop: Spacing.four, marginBottom: Spacing.one },
 });

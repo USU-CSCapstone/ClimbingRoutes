@@ -1,252 +1,164 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams, useNavigation } from 'expo-router';
 import { useEffect, useState } from 'react';
-import {
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  SectionList,
-  StyleSheet,
-  TextInput,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, SectionList, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Spacing, TapTarget } from '@/constants/theme';
-import { hasFilters } from '@/core/filters';
+import { hasFilters, matchesClimb } from '@/core/filters';
 import { GRADE_CHECK_LIMIT, MIN_QUERY_LENGTH } from '@/core/search';
-import type { SearchResult } from '@/core/types';
 import { useFilters } from '@/data/filters';
-import { useSearch } from '@/data/queries';
+import { useUserLocation } from '@/data/location';
+import { shownArea, useArea, useSearch } from '@/data/queries';
+import { useDebounced } from '@/hooks/use-debounced';
+import { useGuideLayout } from '@/hooks/use-guide-layout';
 import { useTheme } from '@/hooks/use-theme';
-import { Button, contentWidth, disciplineText, GradePill, LinkRow, Message, SectionHeader, SkeletonRows } from '@/ui/components';
-import { Chip, GuideTitle } from '@/ui/guide/controls';
-import { CATEGORIES, type Category, Discover } from '@/ui/guide/discover';
-import { FilterBar, FilterButton } from '@/ui/filters';
-import { MotionPressable, usePointerHover } from '@/ui/motion';
-import { useHrefs } from '@/ui/nav';
-import { PlaceRow } from '@/ui/rows';
+import { Button, count, Message, SkeletonRows } from '@/ui/components';
+import { FilterBar } from '@/ui/filters';
+import { GuideTitle, SectionLink, UnderlineTabs } from '@/ui/guide/controls';
+import { useCanyonWalls } from '@/ui/guide/discover';
+import { CANYON } from '@/ui/guide/media';
+import { gradeRange } from '@/ui/guide/place';
+import { SearchField, useGuideSearch } from '@/ui/guide/search-field';
+import { asWall, type Result, SearchPreview, SearchRow } from '@/ui/guide/search-results';
+import { FEATURED_ROUTES, FEATURED_WALL } from '@/ui/home/featured-wall';
 import { AppText } from '@/ui/text';
 
-/** Names to try, for a first search. */
-const SUGGESTIONS = ['Date Wall', 'Logan Canyon', 'Hooked'];
+const categories = ['All', 'Areas', 'Walls', 'Routes'] as const;
+type Category = (typeof categories)[number];
+type Section = { title: Category; data: Result[]; total?: number };
 
-/** A query from Home and a query typed here both search the national guide. */
+function useFeatured(all: boolean) {
+  const { area, walls, stats } = useCanyonWalls();
+  const wall = useArea(FEATURED_WALL.uuid);
+  const filters = useFilters();
+  const { location } = useUserLocation();
+  const canyon = area.data;
+  const climbs = wall.data && shownArea(wall.data, null, filters, location)
+    ? wall.data.climbs.filter((c) => matchesClimb(c, filters)) : [];
+  const order = (name: string) => {
+    const index = FEATURED_ROUTES.findIndex((route) => route.name === name);
+    return index >= 0 ? index : FEATURED_ROUTES.length;
+  };
+  const sections: Section[] = [
+    { title: 'Areas', data: canyon ? [{ kind: 'area', ...CANYON, name: CANYON.name + ', Utah',
+      path: ['Utah'], totalClimbs: canyon.totalClimbs, isLeaf: false }] : [] },
+    { title: 'Walls', total: walls.length, data: walls.slice(0, all ? 2 : undefined).map(asWall) },
+    { title: 'Routes', total: climbs.length, data: climbs.sort((a, b) => order(a.name) - order(b.name))
+      .slice(0, all ? 3 : undefined).map((c) => ({ ...c, kind: 'climb', wallUuid: FEATURED_WALL.uuid, path: [CANYON.name, FEATURED_WALL.name] })) },
+  ];
+  function detail(result: Result) {
+    if (result.kind !== 'area') return;
+    if (result.uuid === CANYON.uuid) return count(canyon?.children.filter((c) => c.isLeaf).length ?? 0, 'wall');
+    return gradeRange(stats?.[result.uuid]) ?? '';
+  }
+  return { sections, detail, pending: area.isPending || wall.isPending, error: area.error ?? wall.error,
+    retry: () => { area.refetch(); wall.refetch(); } };
+}
+
 export function SearchScreen() {
   const theme = useTheme();
-  const { width } = useWindowDimensions();
-  const hrefs = useHrefs();
-  const navigation = useNavigation<{ setParams(params: { q?: string }): void }>();
+  const safe = useSafeAreaInsets();
+  const { wide, gutter, width, gap } = useGuideLayout();
   const { q } = useLocalSearchParams<{ q?: string }>();
-  const { hovered, pointerProps } = usePointerHover();
+  const navigation = useNavigation<{ setParams(params: { q?: string }): void }>();
+  const { text, setText } = useGuideSearch();
   const [category, setCategory] = useState<Category>('All');
-  const [focused, setFocused] = useState(false);
-  const [text, setText] = useState(q ?? '');
-  // ?q= is what was typed on Home. It's taken into the box, then cleared, so typing
-  // the same words on Home again still replaces whatever is here. This screen's own
-  // setParams, not router.setParams, which goes to whichever navigator is on top.
-  const [seenQ, setSeenQ] = useState(q);
-  if (q !== seenQ) {
-    setSeenQ(q);
-    if (q) {
-      setText(q);
-      setCategory('All');
-    }
+  const [hover, setHover] = useState<string | null>(null);
+  const [seenQuery, setSeenQuery] = useState(q);
+  if (seenQuery !== q) {
+    setSeenQuery(q);
+    if (q !== undefined) setCategory('All');
   }
   useEffect(() => {
-    if (q !== undefined) navigation.setParams({ q: undefined });
-  }, [q, navigation]);
+    if (q !== undefined) {
+      setText(q);
+      navigation.setParams({ q: undefined });
+    }
+  }, [q, navigation, setText]);
   const query = useDebounced(text, 200);
-  const { data, isFetching, error, refetch } = useSearch(query);
+  const search = useSearch(query);
+  const featured = useFeatured(category === 'All');
   const filtered = hasFilters(useFilters());
-
   const ready = query.trim().length >= MIN_QUERY_LENGTH;
-  const areas = data?.areas ?? [];
-  const areaSection = { title: 'Areas', data: areas.filter((a) => !a.isLeaf) as SearchResult[] };
-  const wallSection = { title: 'Walls', data: areas.filter((a) => a.isLeaf) as SearchResult[] };
-  const climbSection = { title: 'Routes', data: (data?.climbs ?? []) as SearchResult[] };
-  const places = areas[0]?.isLeaf ? [wallSection, areaSection] : [areaSection, wallSection];
-  const sections = (data?.best === 'areas' ? [...places, climbSection] : [climbSection, ...places])
-    .filter((section) => section.data.length > 0 && (category === 'All' || category === section.title));
-
-  const partialNote = `We checked ${GRADE_CHECK_LIMIT.toLocaleString()} routes. Some matches may be missing. Narrow your search with a name or filter.`;
-
-  let body;
-  if (!ready) {
-    body = (
-      <ScrollView contentContainerStyle={styles.list} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
-        <Discover category={category} onPick={setCategory} />
-        <SectionHeader title="Try a search" style={styles.sectionHeader} />
-        <View style={styles.suggestions}>
-          {SUGGESTIONS.map((name) => (
-            <Button key={name} label={name} variant="secondary" size="small" onPress={() => {
-              setCategory('All');
-              setText(name);
-            }} />
-          ))}
-        </View>
-      </ScrollView>
-    );
-  } else if (error && !data) {
-    body = (
-      <Message icon="cloud-offline-outline" title="Search failed" detail={error.message} onRetry={() => refetch()} retrying={isFetching} />
-    );
-  } else if (!data) {
-    body = (
-      <View style={styles.list}>
-        <SkeletonRows />
-      </View>
-    );
-  } else if (sections.length === 0) {
-    body = (
-      <Message
-        icon="search-outline"
-        title="No matches"
-        detail={
-          category !== 'All' && (areas.length || data.climbs.length)
-            ? 'Try All to see other matches.'
-            : data.partial
-            ? partialNote
-            : filtered
-            ? `Nothing matches “${query.trim()}” with your filters.`
-            : `Nothing in the USA matches “${query.trim()}”.`
-        }
-      />
-    );
-  } else {
-    body = (
-      <SectionList
-        sections={sections}
-        keyExtractor={(item) => `${item.kind}:${item.uuid}`}
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="on-drag"
-        contentContainerStyle={styles.list}
-        stickySectionHeadersEnabled={false}
-        ListFooterComponent={
-          data.partial ? (
-            <AppText type="small" color="textSecondary" style={styles.partial}>
-              {partialNote}
-            </AppText>
-          ) : undefined
-        }
-        renderSectionHeader={({ section }) => (
-          <SectionHeader title={section.title} detail={countOf(section.data.length)} style={styles.sectionHeader} />
-        )}
-        renderItem={({ item }) =>
-          item.kind === 'climb' ? (
-            <LinkRow
-              href={hrefs.climb(item.uuid)}
-              title={item.name}
-              subtitle={[disciplineText(item.disciplines), shortPath(item.path)].filter(Boolean).join(' · ')}
-              trailing={<GradePill grade={item.grade} />}
-            />
-          ) : (
-            <PlaceRow
-              uuid={item.uuid}
-              thumbnail
-              name={item.name}
-              totalClimbs={item.totalClimbs}
-              isLeaf={item.isLeaf}
-              detail={shortPath(item.path)}
-              href={hrefs.area(item.uuid, item.isLeaf)}
-            />
-          )
-        }
-      />
-    );
-  }
-
+  const areas = search.data?.areas ?? [];
+  const places: Section[] = [
+    { title: 'Areas', data: areas.filter((a) => !a.isLeaf) },
+    { title: 'Walls', data: areas.filter((a) => a.isLeaf) },
+  ];
+  if (areas[0]?.isLeaf) places.reverse();
+  const routes: Section = { title: 'Routes', data: search.data?.climbs ?? [] };
+  const matches = search.data?.best === 'areas' ? [...places, routes] : [routes, ...places];
+  const sections = (ready ? matches : featured.sections)
+    .filter((s) => s.data.length && (category === 'All' || category === s.title));
+  const results = sections.flatMap((s) => s.data);
+  // Avoid fetching the wall for every row the pointer crosses.
+  const hovered = useDebounced(hover, 120);
+  const preview = results.find((r) => r.uuid === hovered) ?? (!ready ? results.find((r) => r.uuid === FEATURED_WALL.uuid) : null) ?? results[0];
+  const partial = "We checked " + GRADE_CHECK_LIMIT.toLocaleString() + " routes. Some matches may be missing. Narrow your search with a name or filter.";
+  const error = ready ? search.error : featured.error;
+  const loading = ready ? !search.data && search.isFetching : featured.pending;
+  const empty = loading ? <SkeletonRows /> : error ? (
+    <Message title="Search failed" detail={error.message} onRetry={ready ? () => search.refetch() : featured.retry} />
+  ) : (
+    <Message icon="search-outline" title="No matches" detail={category !== 'All' ? 'Try All to see other matches.'
+      : search.data?.partial ? partial : filtered ? 'Try changing your filters.' : 'Try another name or grade.'} />
+  );
   return (
-    <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <GuideTitle title="Search" />
-      <View style={styles.inputBar}>
-        <View
-          {...pointerProps}
-          style={[
-            styles.inputWrap,
-            { backgroundColor: theme.raised, borderColor: theme.border },
-            hovered && { borderColor: theme.textSecondary },
-            focused && { borderColor: theme.accent },
-          ]}>
-          <Ionicons name="search" size={21} color={hovered || focused ? theme.accent : theme.textSecondary} />
-          <TextInput
-            value={text}
-            onFocus={() => setFocused(true)}
-            onBlur={() => setFocused(false)}
-            onChangeText={setText}
-            placeholder={width < 360 ? 'Name or grade' : 'Area, wall, route or grade'}
-            placeholderTextColor={theme.textSecondary}
-            autoCorrect={false}
-            autoCapitalize="none"
-            returnKeyType="search"
-            accessibilityLabel="Search routes and areas"
-            clearButtonMode="never"
-            style={[styles.input, { color: theme.text }]}
-          />
-          {isFetching ? <ActivityIndicator accessibilityLabel="Searching" color={theme.textSecondary} /> : null}
-          {text ? (
-            <MotionPressable
-              kind="icon"
-              role="button"
-              onPress={() => setText('')}
-              style={styles.end}
-              accessibilityLabel="Clear search">
-              <Ionicons name="close-circle" size={22} color={theme.textSecondary} />
-            </MotionPressable>
-          ) : null}
-          {!filtered ? <FilterButton /> : null}
+    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      style={[styles.page, { paddingHorizontal: wide ? Math.max(gutter, (width - 1120) / 2) : gutter, paddingTop: wide ? 28 : safe.top + 9 }]}>
+      <GuideTitle title="Search" wide={wide} />
+      {!wide ? <SearchField value={text} onChange={setText} /> : null}
+      {filtered ? <FilterBar chipsOnly /> : null}
+      <View style={[styles.content, { gap: wide ? gap * 0.8 : 0, paddingTop: wide ? Spacing.three : 0 }]}>
+        <View style={styles.flex}>
+          <View style={styles.categories}>
+            <View style={styles.flex}>
+              <UnderlineTabs search items={categories.map((key) => ({ key, label: key }))} value={category} onPick={setCategory} />
+            </View>
+            {search.isFetching ? <ActivityIndicator color={theme.pine} accessibilityLabel="Searching" /> : null}
+          </View>
+          <SectionList<Result, Section> key={category + ':' + (ready ? query : '')}
+            sections={sections} keyExtractor={(item) => item.kind + item.uuid}
+            keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" stickySectionHeadersEnabled={false}
+            showsVerticalScrollIndicator={false} ListEmptyComponent={empty} contentContainerStyle={styles.list}
+            renderSectionHeader={({ section }) => {
+              if (!ready && section.title === 'Areas') return null;
+              return (
+                <View style={styles.section}>
+                  <AppText type="heading" style={styles.flex}>{!ready && section.title === 'Routes' ? 'Routes on Date Wall' : section.title}</AppText>
+                  {section.total && section.total > section.data.length ?
+                    <SectionLink search label={'All ' + section.total} onPress={() => setCategory(section.title)} /> :
+                    ready ? <AppText type="small" color="textSecondary">{section.data.length}</AppText> : null}
+                </View>
+              );
+            }}
+            renderItem={({ item }) => <SearchRow item={item} active={wide && item.uuid === preview?.uuid}
+              detail={ready ? undefined : featured.detail(item)} preview={wide ? () => setHover(item.uuid) : undefined} />}
+            ListFooterComponent={ready ? search.data?.partial ? <AppText type="small">{partial}</AppText> : undefined : (
+              <View style={styles.suggestions}>
+                {error && results.length ? <Button variant="secondary" label="Retry featured results" onPress={featured.retry} /> : null}
+                <AppText type="heading">Try a search</AppText>
+                <View style={styles.chips}>
+                  {['Date Wall', 'Logan Canyon', 'Hooked'].map((name) => (
+                    <Button key={name} label={name} size="small" variant="secondary" onPress={() => { setCategory('All'); setText(name); }} />
+                  ))}
+                </View>
+              </View>
+            )} />
         </View>
-        <View style={styles.chips}>
-          {CATEGORIES.map((item) => (
-            <Chip key={item} label={item} picked={item === category} onPress={() => setCategory(item)} />
-          ))}
-        </View>
-        {filtered ? <FilterBar /> : null}
+        {wide && preview ? <SearchPreview item={preview} detail={ready ? undefined : featured.detail(preview)} /> : null}
       </View>
-      <View style={styles.flex}>{body}</View>
     </KeyboardAvoidingView>
   );
 }
 
-function countOf(n: number): string {
-  return n === 1 ? '1 match' : `${n} matches`;
-}
-
-/** Last few areas of the path, which are the ones that tell results apart. */
-function shortPath(path: string[]): string {
-  return path.slice(-3).join(' › ');
-}
-
-function useDebounced<T>(value: T, ms: number): T {
-  const [debounced, setDebounced] = useState(value);
-  useEffect(() => {
-    const t = setTimeout(() => setDebounced(value), ms);
-    return () => clearTimeout(t);
-  }, [value, ms]);
-  return debounced;
-}
-
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  list: { ...contentWidth, paddingBottom: Spacing.three },
-  partial: { paddingHorizontal: Spacing.three, paddingTop: Spacing.three },
-  sectionHeader: { paddingHorizontal: Spacing.three, paddingTop: Spacing.four, paddingBottom: Spacing.one },
-  suggestions: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: Spacing.three, gap: Spacing.two },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.one, marginHorizontal: Spacing.three + Spacing.one },
-  inputBar: { ...contentWidth, gap: Spacing.two, paddingBottom: Spacing.one },
-  inputWrap: {
-    marginHorizontal: Spacing.three + Spacing.one,
-    minHeight: TapTarget + Spacing.one,
-    borderRadius: TapTarget / 2,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.two,
-    paddingLeft: Spacing.three + Spacing.half,
-    paddingRight: 0,
-    borderWidth: 2,
-    borderColor: 'transparent',
-  },
-  end: { minWidth: TapTarget, minHeight: TapTarget, alignItems: 'center', justifyContent: 'center', marginRight: 0 },
-  input: { flex: 1, minWidth: 0, fontSize: 16, height: TapTarget, ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null) },
+  page: { flex: 1, width: '100%', alignSelf: 'center' },
+  content: { flex: 1, flexDirection: 'row' },
+  categories: { flexDirection: 'row', alignItems: 'center' },
+  list: { paddingBottom: Spacing.five },
+  section: { minHeight: TapTarget, flexDirection: 'row', alignItems: 'center', paddingTop: Spacing.one },
+  suggestions: { paddingTop: Spacing.five, gap: Spacing.two },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
 });

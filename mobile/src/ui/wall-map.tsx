@@ -9,6 +9,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import { type Ref, useEffect, useRef, useState } from 'react';
 import { AttributionControl, Layer, Map, type MapRef, Source } from 'react-map-gl/maplibre';
 
+import { RELIEF } from '@/constants/relief';
 import type { MapView } from '@/core/map';
 import type { BBox, MapNode, Uuid } from '@/core/types';
 import type { MapDot } from '@/data/queries';
@@ -33,18 +34,15 @@ export type MapStart = { bounds: BBox } | { center: [number, number]; zoom: numb
 const STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty';
 
 // The base map is light in both themes, so dots use fixed colors.
-const BLACK = '#10231D';
+const BLACK = '#333e36';
 const WHITE = '#FFFFFF';
-const MODEL = '#146249';
-const LIME = '#D2FE63';
+const MODEL = '#345948';
+const SELECTED = '#93482e';
 
 // This relief is the four-by-four block of Web Mercator tiles starting
 // at (3103, 6096) at zoom 14. Keep roads, trails and labels above it.
 const relief = Asset.fromModule(require('@/assets/images/logan-terrain.webp')).uri;
-const west = -111.81884765625;
-const east = -111.73095703125;
-const north = 41.77131168;
-const south = 41.70572852;
+const { west, east, north, south } = RELIEF;
 
 const KIND: ExpressionSpecification = ['get', 'kind'];
 /** A dot's size up close: areas grow with their route count, a wall with a model is medium, other walls are small. */
@@ -54,8 +52,8 @@ const RADIUS: ExpressionSpecification = [
   'area',
   ['interpolate', ['linear'], ['number', ['get', 'climbs'], 0], 1, 12, 100, 15, 1000, 20, 10000, 26],
   'model',
-  17,
-  14,
+  20,
+  15,
 ];
 /** Dots are full size from the NEAR zoom in, and FAR_SCALE of it from the FAR zoom out. */
 const NEAR = 4.5;
@@ -198,7 +196,7 @@ export default function WallMap({
         <Source id="logan-relief" type="image" url={relief}
           coordinates={[[west, north], [east, north], [east, south], [west, south]]}>
           <Layer id="relief" type="raster" beforeId={beforeRoads}
-            paint={{ 'raster-opacity': ['interpolate', ['linear'], ['zoom'], 10, 0, 12, 0.86, 15, 0.86, 17, 0] }} />
+            paint={{ 'raster-saturation': -0.35, 'raster-opacity': ['interpolate', ['linear'], ['zoom'], 10, 0, 12, 0.86, 15, 0.86, 17, 0] }} />
         </Source>
       ) : null}
       <Source id="dots" type="geojson" promoteId="uuid" data={toGeoJson(dots, selected)}>
@@ -211,8 +209,8 @@ export default function WallMap({
           paint={{
             // Zoomed far out the dots are closer together, so they're drawn smaller to pile up less.
             'circle-radius': ['interpolate', ['linear'], ['zoom'], FAR, ['*', FAR_SCALE, RADIUS], NEAR, ['case', ['get', 'selected'], 21, RADIUS]],
-            'circle-color': ['case', ['get', 'selected'], LIME, ['match', KIND, 'model', MODEL, BLACK]],
-            'circle-stroke-color': ['case', ['get', 'selected'], BLACK, WHITE],
+            'circle-color': ['case', ['get', 'selected'], SELECTED, ['match', KIND, 'model', MODEL, BLACK]],
+            'circle-stroke-color': WHITE,
             'circle-stroke-width': ['case', ['boolean', ['feature-state', 'hover'], false], 7, ['get', 'selected'], 3, 2],
           }}
         />
@@ -225,24 +223,24 @@ export default function WallMap({
             'text-font': ['Noto Sans Bold'],
             'text-size': 11,
             'symbol-sort-key': ['case', ['get', 'selected'], 0, 1],
-            'text-padding': 6,
+            'text-padding': 5,
           }}
-          paint={{ 'text-color': ['case', ['get', 'selected'], BLACK, WHITE] }}
+          paint={{ 'text-color': WHITE }}
         />
         <Layer
           id="dot-name"
           type="symbol"
-          filter={selected ? ['==', ['get', 'uuid'], selected] : ['has', 'name']}
+          filter={selected ? ['any', ['==', ['get', 'uuid'], selected], ['>=', ['zoom'], 14]] : ['has', 'name']}
           layout={{
             'text-field': ['get', 'name'],
             'text-font': ['Noto Sans Bold'],
             'text-size': 13,
             'text-anchor': 'top',
-            'text-offset': [0, 1.8],
-            'text-allow-overlap': !!selected,
+            'text-offset': [0, 1.95],
+            'text-allow-overlap': false,
             'text-max-width': 10,
             // Bigger areas keep their names when labels collide.
-            'symbol-sort-key': ['-', ['number', ['get', 'climbs'], 0]],
+            'symbol-sort-key': ['case', ['get', 'selected'], -10000000, ['-', ['number', ['get', 'climbs'], 0]]],
           }}
           paint={{ 'text-color': BLACK, 'text-halo-color': WHITE, 'text-halo-width': 2 }}
         />
@@ -262,7 +260,7 @@ function toGeoJson(dots: MapDot[], selected: Uuid | null) {
         name: d.name,
         climbs: d.totalClimbs,
         kind: d.hasModel ? 'model' : d.isLeaf ? 'wall' : 'area',
-        inside: d.hasModel ? '3D' : shortCount(d.totalClimbs),
+        inside: d.hasModel ? shortCount(d.totalClimbs) + ' 3D' : shortCount(d.totalClimbs),
         selected: d.uuid === selected,
       },
     })),

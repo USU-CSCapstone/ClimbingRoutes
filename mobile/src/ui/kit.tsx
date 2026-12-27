@@ -1,6 +1,5 @@
 // Small pieces Home's sections share: how things move, and a few shapes.
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useFonts } from 'expo-font';
 import { useEffect, useId, useState } from 'react';
 import {
   Animated,
@@ -58,25 +57,12 @@ export function GoCircle({ size, background, color }: { size: number; background
   );
 }
 
-/**
- * Home's title and headings, in Manrope ExtraBold, which ships with the app so they
- * look the same on every phone and browser. The system fonts don't all have a
- * weight this heavy: Windows and Android jump to their blackest cut instead.
- * Until the font has loaded, and if it can't, this falls back to the system's bold.
- */
 export function Display({ style, ...rest }: AppTextProps) {
-  const [loaded] = useFonts({ Manrope: require('@/assets/fonts/Manrope_800ExtraBold.ttf') });
-  return <AppText {...rest} style={[loaded ? styles.display : styles.displayFallback, style]} />;
+  return <AppText {...rest} style={[{ fontWeight: '700' }, style]} />;
 }
 
-/** Short titles on photographs. Use a readable system fallback during loading. */
-export function Headline({ children, style, ...rest }: AppTextProps) {
-  const [loaded] = useFonts({ Anton: require('@/assets/fonts/Anton_400Regular.ttf') });
-  return (
-    <AppText {...rest} role="heading" style={[styles.headline, loaded ? styles.anton : styles.displayFallback, style]}>
-      {children}
-    </AppText>
-  );
+export function Headline({ style, ...rest }: AppTextProps) {
+  return <AppText {...rest} serif role="heading" style={[styles.headline, style]} />;
 }
 
 export function SectionTitle({ children }: { children: string }) {
@@ -102,12 +88,8 @@ export function Fade({ color, stops, style, horizontal }: { color: string; horiz
 }
 
 const styles = StyleSheet.create({
-  headline: { fontSize: 50, lineHeight: 64, letterSpacing: -0.8, textTransform: 'uppercase' },
-  anton: { fontFamily: 'Anton' },
+  headline: { fontSize: 36, lineHeight: 43, letterSpacing: -1.6 },
   go: { alignItems: 'center', justifyContent: 'center' },
   upRight: { transform: [{ rotate: '-45deg' }] },
-  // No weight beside the family: the file is the weight, and asking for more would thicken it again on the web.
-  display: { fontFamily: 'Manrope' },
-  displayFallback: { fontWeight: '700' },
   sectionTitle: { fontSize: 22, lineHeight: 26, letterSpacing: -0.6 },
 });

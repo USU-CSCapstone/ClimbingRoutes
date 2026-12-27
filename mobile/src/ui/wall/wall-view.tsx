@@ -125,14 +125,14 @@ export function WallView({
     <ScanCard wallUuid={area.uuid} />
   );
 
-  const list = (options: { top?: ReactNode; hero?: ReactNode; bottom: number; scroll?: ReturnType<typeof usePageScroll>; column?: boolean }) => (
+  const list = (options: { hero?: ReactNode; bottom: number; scroll?: ReturnType<typeof usePageScroll>; column?: boolean }) => (
     <RouteList
       routes={routes}
       selected={selectedRoute?.uuid ?? null}
       onPress={toggle}
       linesKnown={linesKnown}
       scroll={options.scroll}
-      header={<WallHeader area={area} place={place} facts={facts} routes={routes} message={routesMessage} top={options.top} hero={options.hero} />}
+      header={<WallHeader area={area} place={wide ? null : place} facts={facts} routes={routes} message={routesMessage} hero={options.hero} />}
       renderOpen={(route) => <RouteOpen wall={wall} route={route} onDetails={() => setDetails(route)} />}
       contentContainerStyle={[options.column ? contentWidth : null, { paddingBottom: options.bottom }]}
     />
@@ -199,7 +199,12 @@ export function WallView({
       {wide ? (
         <>
           <View style={[styles.panel, { top: safe.top + EDGE, backgroundColor: theme.background, borderColor: theme.border }]}>
-            {list({ top: <BackButton onPress={back} />, bottom: Spacing.four })}
+            {/* Selecting a route scrolls the list. Keep both ways out above it. */}
+            <View style={styles.panelNav}>
+              <BackButton onPress={back} />
+              <View style={styles.flex}><ParentArea area={area} place={place} /></View>
+            </View>
+            {list({ bottom: Spacing.four })}
           </View>
           {model ? (
             <View style={[styles.wideTools, { top: safe.top + EDGE }]}>
@@ -255,18 +260,38 @@ export function WallView({
   );
 }
 
-/**
- * The top of the wall's list, the same wherever the list is: where the wall is,
- * its name, its facts and grades, and the filters. `top` goes above it all, and
- * `hero` after the facts, which is where a phone puts the offer to scan.
- */
+function ParentArea({ area, place }: { area: Area; place: string | null }) {
+  const theme = useTheme();
+  const parent = area.path.at(-1);
+  if (!place || !parent) return null;
+  return (
+    <MotionPressable
+      kind="link"
+      role="link"
+      accessibilityLabel={`${place}: the area this wall is in`}
+      onPress={() => router.dismissTo(areaHref(parent.uuid))}
+      style={styles.placeLink}>
+      {({ pressed }) => (
+        <>
+          <AppText numberOfLines={1} style={[styles.place, { color: pressed ? theme.text : theme.textSecondary }]}>
+            {place}
+          </AppText>
+          <HoverShift x={4}>
+            <Ionicons name="chevron-forward" size={12} color={theme.textSecondary} />
+          </HoverShift>
+        </>
+      )}
+    </MotionPressable>
+  );
+}
+
+/** On phones the scan offer follows the wall facts. */
 function WallHeader({
   area,
   place,
   facts,
   routes,
   message,
-  top,
   hero,
 }: {
   area: Area;
@@ -275,41 +300,17 @@ function WallHeader({
   routes: ShownRoute[];
   /** Said in place of the routes, like there being none. */
   message: string | null;
-  top?: ReactNode;
   hero?: ReactNode;
 }) {
-  const theme = useTheme();
   const filtered = hasFilters(useFilters());
   const hidden = routes.filter((r) => r.dimmed).length;
   const mismatch = hidden === 1 ? "1 doesn't match" : `${hidden} don't match`;
   const ordered = area.climbs.some((c) => c.leftRightIndex != null);
-  const parent = area.path.at(-1);
   return (
     <View>
       <View style={styles.header}>
-        {top}
         <View>
-          {place && parent ? (
-            // The way up to the area the wall is in. This page closes and that one opens in Explore,
-            // or comes back into view if it's where the wall was opened from.
-            <MotionPressable
-              kind="link"
-              role="link"
-              accessibilityLabel={`${place}: the area this wall is in`}
-              onPress={() => router.dismissTo(areaHref(parent.uuid))}
-              style={styles.placeLink}>
-              {({ pressed }) => (
-                <>
-                  <AppText numberOfLines={1} style={[styles.place, { color: pressed ? theme.text : theme.textSecondary }]}>
-                    {place}
-                  </AppText>
-                  <HoverShift x={4}>
-                    <Ionicons name="chevron-forward" size={12} color={theme.textSecondary} />
-                  </HoverShift>
-                </>
-              )}
-            </MotionPressable>
-          ) : null}
+          <ParentArea area={area} place={place} />
           <PageTitle>{area.name}</PageTitle>
         </View>
         <WallFacts facts={facts} routes={routes} />
@@ -369,6 +370,7 @@ const styles = StyleSheet.create({
   note: { gap: Spacing.one, padding: Spacing.three, borderRadius: 24, borderWidth: 2, borderStyle: 'dashed' },
   noteTitle: { fontSize: 19, lineHeight: 24, letterSpacing: -0.4 },
   noteButton: { alignSelf: 'flex-start', marginTop: Spacing.two },
+  panelNav: { flexDirection: 'row', alignItems: 'center', paddingTop: Spacing.two, paddingHorizontal: Spacing.two, gap: Spacing.two },
   panel: {
     position: 'absolute',
     left: EDGE,

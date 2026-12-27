@@ -13,7 +13,7 @@ import { CARD_HEIGHT, CARD_WIDTH, WallCard } from '@/ui/wall-card';
 const CARD = { width: CARD_WIDTH, height: CARD_HEIGHT, gap: Spacing.three - Spacing.one };
 
 /**
- * Every wall with a published 3D model, as large picture cards that swipe
+ * Other walls with a published 3D model, as large picture cards that swipe
  * sideways, from the same list the map uses, so it works offline once loaded.
  * The last card leads to how a wall gets added. Hidden until the list has a wall.
  */
@@ -21,15 +21,15 @@ export function WallList({ onAddWall }: { onAddWall: () => void }) {
   const theme = useTheme();
   const screen = useWindowDimensions();
   const { data: published } = usePublishedWalls();
-  // The featured wall first, then the rest in an order that stays put between visits.
-  const walls = published ? [...published].sort((a, b) => Number(b === FEATURED_WALL.uuid) - Number(a === FEATURED_WALL.uuid) || a.localeCompare(b)) : [];
+  // Home already has the featured wall in the route picker.
+  const walls = published ? [...published].filter((id) => id !== FEATURED_WALL.uuid).sort() : [];
   if (!walls.length) return null;
 
   const width = Math.min(CARD.width, Math.round(Math.min(screen.width, MaxContentWidth) * 0.86));
   return (
     <View>
       <View style={styles.head}>
-        <SectionTitle>Walls in 3D</SectionTitle>
+        <SectionTitle>More walls in 3D</SectionTitle>
         <AppText type="small" color="textSecondary">
           {walls.length === 1 ? '1 wall' : `${walls.length} walls`}
         </AppText>

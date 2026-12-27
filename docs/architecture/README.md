@@ -59,7 +59,7 @@ flowchart TD
 
 - `src/core` is plain TypeScript with no React, so Node scripts can share it. Lint enforces this
 - Screens get data only through the hooks in `src/data`, never from the network directly, so offline storage can be added there later ([ADR 0002](../adr/0002-expo-app.md))
-- three.js and MapLibre need a browser, so the wall viewer (`src/viewer/wall-viewer.tsx`) and the map (`src/ui/wall-map.tsx`) are Expo DOM components. They render as-is on the web and in a webview on iOS and Android ([ADR 0004](../adr/0004-wall-viewer.md))
+- three.js and MapLibre need a browser, so the wall viewer (`src/viewer/wall-viewer.tsx`), the bundled Date Wall preview (`src/viewer/route-preview.tsx`) and the map (`src/ui/wall-map.tsx`) are Expo DOM components. They render as-is on the web and in a webview on iOS and Android ([ADR 0004](../adr/0004-wall-viewer.md))
 - `src/hooks` and `src/constants` hold the theme and color-scheme helpers
 
 More on each folder in the [app README](../../mobile/README.md#layout).

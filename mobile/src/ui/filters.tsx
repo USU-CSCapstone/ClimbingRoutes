@@ -4,8 +4,8 @@ import { ScrollView, type StyleProp, StyleSheet, View, type ViewStyle } from 're
 import { Spacing, TapTarget } from '@/constants/theme';
 import { filterChips } from '@/core/filters';
 import { clearFilters, setFilters, useFilters } from '@/data/filters';
-import { usePreferences } from '@/data/preferences';
 import { useUserLocation } from '@/data/location';
+import { usePreferences } from '@/data/preferences';
 import { useTheme } from '@/hooks/use-theme';
 import { Button, disciplineLabel, IconButton } from '@/ui/components';
 import { tap } from '@/ui/haptics';
@@ -20,7 +20,7 @@ export function openFilters() {
  * The Filters button, then a chip for each filter that's set. Tapping a
  * chip's × removes that filter; Clear removes them all.
  */
-export function FilterBar({ style }: { style?: StyleProp<ViewStyle> }) {
+export function FilterBar({ style, chipsOnly }: { style?: StyleProp<ViewStyle>; chipsOnly?: boolean }) {
   const theme = useTheme();
   const filters = useFilters();
   const { problem } = useUserLocation();
@@ -35,14 +35,14 @@ export function FilterBar({ style }: { style?: StyleProp<ViewStyle> }) {
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.row}
         keyboardShouldPersistTaps="handled">
-        <Button
+        {chipsOnly ? null : <Button
           icon="options-outline"
           size="small"
           variant={on ? 'primary' : 'secondary'}
           accessibilityLabel={on ? `Filters, ${chips.length} on` : 'Filters'}
           label={on ? `Filters · ${chips.length}` : 'Filters'}
           onPress={openFilters}
-        />
+        />}
         {chips.map((chip) => (
           <Button
             key={chip.key}

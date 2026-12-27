@@ -1,5 +1,6 @@
 import { useFonts } from 'expo-font';
-import { StyleSheet, Text, type TextProps } from 'react-native';
+import { createContext, type ReactNode, useContext } from 'react';
+import { StyleSheet, Text, type TextProps, type TextStyle } from 'react-native';
 
 import { type ThemeColor } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -7,36 +8,40 @@ import { useTheme } from '@/hooks/use-theme';
 export type AppTextProps = TextProps & {
   type?: 'body' | 'title' | 'heading' | 'small';
   color?: ThemeColor;
+  serif?: boolean;
 };
 
-/**
- * The app's text. Titles and headings are Manrope ExtraBold, as on Home, which
- * ships with the app; until it has loaded, and if it can't, they're the system's bold.
- */
-export function AppText(props: AppTextProps) {
-  return props.type === 'title' || props.type === 'heading' ? <Heading {...props} /> : <Plain {...props} />;
+const Loaded = createContext(false);
+
+export function TypeProvider({ children }: { children: ReactNode }) {
+  const [loaded] = useFonts({
+    ManropeMedium: require('@/assets/fonts/Manrope_500Medium.ttf'),
+    ManropeSemiBold: require('@/assets/fonts/Manrope_600SemiBold.ttf'),
+    ManropeBold: require('@/assets/fonts/Manrope_700Bold.ttf'),
+    ManropeExtraBold: require('@/assets/fonts/Manrope_800ExtraBold.ttf'),
+    Fraunces: require('@/assets/fonts/Fraunces_500Medium.ttf'),
+  });
+  return <Loaded.Provider value={loaded}>{children}</Loaded.Provider>;
 }
 
-function Plain({ style, type = 'body', color = 'text', ...rest }: AppTextProps) {
-  const theme = useTheme();
-  return <Text style={[{ color: theme[color] }, styles[type], style]} {...rest} />;
+// Each file already includes its weight. A second weight would make browsers synthesize bold.
+export function useTypeface(weight = 500, serif = false) {
+  const loaded = useContext(Loaded);
+  const fontFamily = serif ? 'Fraunces' : weight >= 800 ? 'ManropeExtraBold'
+    : weight >= 700 ? 'ManropeBold' : weight >= 600 ? 'ManropeSemiBold' : 'ManropeMedium';
+  return loaded ? { fontFamily, fontWeight: 'normal' as const } : undefined;
 }
 
-function Heading({ style, type = 'heading', color = 'text', ...rest }: AppTextProps) {
+export function AppText({ style, type = 'body', color = 'text', serif, ...rest }: AppTextProps) {
   const theme = useTheme();
-  const [loaded] = useFonts({ Manrope: require('@/assets/fonts/Manrope_800ExtraBold.ttf') });
-  return <Text style={[{ color: theme[color] }, styles[type], loaded && headings[type as 'title' | 'heading'], style]} {...rest} />;
+  const combined: TextStyle = { ...styles[type], ...StyleSheet.flatten(style) };
+  const font = useTypeface(combined.fontWeight === 'bold' ? 700 : Number(combined.fontWeight), serif);
+  return <Text style={[{ color: theme[color] }, combined, !combined.fontFamily && font]} {...rest} />;
 }
 
 const styles = StyleSheet.create({
-  body: { fontSize: 17, lineHeight: 24 },
-  title: { fontSize: 30, lineHeight: 36, fontWeight: '700' },
-  heading: { fontSize: 20, lineHeight: 26, fontWeight: '700' },
-  small: { fontSize: 15, lineHeight: 20 },
-});
-
-// No weight beside the family: the file is the weight, and asking for more would thicken it again on the web.
-const headings = StyleSheet.create({
-  title: { fontFamily: 'Manrope', fontWeight: 'normal', letterSpacing: -0.8 },
-  heading: { fontFamily: 'Manrope', fontWeight: 'normal', letterSpacing: -0.4 },
+  body: { fontSize: 16, lineHeight: 23 },
+  title: { fontSize: 30, lineHeight: 36, fontWeight: '700', letterSpacing: -0.9 },
+  heading: { fontSize: 20, lineHeight: 26, fontWeight: '700', letterSpacing: -0.5 },
+  small: { fontSize: 14, lineHeight: 20 },
 });

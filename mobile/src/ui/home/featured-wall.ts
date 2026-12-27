@@ -1,8 +1,4 @@
-// The wall shown at the top of Home: Date Wall, as two stills captured from the
-// 3D view at 1500 × 1000 with their edges faded into the view's backdrop. One
-// has the routes drawn on (for its card), one doesn't (Home draws them itself,
-// so each can light up or step back). Loading the model here would cost a 36 MB
-// download. Retake both stills and re-trace the routes if the lines are redrawn.
+// Stills and traces for list thumbnails and the fallback when WebGL is unavailable.
 import { Difficulty } from '@/constants/theme';
 
 export const FEATURED_WALL = {

@@ -2,39 +2,47 @@ import { Platform } from 'react-native';
 
 // High-contrast palette for reading outdoors in sunlight.
 
-// Photo overlays and the active tab stay dark in both themes.
+// Fixed colors on photos, terrain and route labels work in both themes.
 export const Guide = {
-  ink: '#10231D', forest: '#182E26', lime: '#D2FE63', white: '#FFFFFF',
-  glass: 'rgba(8, 24, 19, 0.72)', shadow: '0 4px 18px rgba(12, 36, 27, 0.17)',
-  grades: ['#E2EDD5', '#D4E4DF', '#F1E1CB'],
+  ink: '#202a26', forest: '#293530', lime: '#eddbc0', white: '#ffffff',
+  glass: 'rgba(19, 29, 25, 0.70)', shadow: '0 3px 12px rgba(28, 31, 25, 0.12)',
+  grades: ['#e0e9d6', '#d4e3df', '#f0dfca'],
+  lines: ['#a2dff4', '#ffbe64', '#cdec8e'],
+  backdrop: '#293530',
 } as const;
 
 export const Colors = {
   light: {
-    text: Guide.ink,
-    textSecondary: '#4B6057',
-    background: '#F7F8F3',
-    backgroundElement: '#E5ECE3',
+    text: '#302e29',
+    textSecondary: '#706c63',
+    background: '#faf9f5',
+    backgroundElement: '#efede5',
     raised: Guide.white,
-    border: '#C1CFC5',
-    accent: '#116447',
+    border: '#dfddd3',
+    accent: '#93482e',
     accentText: Guide.white,
-    save: Guide.lime,
+    selected: '#f4e7dc',
+    pine: '#345948',
+    sage: '#e7eee4',
+    save: '#ebc697',
     saveText: Guide.ink,
-    danger: '#B3261E',
+    danger: '#ac2d21',
   },
   dark: {
-    text: '#F6FBF6',
-    textSecondary: '#BBCDC5',
-    background: '#0C1715',
-    backgroundElement: '#1C2D28',
-    raised: '#233730',
-    border: '#40584F',
-    accent: '#9DE7BD',
+    text: '#f5f3eb',
+    textSecondary: '#c4c4b9',
+    background: '#171c1a',
+    backgroundElement: '#29312e',
+    raised: '#222a27',
+    border: '#424b46',
+    accent: '#f5b291',
     accentText: Guide.ink,
-    save: Guide.lime,
+    selected: '#49362e',
+    pine: '#acd4bb',
+    sage: '#2d4036',
+    save: '#ebc697',
     saveText: Guide.ink,
-    danger: '#FFB4AC',
+    danger: '#ffb4ac',
   },
 } as const;
 
