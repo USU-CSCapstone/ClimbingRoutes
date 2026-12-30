@@ -1,10 +1,19 @@
 import { type Href, router, useSegments } from 'expo-router';
+import { createContext } from 'react';
 
 import { ROOT_AREA } from '@/core/config';
 import type { Uuid } from '@/core/types';
 import { usePublishedWalls } from '@/data/models';
 
 type TabGroup = '(explore)' | '(map)' | '(search)';
+
+/** The map owns its sheet, but the tabs draw the floating bar above it. */
+export const MapSheetVisibility = createContext<(shown: boolean) => void>(() => {});
+
+/** Give an explicit area link a fresh camera, even on a second visit. */
+export function openMap(focus = 'logan') {
+  router.navigate({ pathname: '/(tabs)/(map)/map', params: { focus, visit: String(Date.now()) } });
+}
 
 /** The top of Explore, which is the USA's own page. */
 export const EXPLORE = '/(tabs)/(explore)/explore' as Href;

@@ -22,8 +22,5 @@ export const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_9tORocZZsmU6UyOOOmrXYQ_B
  */
 export const APP_LINK = '';
 
-/** Where Report a problem goes: a new issue on the project's public repository. */
-export const REPORT_LINK = 'https://github.com/USU-CSCapstone/ClimbingRoutes/issues/new';
-
 /** The local data/ folder, served by scripts/viewer/serve.mjs. The author tool reads and saves here. */
 export const LOCAL_DATA_URL = 'http://localhost:8765/data';

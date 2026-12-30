@@ -105,9 +105,9 @@ export function useProfile() {
  */
 export function useUsernameAvailable(name: string): boolean | undefined {
   const query = useQuery({
-    queryKey: ['username-available', name],
+    queryKey: ['username-available', name.toLowerCase()],
     queryFn: async ({ signal }): Promise<boolean> => {
-      const { data, error } = await supabase.rpc('username_available', { name }).abortSignal(signal);
+      const { data, error } = await supabase.rpc('username_available', { name: name.toLowerCase() }).abortSignal(signal);
       if (error) throw new Error(error.message);
       return data;
     },

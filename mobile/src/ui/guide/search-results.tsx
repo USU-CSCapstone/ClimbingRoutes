@@ -4,17 +4,19 @@ import { useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { Spacing, TapTarget } from '@/constants/theme';
-import type { LatLng, SearchResult } from '@/core/types';
+import type { SearchResult } from '@/core/types';
 import { lengthText } from '@/core/units';
+import type { SavedPlace } from '@/data/guide-prefs';
 import { useSavedRoutes, useSetSaved } from '@/data/logbook';
 import { usePreferences } from '@/data/preferences';
-import { useArea, useClimb } from '@/data/queries';
+import { useArea, useClimb, useResolveWall } from '@/data/queries';
 import { useGuideLayout } from '@/hooks/use-guide-layout';
 import { useTheme } from '@/hooks/use-theme';
 import { climbCount, count, disciplineText } from '@/ui/components';
 import { SectionLink } from '@/ui/guide/controls';
 import { CANYON, Cover, hasRelief, WallArt } from '@/ui/guide/media';
 import { GuidePlace, ModelLabel } from '@/ui/guide/place';
+import { PlaceBookmark } from '@/ui/guide/places';
 import { tap } from '@/ui/haptics';
 import { FEATURED_ROUTES, FEATURED_WALL } from '@/ui/home/featured-wall';
 import { WallStage } from '@/ui/home/wall-stage';
@@ -24,8 +26,7 @@ import { useHrefs } from '@/ui/nav';
 import { AppText } from '@/ui/text';
 
 export type RouteResult = Extract<SearchResult, { kind: 'climb' }> & { wallUuid?: string };
-export type Result = (Extract<SearchResult, { kind: 'area' }> & { location?: LatLng | null }) | RouteResult;
-type Wall = Extract<Result, { kind: 'area' }>;
+export type Result = SavedPlace | RouteResult;
 
 export function SearchRow({ item, detail, active, preview }: {
   item: Result; detail?: string; active?: boolean; preview?: () => void;
@@ -33,10 +34,17 @@ export function SearchRow({ item, detail, active, preview }: {
   const theme = useTheme();
   const hrefs = useHrefs();
   if (item.kind === 'area') {
-    return <GuidePlace place={item} detail={detail ?? item.path.slice(-3).join(' › ')} search selected={active} onPreview={preview} />;
+    return (
+      <View style={styles.area}>
+        <View style={styles.flex}>
+          <GuidePlace place={item} detail={detail ?? item.path.slice(-3).join(' › ')} search selected={active} onPreview={preview} />
+        </View>
+        <PlaceBookmark place={item} />
+      </View>
+    );
   }
   const mapped = item.wallUuid === FEATURED_WALL.uuid && FEATURED_ROUTES.some((r) => r.name === item.name);
-  const caption = [disciplineText(item.disciplines), item.wallUuid ? null : item.path.slice(-2).join(' › ')].filter(Boolean).join(' · ');
+  const caption = [disciplineText(item.disciplines), item.path.slice(-2).join(' › ')].filter(Boolean).join(' · ');
   return (
     <View style={[styles.route, { borderColor: theme.border }, active && { backgroundColor: theme.sage }]}>
       <MotionPressable kind="row" role="link" onPress={() => router.push(hrefs.climb(item.uuid))}
@@ -57,14 +65,17 @@ function Save({ route }: { route: RouteResult }) {
   const theme = useTheme();
   const saved = useSavedRoutes().data?.find((entry) => entry.climb_uuid === route.uuid);
   const save = useSetSaved();
-  const climb = useClimb(route.uuid, false);
+  const resolveWall = useResolveWall();
+  const [resolving, setResolving] = useState(false);
   const [failed, setFailed] = useState(false);
   async function toggle() {
     tap();
     setFailed(false);
     // National search returns names only. Resolve the actual wall ID on demand.
     const known = saved?.wall_uuid ?? route.wallUuid;
-    const parent = known ? null : (climb.data ?? (await climb.refetch()).data)?.path.at(-1);
+    setResolving(true);
+    const parent = known ? null : await resolveWall(route.uuid).catch(() => null);
+    setResolving(false);
     const wallUuid = known ?? parent?.uuid;
     if (!wallUuid) return setFailed(true);
     save.mutate({ saved: !saved, route: {
@@ -72,7 +83,7 @@ function Save({ route }: { route: RouteResult }) {
       name: route.name, grade: route.grade?.text ?? null,
     } });
   }
-  const busy = save.isPending || climb.isFetching;
+  const busy = save.isPending || resolving;
   return (
     <MotionPressable role="button" kind="icon" aria-pressed={!!saved} disabled={busy} onPress={toggle}
       accessibilityLabel={(saved ? 'Unsave ' : 'Save ') + route.name} style={styles.save}>
@@ -106,7 +117,7 @@ export function SearchPreview({ item, detail }: { item: Result; detail?: string 
   const caption = item.kind === 'climb'
     ? [item.grade?.text, disciplineText(item.disciplines), climb?.lengthMeters && lengthText(climb.lengthMeters, units),
       climb?.bolts && count(climb.bolts, 'bolt')]
-    : [climbCount(item.totalClimbs), detail];
+    : [item.totalClimbs ? climbCount(item.totalClimbs) : null, detail];
   const photo = wallUuid === FEATURED_WALL.uuid || wallUuid === CANYON.uuid;
   const location = item.kind === 'area' ? item.location : climb?.location;
   return (
@@ -149,11 +160,8 @@ function AreaSummary({ uuid }: { uuid: string }) {
   );
 }
 
-export function asWall(place: Pick<Wall, 'uuid' | 'name' | 'totalClimbs'>): Wall {
-  return { ...place, kind: 'area', isLeaf: true, path: ['Utah', CANYON.name] };
-}
-
 const styles = StyleSheet.create({
+  area: { flexDirection: 'row', alignItems: 'center' },
   flex: { flex: 1, minWidth: 0 },
   route: { flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1 },
   open: { flex: 1, flexDirection: 'row', alignItems: 'center', minHeight: TapTarget + 8, paddingVertical: Spacing.two, gap: Spacing.two },

@@ -12,7 +12,8 @@ import type { Area, Uuid } from '@/core/types';
 import { useProfile } from '@/data/auth';
 import { useFilters } from '@/data/filters';
 import { useTheme } from '@/hooks/use-theme';
-import { BackButton, Button, contentWidth, IconButton, LongText, PageTitle, SectionHeader } from '@/ui/components';
+import { BackButton, Button, contentWidth, IconButton, LongText, SectionHeader } from '@/ui/components';
+import { PlaceTitle } from '@/ui/guide/places';
 import { FilterBar, openFilters } from '@/ui/filters';
 import { Display } from '@/ui/kit';
 import { HoverShift, MotionPressable } from '@/ui/motion';
@@ -311,7 +312,7 @@ function WallHeader({
       <View style={styles.header}>
         <View>
           <ParentArea area={area} place={place} />
-          <PageTitle>{area.name}</PageTitle>
+          <PlaceTitle area={area} />
         </View>
         <WallFacts facts={facts} routes={routes} />
         <GradeBar routes={routes} />

@@ -35,17 +35,19 @@ export function WallCard({
   width,
   height = CARD_HEIGHT,
   showPlace = true,
+  compact = false,
 }: {
   uuid: Uuid;
   width: number;
   height?: number;
   /** Where the wall is, under its name. Off on the page of the area it's in, which would only say its own name again. */
   showPlace?: boolean;
+  compact?: boolean;
 }) {
   const area = useArea(uuid);
   const model = useLatestModel(uuid);
   const lines = useRouteLines(model.data?.id);
-  const frame = [styles.card, { width, height }];
+  const frame = [styles.card, { width, height }, compact && { borderRadius: 14, padding: Spacing.three - 4 }];
 
   // The card keeps its place while the wall's name loads. A wall OpenBeta no longer has is left out.
   if (!area.data) return area.isPending ? <View style={frame} /> : null;
@@ -85,18 +87,18 @@ export function WallCard({
           [1, 0.94],
         ]}
       />
-      <View style={styles.badges}>
+      <View style={[styles.badges, compact && { gap: 4, flexWrap: 'nowrap' }]}>
         {badges.map((badge, i) => (
-          <View key={badge} style={styles.badge}>
+          <View key={badge} style={[styles.badge, compact && { paddingHorizontal: 6 }]}>
             {i === 0 && linesKnown ? <Ionicons name="cube-outline" size={14} color={OnModel.text} /> : null}
-            <AppText style={styles.badgeText}>{badge}</AppText>
+            <AppText style={[styles.badgeText, compact && { fontSize: 12 }]}>{badge}</AppText>
           </View>
         ))}
       </View>
       <View style={styles.info}>
         <View style={styles.nameRow}>
           <View style={styles.flex}>
-            <Display numberOfLines={1} style={styles.name}>
+            <Display numberOfLines={1} style={[styles.name, compact && { fontSize: 18, lineHeight: 23 }]}>
               {area.data.name}
             </Display>
             {place ? (
@@ -105,7 +107,7 @@ export function WallCard({
               </AppText>
             ) : null}
           </View>
-          <GoCircle size={40} background={OnModel.text} color={VIEWER_BACKGROUND} />
+          <GoCircle size={compact ? 28 : 40} background={OnModel.text} color={VIEWER_BACKGROUND} />
         </View>
         {counts.some(Boolean) ? (
           <View style={styles.grades}>

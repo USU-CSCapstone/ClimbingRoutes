@@ -18,10 +18,10 @@ USU Computer Science capstone project.
 
 **Now**
 
-- Home opens with an interactive 3D preview of Date Wall. Drag to rotate, pick one of the three mapped routes, then expand to open it on the full wall. Grade shortcuts, other published walls and the scan guide follow
-- Search by name or grade, filter by area, wall or route and bookmark a climb in the results. Open Search from the bottom bar on a phone or the header field on a wide screen
-- Explore by state or area, or start with the featured walls in Logan Canyon
-- Navigate opens a map of Logan Canyon with a control for the national view. Walls group into areas when zoomed out. Pick a wall on the map or in the desktop list, then choose Routes for its full panel
+- Home opens with an interactive 3D preview of Date Wall. Drag to rotate, pick one of the three mapped routes, then expand to open it on the full wall. Scroll down to turn the model and move the numbers up the lines. Scroll back to reverse both. Other published walls and the scan guide follow
+- Search by name or grade, filter by area, wall or route and bookmark places and climbs in the results. An empty search lists saved items and popular climbing areas. Open Search from the bottom bar on a phone or the header field on a wide screen
+- Explore by state or area, or choose a favorite climbing area for a custom banner and wall list
+- Navigate opens a map of Logan Canyon with a control for the surrounding state. An Explore banner opens the map at the chosen area. Walls group into areas when zoomed out. Pick a wall on the map or in the desktop list, then choose Routes for its full panel. Directions opens the selected wall in a maps app
 - Filters for route type, grade and distance, shared by Explore, the map, search and the 3D wall
 - Route pages with grade, type, length, bolts, description and first ascent when OpenBeta has them
 - A page for every wall, with its routes left to right. A wall with a model opens with it: each route drawn on the rock, numbered to match the route list. Tap a route in the list or its line to select it. Date Wall in Logan Canyon is the first

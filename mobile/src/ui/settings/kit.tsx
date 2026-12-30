@@ -7,7 +7,7 @@ import { StyleSheet, View } from 'react-native';
 import { Spacing, TapTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { tap } from '@/ui/haptics';
-import { Display, NO_CLICK_FOCUS } from '@/ui/home/kit';
+import { Headline, NO_CLICK_FOCUS } from '@/ui/kit';
 import { HoverShift, MotionPressable } from '@/ui/motion';
 import type { IconName } from '@/ui/profile/kit';
 import { AppText } from '@/ui/text';
@@ -20,8 +20,8 @@ export function Group({ label, children }: { label?: string; children: ReactNode
   const theme = useTheme();
   return (
     <View style={styles.group}>
-      {label ? <Display style={styles.groupLabel}>{label}</Display> : null}
-      <View style={[styles.panel, { backgroundColor: theme.backgroundElement }]}>{children}</View>
+      {label ? <Headline style={styles.groupLabel}>{label}</Headline> : null}
+      <View style={[styles.panel, { backgroundColor: theme.raised, borderColor: theme.border }]}>{children}</View>
     </View>
   );
 }
@@ -55,15 +55,15 @@ export function Row({
   first?: boolean;
 }) {
   const theme = useTheme();
-  const color = danger ? theme.danger : theme.text;
+  const color = danger ? theme.danger : theme.pine;
   const content = (
     <>
       <View style={styles.rowTop}>
-        <View style={[styles.tile, { backgroundColor: theme.background }]}>
+        <View style={[styles.tile, { backgroundColor: theme.sage }]}>
           <Ionicons name={icon} size={19} color={color} />
         </View>
         <View style={styles.words}>
-          <AppText style={[styles.title, { color }]}>{title}</AppText>
+          <AppText style={[styles.title, { color: danger ? theme.danger : theme.text }]}>{title}</AppText>
           {detail ? (
             <AppText style={styles.detail} color="textSecondary">
               {detail}
@@ -85,7 +85,7 @@ export function Row({
       {below ? <View style={styles.below}>{below}</View> : null}
     </>
   );
-  const line = first ? null : { borderTopWidth: 1.5, borderTopColor: theme.background };
+  const line = first ? null : { borderTopWidth: 1, borderTopColor: theme.border };
   if (!onPress) return <View style={[styles.row, line]}>{content}</View>;
   return (
     <MotionPressable
@@ -96,7 +96,7 @@ export function Row({
       style={({ hovered, pressed }) => [
         styles.row,
         line,
-        hovered && { backgroundColor: theme.raised, borderRadius: 12 },
+        hovered && { backgroundColor: theme.sage },
         pressed && { backgroundColor: theme.border },
       ]}>
       {content}
@@ -121,13 +121,13 @@ export function Choice<T extends string>({
 }) {
   const theme = useTheme();
   return (
-    <View role="radiogroup" accessibilityLabel={label} style={[styles.choice, { backgroundColor: theme.background }]}>
+    <View role="radiogroup" accessibilityLabel={label} style={[styles.choice, { backgroundColor: theme.backgroundElement }]}>
       {options.map((option) => {
         const on = option.value === value;
         return (
           <MotionPressable
             key={option.value}
-            kind="choice"
+            kind="custom"
             role="radio"
             aria-checked={on}
             onPress={() => {
@@ -138,10 +138,10 @@ export function Choice<T extends string>({
             {...NO_CLICK_FOCUS}
             style={({ hovered }) => [
               styles.option,
-              hovered && { backgroundColor: theme.backgroundElement },
-              on && { backgroundColor: theme.text },
+              hovered && { backgroundColor: theme.border },
+              on && { backgroundColor: theme.raised, borderWidth: 1, borderColor: theme.border },
             ]}>
-            <AppText numberOfLines={1} style={[styles.optionText, { color: on ? theme.background : theme.textSecondary }]}>
+            <AppText numberOfLines={1} adjustsFontSizeToFit style={[styles.optionText, { color: on ? theme.pine : theme.textSecondary }]}>
               {option.label}
             </AppText>
           </MotionPressable>
@@ -153,17 +153,17 @@ export function Choice<T extends string>({
 
 const styles = StyleSheet.create({
   group: { gap: Spacing.two },
-  groupLabel: { fontSize: 19, lineHeight: 24, letterSpacing: -0.4 },
-  panel: { borderRadius: 18, overflow: 'hidden' },
+  groupLabel: { fontSize: 22, lineHeight: 29, letterSpacing: -0.4 },
+  panel: { borderWidth: 1, borderRadius: 15, overflow: 'hidden' },
   row: { minHeight: 60, justifyContent: 'center', paddingHorizontal: Spacing.three - Spacing.half, paddingVertical: Spacing.two + 1 },
   rowTop: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three - Spacing.one },
   tile: { width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   words: { flex: 1, minWidth: 0 },
-  title: { fontWeight: '600' },
+  title: { fontSize: 15, lineHeight: 21, fontWeight: '700' },
   detail: { fontSize: 13, lineHeight: 17 },
   value: { flexShrink: 1, maxWidth: '45%' },
-  below: { marginTop: Spacing.two, marginLeft: 34 + Spacing.three - Spacing.one },
-  choice: { flexDirection: 'row', flexWrap: 'wrap', maxWidth: '100%', borderRadius: 11, padding: 3, alignSelf: 'flex-start' },
-  option: { minHeight: TapTarget, paddingHorizontal: Spacing.three - Spacing.one, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
+  below: { marginTop: Spacing.two },
+  choice: { flexDirection: 'row', maxWidth: 420, width: '100%', borderRadius: 11, padding: 3 },
+  option: { flex: 1, minHeight: TapTarget, paddingHorizontal: Spacing.one, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
   optionText: { fontSize: 14, lineHeight: 18, fontWeight: '700' },
 });

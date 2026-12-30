@@ -22,10 +22,10 @@ import {
   Loading,
   LongText,
   Message,
-  PageTitle,
   SectionHeader,
   TopoNumber,
 } from '@/ui/components';
+import { PlaceTitle } from '@/ui/guide/places';
 import { FilterBar } from '@/ui/filters';
 import { CANYON } from '@/ui/guide/media';
 import { EXPLORE, useHrefs, wallHref } from '@/ui/nav';
@@ -153,7 +153,7 @@ function AreaHeader({ area, hidden }: { area: Area; hidden: number }) {
     <View>
       <View style={styles.header}>
         {area.path.length > 0 ? <Breadcrumb path={area.path} /> : null}
-        <PageTitle>{area.name}</PageTitle>
+        <PlaceTitle area={area} />
         <Facts facts={facts} />
         {area.description ? <LongText text={area.description} /> : null}
       </View>

@@ -10,7 +10,7 @@ import type { Grade } from '@/core/types';
 import { useClimbedRoutes } from '@/data/logbook';
 import { useTheme } from '@/hooks/use-theme';
 import { HoverShift, MotionPressable } from '@/ui/motion';
-import { Busy, Empty, GUTTER, useTint } from '@/ui/profile/kit';
+import { Busy, Empty, EmptyAction, GUTTER, useTint } from '@/ui/profile/kit';
 import { ActionButton } from '@/ui/scan/controls';
 import { AppText } from '@/ui/text';
 import { GradePill, GradeSpread } from '@/ui/wall/parts';
@@ -42,7 +42,7 @@ export function ClimbedTab({ wide }: { wide: boolean }) {
         icon="checkmark-circle-outline"
         title="Nothing climbed yet"
         detail="Open a route you’ve done and tap Climbed it.">
-        <ActionButton icon="compass-outline" label="Find a wall" onPress={() => router.navigate('/(tabs)/(explore)/explore')} primary />
+        <EmptyAction icon="compass-outline" label="Find a wall" onPress={() => router.navigate('/(tabs)/(explore)/explore')} />
       </Empty>
     );
   }

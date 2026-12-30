@@ -1,8 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { type Animated, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { Guide, Spacing, TapTarget } from '@/constants/theme';
 import { useArea } from '@/data/queries';
@@ -15,25 +15,50 @@ import { MotionPressable } from '@/ui/motion';
 import { wallHref } from '@/ui/nav';
 import { AppText } from '@/ui/text';
 import { VIEWER_BACKGROUND } from '@/ui/wall/model-layer';
-import RoutePreview from '@/viewer/route-preview';
+import type { PreviewRef } from '@/viewer/route-preview';
 
+// Keep the preview mesh out of the initial web bundle and the native WebView self-contained.
+const RoutePreview = lazy(() => import('@/viewer/route-preview'));
+
+const colors = FEATURED_ROUTES.map((route) => route.color);
 const labels = FEATURED_ROUTES.map((route) => route.name + ' ' + route.grade);
 
-export function WallStage({ picked, onPick, expand = false }: {
-  picked: number; onPick: (index: number) => void; expand?: boolean;
+export function WallStage({ picked, onPick, scrollY, expand = false }: {
+  picked: number; onPick: (index: number) => void; expand?: boolean; scrollY?: Animated.Value;
 }) {
   const reduced = useReduceMotion();
   const { data } = useArea(FEATURED_WALL.uuid);
   const [state, setState] = useState<'loading' | 'live' | 'fallback'>('loading');
+  const { height } = useWindowDimensions();
+  const preview = useRef<PreviewRef>(null);
+  const offset = useRef(0);
+  useEffect(() => {
+    if (!scrollY || state === 'fallback' || reduced) return;
+    // Remember scrolls made while the WebView is still loading.
+    let last = -1;
+    function sync(value: number) {
+      offset.current = value;
+      if (state !== 'live') return;
+      const part = Math.min(1, Math.max(0, value / (height * 0.5)));
+      if (last === part) return;
+      last = part;
+      preview.current?.scroll?.(part);
+    }
+    sync(offset.current);
+    const id = scrollY.addListener(({ value }) => sync(value));
+    return () => scrollY.removeListener(id);
+  }, [scrollY, state, reduced, height]);
   const route = FEATURED_ROUTES[picked];
   const climb = data?.climbs.find((c) => c.name.toLowerCase() === route?.name.toLowerCase());
   return (
     <View style={styles.stage}>
       <Image source={TERRAIN} style={[StyleSheet.absoluteFill, { opacity: 0.065 }]} contentFit="cover" />
       {state !== 'fallback' && reduced !== null ? (
-        <RoutePreview selected={picked} onPick={onPick} ink={Guide.ink} colors={Guide.lines} labels={labels}
-          reduced={reduced} onReady={() => setState('live')} onFailure={() => setState('fallback')}
-          dom={{ ...DOM_WEBVIEW, style: styles.fill, scrollEnabled: false }} />
+        <Suspense fallback={null}>
+          <RoutePreview ref={preview} animated={!!scrollY} selected={picked} onPick={onPick} ink={Guide.ink} colors={colors} labels={labels}
+            reduced={reduced} onReady={() => setState('live')} onFailure={() => setState('fallback')}
+            dom={{ ...DOM_WEBVIEW, style: styles.fill, scrollEnabled: false }} />
+        </Suspense>
       ) : null}
       {state !== 'live' ? (
         <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: VIEWER_BACKGROUND }]}>

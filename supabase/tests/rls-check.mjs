@@ -193,7 +193,7 @@ async function run() {
   }
 
   // User profiles (#83): usernames
-  const tempName = `rls_${Date.now() % 1e9}`;
+  const tempName = `Rls_${Date.now() % 1e9}`;
   for (const [who, db] of [["signed out", anon], ["regular", user]]) {
     await check(`${who}: is told an unused username is free`, async () => {
       const free = must("ask", await db.rpc("username_available", { name: tempName }));
@@ -206,12 +206,17 @@ async function run() {
       const rows = must("set username", await user.from("profiles").update({ username: tempName }).eq("id", regular.id).select());
       return rows[0]?.username === tempName || `got ${JSON.stringify(rows)}`;
     });
-    await check("signed out: is told a username in use isn't free", async () => {
+    await check("regular: can change just the capitalization", async () => {
+      const renamed = tempName.toUpperCase();
+      const rows = must("change capitalization", await user.from("profiles").update({ username: renamed }).eq("id", regular.id).select());
+      return rows[0]?.username === renamed || "case was lost";
+    });
+    await check("signed out: a username in use is taken in any case", async () => {
       const free = must("ask", await anon.rpc("username_available", { name: tempName }));
       return free === false || `got ${free}`;
     });
-    await check("moderator: can't take a username in use", async () => {
-      const res = await mod.from("profiles").update({ username: tempName }).eq("id", moderator.id).select();
+    await check("moderator: can't take a username in use by changing its case", async () => {
+      const res = await mod.from("profiles").update({ username: tempName.toLowerCase() }).eq("id", moderator.id).select();
       return res.error?.code === "23505" || `expected a duplicate error, got ${JSON.stringify(res.error ?? res.data)}`;
     });
     await check("regular: can't set a malformed username", async () => {

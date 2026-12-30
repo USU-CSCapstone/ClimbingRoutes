@@ -1,17 +1,18 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
 import { router, usePathname } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
-import { type ComponentProps, type ComponentRef, useEffect, useRef } from 'react';
-import { Platform, StyleSheet, type TextInput, View } from 'react-native';
+import { type ComponentProps, type ComponentRef, useEffect, useRef, useState } from 'react';
+import { Keyboard, Platform, StyleSheet, type TextInput, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
-import { Spacing, TapTarget } from '@/constants/theme';
+import { Guide, Spacing, TapTarget } from '@/constants/theme';
 import { useProfile } from '@/data/auth';
-import { useGuideLayout } from '@/hooks/use-guide-layout';
+import { islandGap, useGuideLayout } from '@/hooks/use-guide-layout';
 import { useTheme } from '@/hooks/use-theme';
 import { SearchField, useGuideSearch } from '@/ui/guide/search-field';
 import { tap } from '@/ui/haptics';
-import { NO_CLICK_FOCUS } from '@/ui/kit';
+import { Fade, NO_CLICK_FOCUS } from '@/ui/kit';
 import { HoverShift, MotionPressable } from '@/ui/motion';
 import { AppText } from '@/ui/text';
 
@@ -85,13 +86,29 @@ function DesktopSearch() {
 export function GuideNav({ state, descriptors, emitter, navigateToTab, insets }: BottomTabBarProps) {
   const theme = useTheme();
   const { wide, width, gutter } = useGuideLayout();
-  return (
+  const path = usePathname();
+  const [typing, setTyping] = useState(false);
+  useEffect(() => {
+    // Android can move the floating bar above the keyboard, over the results.
+    if (Platform.OS === 'web') return;
+    const show = Keyboard.addListener('keyboardDidShow', () => setTyping(true));
+    const hide = Keyboard.addListener('keyboardDidHide', () => setTyping(false));
+    return () => { show.remove(); hide.remove(); };
+  }, []);
+  if (!wide && typing && (path === '/search' || path === '/explore')) return null;
+  const root = Object.values(links).some(([href]) => href === path);
+  const bar = (
     <View role="navigation" style={[styles.bar, {
-      backgroundColor: theme.background, borderColor: theme.border,
+      borderColor: theme.border,
       paddingHorizontal: Math.max(insets.left, insets.right, wide ? gutter : Spacing.one),
-    }, wide ? { borderBottomWidth: 1, paddingTop: insets.top } : {
-      borderTopWidth: 1, paddingVertical: Spacing.one, paddingBottom: Math.max(insets.bottom, Spacing.two),
-    }]}>
+    }, wide ? { backgroundColor: theme.background, borderBottomWidth: 1, paddingTop: insets.top } : [
+      styles.island, root && styles.floating,
+      { backgroundColor: theme.background + (Platform.OS === 'web' ? 'd9' : 'eb'), marginBottom: islandGap(insets.bottom) },
+      Platform.OS === 'web' && ({ backdropFilter: 'blur(16px) saturate(125%)' } as object),
+    ]]}>
+      {!wide && Platform.OS === 'ios' && isLiquidGlassAvailable() ? (
+        <GlassView pointerEvents="none" glassEffectStyle="clear" style={[StyleSheet.absoluteFill, { borderRadius: 14 }]} />
+      ) : null}
       {wide ? <View style={{ marginRight: width > 1100 ? width * 0.035 : Spacing.three }}><Brand /></View> : null}
       {state.routes.map((route, index) => {
         if (wide && route.name === '(search)') return <DesktopSearch key={route.key} />;
@@ -100,7 +117,7 @@ export function GuideNav({ state, descriptors, emitter, navigateToTab, insets }:
         const title = descriptors[route.key].options.title ?? route.name;
         const [href, icon] = links[route.name];
         const color = active ? theme.accent : theme.text;
-        const item = (
+        return (
           <MotionPressable
             key={route.key} kind="link" role="link" accessibilityLabel={title}
             aria-current={active ? 'page' : undefined} accessibilityState={{ selected: active }}
@@ -132,9 +149,17 @@ export function GuideNav({ state, descriptors, emitter, navigateToTab, insets }:
             )}
           </MotionPressable>
         );
-        return wide && profile ? <View key={route.key} style={styles.profile}><Shortcut />{item}</View> : item;
       })}
     </View>
+  );
+  if (wide || !root || path === '/map') return bar;
+  return (
+    <>
+      <View pointerEvents="none" style={[styles.foot, { height: TapTarget + islandGap(insets.bottom) + Spacing.three }]}>
+        <Fade color={theme.background} stops={[[0, 0], [0.76, 0.45], [1, 0.97]]} />
+      </View>
+      {bar}
+    </>
   );
 }
 
@@ -144,7 +169,10 @@ const styles = StyleSheet.create({
   brand: { minHeight: TapTarget, flexDirection: 'row', gap: Spacing.two, alignItems: 'center' },
   brandName: { fontSize: 19, lineHeight: 28, fontWeight: '800', letterSpacing: -0.95 },
   shortcut: { width: TapTarget, minHeight: TapTarget, alignItems: 'center', justifyContent: 'center' },
-  profile: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one },
+  foot: { position: 'absolute', left: 0, right: 0, bottom: 0, zIndex: 9 },
+  floating: { position: 'absolute', left: 0, right: 0, bottom: 0, zIndex: 10 },
+  island: { marginHorizontal: Spacing.three - 4, marginTop: Spacing.one, paddingVertical: 3, borderRadius: 14,
+    borderWidth: 1, boxShadow: Guide.shadow },
   link: { minHeight: TapTarget, alignItems: 'center', justifyContent: 'center', gap: Spacing.one },
   topLink: { minHeight: 76, flexDirection: 'row', gap: Spacing.two },
   bottomLink: { flex: 1 },

@@ -15,7 +15,7 @@ import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
 import { Button, PhotoTipsButton } from '@/ui/components';
 import { Display } from '@/ui/home/kit';
-import { Busy, Chip, Empty, GUTTER, PillButton, useTint } from '@/ui/profile/kit';
+import { Busy, Chip, Empty, EmptyAction, GUTTER, PillButton, useTint } from '@/ui/profile/kit';
 import { ActionButton, scanHref } from '@/ui/scan/controls';
 import { uploadText } from '@/ui/scan/upload-status';
 import { AppText } from '@/ui/text';
@@ -51,9 +51,7 @@ export function ScansTab() {
         icon="cube-outline"
         title="No scans yet"
         detail="Photograph a wall with your phone and follow it here until it’s a wall in 3D.">
-        <View style={styles.center}>
-          <PhotoTipsButton />
-        </View>
+        <EmptyAction icon="bulb-outline" label="Photo tips" onPress={() => router.push('/photo-tips')} />
       </Empty>
     );
   }

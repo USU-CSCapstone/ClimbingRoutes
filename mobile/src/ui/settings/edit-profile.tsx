@@ -7,10 +7,13 @@ import { Spacing, TapTarget } from '@/constants/theme';
 import { cleanUsername, USERNAME_HINT, usernameProblem } from '@/core/username';
 import { useProfile, useSession, useSetUsername, useUsernameAvailable } from '@/data/auth';
 import { AVATAR_COLORS, DEFAULT_AVATAR_COLOR, useRemoveAvatar, useSetAvatar, useSetAvatarColor } from '@/data/avatar';
+import { useCoverPhoto } from '@/data/guide-prefs';
 import { useReduceMotion } from '@/hooks/use-reduce-motion';
 import { useTheme } from '@/hooks/use-theme';
+import { PhotoButton, SectionLink } from '@/ui/guide/controls';
+import { Cover, PhotoError } from '@/ui/guide/media';
 import { tap } from '@/ui/haptics';
-import { Display, NO_CLICK_FOCUS } from '@/ui/home/kit';
+import { CLIP, Headline, NO_CLICK_FOCUS } from '@/ui/kit';
 import { MotionPressable } from '@/ui/motion';
 import { Avatar } from '@/ui/profile/avatar';
 import { Busy, Field, Help, useDebounced } from '@/ui/profile/kit';
@@ -18,7 +21,7 @@ import { ActionButton } from '@/ui/scan/controls';
 import { Group, Row } from '@/ui/settings/kit';
 import { AppText } from '@/ui/text';
 
-const PICTURE = 104;
+const PICTURE = 88;
 
 /** Where a new photo comes from. */
 type Source = 'library' | 'camera';
@@ -118,6 +121,7 @@ export function EditProfile() {
 
   return (
     <View style={styles.page}>
+      {profile.is_moderator ? null : <ProfileBanner />}
       <View style={styles.picture}>
         <MotionPressable kind="choice" role="button" accessibilityLabel={hasPhoto ? 'Change your photo' : 'Add a photo'} onPress={start} disabled={busy}>
           <Avatar profile={profile} name={name} size={PICTURE} />
@@ -125,24 +129,7 @@ export function EditProfile() {
             <Ionicons name="camera-outline" size={17} color={theme.background} />
           </View>
         </MotionPressable>
-        <View style={styles.pictureButtons}>
-          <View style={styles.flex}>
-            <ActionButton
-              // Beside Remove there's only room for the words.
-              icon={hasPhoto ? undefined : 'camera-outline'}
-              busy={setAvatar.isPending}
-              label={setAvatar.isPending ? 'Uploading…' : hasPhoto ? 'Change photo' : 'Add a photo'}
-              onPress={start}
-              disabled={busy}
-              primary
-            />
-          </View>
-          {hasPhoto ? (
-            <View style={styles.flex}>
-              <ActionButton busy={removeAvatar.isPending} label={removeAvatar.isPending ? 'Removing…' : 'Remove'} onPress={() => removeAvatar.mutate()} disabled={busy} />
-            </View>
-          ) : null}
-        </View>
+        {busy ? <Busy /> : hasPhoto ? <SectionLink label="Remove photo" onPress={() => removeAvatar.mutate()} /> : null}
         {error ? <AppText role="alert" color="danger">{error}</AppText> : null}
         <AppText type="small" color="textSecondary" style={styles.center}>
           Only you see your photo. Profiles are private.
@@ -156,7 +143,7 @@ export function EditProfile() {
           {hasPhoto ? 'Without a photo' : 'Your letter'}
         </AppText>
         <View style={styles.letterRow}>
-          <Avatar profile={profile} name={name} size={44} photo={false} />
+          <Avatar profile={profile} name={name} size={40} photo={false} />
           {colors}
         </View>
         <Help>{hasPhoto ? 'Your first letter shows instead, in the color you pick.' : 'Your picture is your first letter, in the color you pick.'}</Help>
@@ -167,7 +154,7 @@ export function EditProfile() {
           <View style={styles.backdrop}>
             <Pressable accessibilityLabel="Close" style={StyleSheet.absoluteFill} onPress={() => setChoosing(false)} />
             <View style={[styles.sheet, { backgroundColor: theme.background }]}>
-              <Display style={styles.sheetTitle}>Profile photo</Display>
+              <Headline style={styles.sheetTitle}>Profile photo</Headline>
               <Group>
                 <Row first icon="images-outline" title="Choose from your photos" detail="You crop it to a square next" onPress={() => choose('library')} />
                 <Row icon="camera-outline" title="Take a photo" onPress={() => choose('camera')} />
@@ -181,8 +168,26 @@ export function EditProfile() {
   );
 }
 
+function ProfileBanner() {
+  const cover = useCoverPhoto('profile');
+  return (
+    <View style={{ gap: Spacing.two }}>
+      <View style={styles.banner}>
+        <Cover kind="profile" photo={cover.uri} />
+        <PhotoButton label="Choose banner image" icon="camera-outline" onPress={cover.choose} />
+      </View>
+      <View style={styles.bannerInfo}>
+        <AppText type="small" color="textSecondary" style={{ flex: 1 }}>Your banner stays on this device.</AppText>
+        {cover.uri ? <SectionLink label="Reset banner" onPress={cover.reset} /> : null}
+      </View>
+      {cover.error ? <PhotoError /> : null}
+    </View>
+  );
+}
+
 /** The username, with a check as you type that the new one is free, and a button to save it. */
 function Username({ current }: { current: string }) {
+  const theme = useTheme();
   const setUsername = useSetUsername();
   // Null until it's typed in, so the box shows the saved username.
   const [typed, setTyped] = useState<string | null>(null);
@@ -193,8 +198,9 @@ function Username({ current }: { current: string }) {
   const problem = renaming ? usernameProblem(name) : null;
   // Asked once typing pauses. An answer for an earlier spelling doesn't count for this one.
   const settled = useDebounced(name, 350);
-  const answer = useUsernameAvailable(renaming ? settled : '');
-  const free = renaming && settled === name && !problem ? answer : undefined;
+  const caseOnly = renaming && name.toLowerCase() === current.toLowerCase();
+  const answer = useUsernameAvailable(renaming && !caseOnly ? settled : '');
+  const free = renaming && !caseOnly && settled === name && !problem ? answer : undefined;
   const ready = renaming && !problem && free !== false && !setUsername.isPending;
 
   function save() {
@@ -216,7 +222,7 @@ function Username({ current }: { current: string }) {
         icon="person-outline"
         value={typed ?? current}
         onChangeText={(text) => {
-          setTyped(text.toLowerCase());
+          setTyped(text);
           setSaved(false);
           setUsername.reset();
         }}
@@ -225,7 +231,7 @@ function Username({ current }: { current: string }) {
         maxLength={20}
         returnKeyType="done"
         onSubmitEditing={save}
-        end={free === true ? <Ionicons name="checkmark-circle" size={22} color="#639922" /> : null}
+        end={free === true ? <Ionicons name="checkmark-circle" size={22} color={theme.pine} /> : null}
       />
       {setUsername.error ? (
         <Help tone="bad">{setUsername.error.message}</Help>
@@ -246,10 +252,9 @@ function Username({ current }: { current: string }) {
 }
 
 const COLOR_NAMES = ['Sky blue', 'Green', 'Orange', 'Red', 'Lavender', 'White'];
-const RING = 44;
+const RING = 40;
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
   pad: { padding: Spacing.three },
   center: { textAlign: 'center' },
   page: { gap: Spacing.four },
@@ -265,9 +270,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  pictureButtons: { flexDirection: 'row', gap: Spacing.two, alignSelf: 'stretch' },
+  banner: { height: 144, borderRadius: 15, overflow: CLIP, alignItems: 'flex-end', padding: Spacing.one },
+  bannerInfo: { flexDirection: 'row', gap: Spacing.two, alignItems: 'center' },
   block: { gap: Spacing.two },
-  letterRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three - Spacing.one, flexWrap: 'wrap' },
+  letterRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, flexWrap: 'wrap' },
   colors: { flexDirection: 'row', flexWrap: 'wrap', maxWidth: '100%' },
   colorTarget: { minWidth: RING, minHeight: TapTarget, justifyContent: 'center', borderRadius: RING / 2 },
   // The ring is always there, clear until picked, so picking doesn't shift the row.

@@ -26,10 +26,10 @@ Read [theme tokens](../mobile/src/constants/theme.ts) through `useTheme()`. Valu
 | `danger` | #AC2D21 | #FFB4AC | Error or destructive action |
 | `save` / `saveText` | #EBC697 / #202A26 | #EBC697 / #202A26 | Save line in the editor |
 
-- Keep all five destinations in the phone bottom bar. On wider screens, use Home, Explore and Navigate on the left and Search, saved routes and Profile on the right. The search field opens the full page. On desktop wall pages, keep Back and the parent area above the scrolling route list.
-- Use a landscape photo for an area and a view of the actual wall for a topo. Use a terrain illustration when the wall has no picture. Keep route lines off the landscape.
+- Keep all five destinations on the floating phone bar. Hide it while the map’s route sheet is open and while the phone keyboard is up in Explore or Search. On wider screens, use Home, Explore and Navigate on the left and Search and Profile on the right. The search field opens the full page. On desktop wall pages, keep Back and the parent area above the scrolling route list.
+- Offer to add a photo to the favorite area banner. Use a landscape photo for an area and a view of the actual wall for a topo. Use a terrain illustration when the wall has no picture. Keep route lines off the landscape.
 - Keep the photo overlays and the model backdrop dark in both themes. Use [OnModel](../mobile/src/ui/kit.tsx) for text over imagery. Check the lightest rock and the darkest shadow. A busy photograph needs a backing behind the words.
-- Use `Guide.lines` for the three featured preview routes. Keep `Difficulty.line` for the full viewer and grade graphics, `mark` for small marks and the matching light or dark tint pair for pills. Show the grade or label alongside color. Keep ungraded routes identifiable. In the dashboard, icons and words distinguish completion, work in progress and waiting from grade.
+- Use `Difficulty.line` for the featured preview, full viewer and grade graphics, `mark` for small marks and the matching light or dark tint pair for pills. Show the grade or label alongside color. Keep ungraded routes identifiable. In the dashboard, icons and words distinguish completion, work in progress and waiting from grade.
 - Aim for at least 4.5:1 contrast for normal text and 3:1 for large text, essential control boundaries and focus indicators. Check the resulting color after opacity and overlays. A hairline alone is a poor way to mark selection in sunlight.
 
 ## Type, space and layout

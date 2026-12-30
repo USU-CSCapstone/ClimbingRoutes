@@ -31,10 +31,11 @@ export async function search(
 ): Promise<SearchResults> {
   const q = query.trim();
   if (q.length < MIN_QUERY_LENGTH) return { areas: [], climbs: [], best: 'climbs' };
+  const gradeQuery = /^(?:5\.\d{1,2}[a-d]?|V(?:B|\d{1,2}))[+-]?$/i.test(q);
   try {
     // Grade-only searches use the same bounded scan as a grade filter. Keep
     // any narrower limits the climber already chose.
-    if (/^(?:5\.\d{1,2}[a-d]?|V(?:B|\d{1,2}))[+-]?$/i.test(q)) {
+    if (gradeQuery) {
       const span = gradeSpan(gradeFromText(/^v/i.test(q) ? q.toUpperCase() : q.toLowerCase()));
       if (span) {
         const current = filters[span.system];
@@ -48,9 +49,12 @@ export async function search(
     return await searchTypesense(q, filters, user, signal);
   } catch (err) {
     if (signal?.aborted) throw err;
-    // The fallback can't filter, so with filters on it finds nothing rather than the wrong things.
-    const areas = !hasFilters(filters) ? await searchAreasGraphql(q, signal) : [];
-    return { areas, climbs: [], best: 'areas' };
+    // Never cache a service failure as a successful search with no results.
+    if (hasFilters(filters) || gradeQuery) {
+      throw new Error('Grade and filter search is unavailable. Check your connection and try again.');
+    }
+    const areas = await searchAreasGraphql(q, signal);
+    return { areas, climbs: [], best: 'areas', areasOnly: true };
   }
 }
 

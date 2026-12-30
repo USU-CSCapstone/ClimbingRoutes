@@ -5,15 +5,15 @@ import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { usePublishedWalls } from '@/data/models';
 import { useTheme } from '@/hooks/use-theme';
 import { FEATURED_WALL } from '@/ui/home/featured-wall';
-import { Display, SectionTitle } from '@/ui/home/kit';
+import { Display } from '@/ui/home/kit';
 import { HoverShift, MotionPressable } from '@/ui/motion';
 import { AppText } from '@/ui/text';
-import { CARD_HEIGHT, CARD_WIDTH, WallCard } from '@/ui/wall-card';
+import { WallCard } from '@/ui/wall-card';
 
-const CARD = { width: CARD_WIDTH, height: CARD_HEIGHT, gap: Spacing.three - Spacing.one };
+const CARD = { width: 244, height: 140, gap: Spacing.three - Spacing.one };
 
 /**
- * Other walls with a published 3D model, as large picture cards that swipe
+ * Other walls with a published 3D model, as smaller cards that swipe
  * sideways, from the same list the map uses, so it works offline once loaded.
  * The last card leads to how a wall gets added. Hidden until the list has a wall.
  */
@@ -27,9 +27,9 @@ export function WallList({ onAddWall }: { onAddWall: () => void }) {
 
   const width = Math.min(CARD.width, Math.round(Math.min(screen.width, MaxContentWidth) * 0.86));
   return (
-    <View>
+    <View style={[styles.section, { borderColor: theme.border }]}>
       <View style={styles.head}>
-        <SectionTitle>More walls in 3D</SectionTitle>
+        <AppText type="heading">More walls in 3D</AppText>
         <AppText type="small" color="textSecondary">
           {walls.length === 1 ? '1 wall' : `${walls.length} walls`}
         </AppText>
@@ -43,7 +43,7 @@ export function WallList({ onAddWall }: { onAddWall: () => void }) {
         style={styles.scroller}
         contentContainerStyle={styles.rail}>
         {walls.map((uuid) => (
-          <WallCard key={uuid} uuid={uuid} width={width} />
+          <WallCard key={uuid} uuid={uuid} width={width} height={CARD.height} compact />
         ))}
         <MotionPressable
           kind="card"
@@ -65,11 +65,12 @@ export function WallList({ onAddWall }: { onAddWall: () => void }) {
 }
 
 const styles = StyleSheet.create({
-  head: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', paddingHorizontal: Spacing.three, marginBottom: Spacing.three - Spacing.one },
+  section: { paddingVertical: Spacing.four, borderTopWidth: 1 },
+  head: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: Spacing.three - Spacing.one },
   // Leave the cards room to rise inside the horizontal scroll view.
   scroller: { marginVertical: -Spacing.two },
-  rail: { paddingVertical: Spacing.two, gap: CARD.gap, paddingHorizontal: Spacing.three },
-  add: { width: 156, height: CARD.height, borderRadius: 28, borderWidth: 2, borderStyle: 'dashed', justifyContent: 'flex-end', gap: 2, padding: Spacing.three },
+  rail: { paddingVertical: Spacing.two, gap: CARD.gap },
+  add: { width: 156, height: CARD.height, borderRadius: 14, borderWidth: 1, borderStyle: 'dashed', justifyContent: 'flex-end', gap: 2, padding: Spacing.three },
   plus: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', marginBottom: 'auto' },
   addTitle: { fontSize: 16, lineHeight: 21, letterSpacing: -0.3 },
   addDetail: { fontSize: 13, lineHeight: 17 },

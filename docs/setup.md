@@ -32,10 +32,10 @@ npx expo start
 ### Things to try
 
 1. **Search** from the phone tab or desktop header. Type `Hooked` or `Logan Canyon`. Save a route from the results and check the Profile logbook
-2. **Browse** from Explore through All states and Utah to Logan Canyon and Date Wall. The featured canyon card also opens Logan Canyon. Routes are numbered left to right
+2. **Browse** from Explore through All states and Utah to Logan Canyon and Date Wall. Choose a favorite in Explore. Check the banner and wall list, change the photo and open the map. Routes are numbered left to right
 3. **Try the 3D wall** on Home. Pick Hooked, rotate the rock and expand the preview. Check that the full wall opens with Hooked selected. Its first visit downloads the 36 MB model. Later visits use the device copy
-4. **Open Navigate** to start in Logan Canyon. Pick a wall and tap **Routes** to see its panel. Tap the area name to zoom out to the USA
-5. **Sign in** from Profile. The form also offers **Create account**. If sign-ups are closed, ask the team for a test account. Open Settings from Profile. On a laptop, moderators can review models and edit published walls from their dashboard.
+4. **Open Navigate** to start in Logan Canyon. Pick a wall and tap **Routes** to see its panel. Drag the sheet down, tap the pin again to clear it and tap the area name to zoom out to the state
+5. **Sign in** from Profile. The form also offers **Create account**. If sign-ups are closed, ask the team for a test account. Open Settings from Profile. Capitalization on sign-up and rename needs the username_case migration in the target database. On a laptop, moderators can review models and edit published walls from their dashboard.
 
 ### Before pushing
 

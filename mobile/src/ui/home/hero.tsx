@@ -7,7 +7,7 @@ import { useGuideLayout } from '@/hooks/use-guide-layout';
 import { Cover } from '@/ui/guide/media';
 import { CLIP, Headline, useReduceMotion, useRise } from '@/ui/kit';
 import { HoverShift, MotionPressable } from '@/ui/motion';
-import { EXPLORE } from '@/ui/nav';
+import { EXPLORE, openMap } from '@/ui/nav';
 import { AppText } from '@/ui/text';
 
 export const SHEET_OVERLAP = 28;
@@ -18,11 +18,10 @@ export function Hero({ scrollY }: { scrollY: Animated.Value }) {
   const tall = wide ? Math.max(314, Math.min(470, height * 0.41)) : Math.max(225, Math.min(380, height * 0.3));
   const reduce = useReduceMotion();
   const rise = useRise(80);
-  const drift = scrollY.interpolate({ inputRange: [-tall, 0, tall], outputRange: [-tall / 2, 0, tall * 0.18], extrapolate: 'clamp' });
-  const zoom = scrollY.interpolate({ inputRange: [-tall, 0], outputRange: [2, 1], extrapolate: 'clamp' });
+  const drift = scrollY.interpolate({ inputRange: [0, tall], outputRange: [0, tall * 0.18], extrapolate: 'clamp' });
   return (
     <View style={[styles.hero, { minHeight: tall, paddingHorizontal: gutter }]}>
-      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, reduce === false && { transform: [{ translateY: drift }, { scale: zoom }] }]}>
+      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, reduce === false && { transform: [{ translateY: drift }] }]}>
         <Cover kind="home" />
       </Animated.View>
       <Animated.View style={rise}>
@@ -36,7 +35,7 @@ export function Hero({ scrollY }: { scrollY: Animated.Value }) {
               <HoverShift x={3}><Ionicons name="arrow-forward" color={Guide.ink} size={19} /></HoverShift>
             </View>
           </MotionPressable>
-          <MotionPressable role="link" accessibilityLabel="Open map" onPress={() => router.navigate('/(tabs)/(map)/map?focus=logan')} style={styles.hit}>
+          <MotionPressable role="link" accessibilityLabel="Open map" onPress={() => openMap()} style={styles.hit}>
             <View style={[styles.action, wide && styles.large, styles.map]}>
               <HoverShift scale={1.1}><Ionicons name="map-outline" color={Guide.white} size={19} /></HoverShift>
               <AppText style={[styles.label, { color: Guide.white }]}>Open map</AppText>

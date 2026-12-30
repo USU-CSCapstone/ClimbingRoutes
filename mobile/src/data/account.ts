@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import type { Profile } from '@/core/database';
 import { useUserId } from '@/data/auth';
+import { forgetGuide } from '@/data/guide-prefs';
 import { supabase } from '@/data/supabase';
 
 /**
@@ -55,6 +56,8 @@ export function useDeleteAccount() {
       await supabase.auth.signOut({ scope: 'local' });
     },
     onSuccess: () => {
+      if (userId) forgetGuide(userId);
+      queryClient.removeQueries({ queryKey: ['guide'] });
       for (const queryKey of [['profile'], ['saved-routes'], ['climbed-routes'], ['my-captures'], ['avatar-url']]) {
         queryClient.removeQueries({ queryKey });
       }

@@ -1,24 +1,26 @@
-import { keepPreviousData, QueryClient, queryOptions, useQueries, useQuery } from '@tanstack/react-query';
+import { QueryClient, queryOptions, useQueries, useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 
 import { ROOT_AREA } from '@/core/config';
 import { areaMayMatch, type AreaStats, rangesInUse, type RouteFilters, withinDistance } from '@/core/filters';
 import { type MapView, visibleNodes } from '@/core/map';
-import { compareNames } from '@/core/names';
+import { mapPlace } from '@/core/map-place';
 import { fetchArea, fetchChildStats, fetchClimb, fetchMapArea } from '@/core/openbeta/api';
 import { MIN_QUERY_LENGTH, search } from '@/core/search';
-import type { Area, LatLng, MapArea, MapNode, Uuid } from '@/core/types';
+import type { Area, Climb, LatLng, MapArea, MapNode, Uuid } from '@/core/types';
 import { withWallDetails } from '@/core/walls';
 import { useFilters } from '@/data/filters';
 import { useUserLocation } from '@/data/location';
 import { usePublishedWalls } from '@/data/models';
 import { useAllWallDetails } from '@/data/wall-details';
 
+const DAY = 24 * 60 * 60 * 1000;
+
 export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       // OpenBeta data changes rarely, so keep it for a day.
-      staleTime: 24 * 60 * 60 * 1000,
+      staleTime: DAY,
       retry: 1,
     },
   },
@@ -57,6 +59,15 @@ export function useAreas(uuids: Uuid[]): (Area | null | undefined)[] {
   return results.map((r, i) => r.data && withWallDetails(r.data, details?.[uuids[i]]));
 }
 
+/** Keep the parent lookup alive if a save changes which search rows are mounted. */
+export function useResolveWall() {
+  return async (uuid: Uuid) => {
+    const climb = queryClient.getQueryData<Climb>(['climb', uuid]) ??
+      await queryClient.fetchQuery({ queryKey: ['climb-for-save', uuid], queryFn: () => fetchClimb(uuid) });
+    return climb?.path.at(-1);
+  };
+}
+
 export function useClimb(uuid: Uuid, enabled = true) {
   return useQuery({
     queryKey: ['climb', uuid],
@@ -76,7 +87,7 @@ const MAP_FETCHES_AT_ONCE = 6;
 export function useMapDots(view: MapView, path: Uuid[] = []) {
   const [areas, setAreas] = useState<Map<Uuid, MapArea>>(() => new Map());
   const [error, setError] = useState<Error | null>(null);
-  const { nodes, split, missing } = visibleNodes(ROOT_AREA.uuid, view, (uuid) => areas.get(uuid));
+  const { nodes, missing } = visibleNodes(ROOT_AREA.uuid, view, (uuid) => areas.get(uuid));
   // A few at a time so OpenBeta isn't flooded; the rest load as these finish.
   // A canyon's center can be miles from the wall the map opens on. Load
   // the known ancestors first so the nearest neighboring canyon doesn't hide it.
@@ -111,29 +122,19 @@ export function useMapDots(view: MapView, path: Uuid[] = []) {
   const dots: MapDot[] = nodes
     .filter((n) => shownArea(n, stats.get(parentOf.get(n.uuid) ?? '')?.[n.uuid] ?? null, filters, location))
     .map((n) => ({ ...n, hasModel: published?.has(n.uuid) ?? false }));
-  return { dots, split, loading: missing.length > 0, error, retry: () => setError(null) };
+  const loadArea = (uuid: Uuid) => queryClient.fetchQuery(mapAreaQuery(uuid)).catch(() => null);
+  const place = mapPlace(view, nodes, areas, parentOf);
+  return { dots, place, loadArea, loading: pending.size > 0, error, retry: () => setError(null) };
 }
 
-/**
- * An area as the map draws it, with its children (those with a location and
- * routes) by name, for its panel. Shares the map's cache.
- */
-export function useMapArea(uuid: Uuid) {
-  const { data, isPending, error, refetch, isRefetching } = useQuery({ ...mapAreaQuery(uuid), select: childrenByName });
-  const published = usePublishedWalls().data;
-  const children: MapDot[] = (data?.children ?? []).map((n) => ({ ...n, hasModel: published?.has(n.uuid) ?? false }));
-  return { area: data, children, isPending, error, refetch, isRefetching };
+/** Map links need the selected area's bounds before creating the camera. */
+export function useMapArea(uuid?: Uuid) {
+  return useQuery({ ...mapAreaQuery(uuid ?? ''), enabled: !!uuid });
 }
 
-// No abort signal: React Query cancels a fetch that read it once its last observer goes, and an area's
-// panel is often the only observer of a fetch the map is waiting on too. Closing the panel mid-load
-// would then drop the map's copy, leaving that area unsplit.
+// The camera and the list can share a request even after one is dismissed.
 function mapAreaQuery(uuid: Uuid) {
   return queryOptions({ queryKey: ['mapArea', uuid], queryFn: () => fetchMapArea(uuid) });
-}
-
-function childrenByName(area: MapArea | null): MapArea | null {
-  return area && { ...area, children: [...area.children].sort((a, b) => compareNames(a.name, b.name)) };
 }
 
 /** Grade and type filters need the climb counts of each area, which are fetched separately. */
@@ -180,6 +181,16 @@ export function shownArea(
   return !area.isLeaf || withinDistance(user, area.location, filters);
 }
 
+/** Location preferences are independent of the current route filters. */
+export function useAreaChoices(query: string) {
+  return useQuery({
+    queryKey: ['area-choices', query],
+    queryFn: async ({ signal }) => (await search(query, undefined, null, signal)).areas
+      .filter((a) => !a.isLeaf && a.path.length > 1 && a.totalClimbs > 0),
+    enabled: query.length >= MIN_QUERY_LENGTH,
+  });
+}
+
 export function useSearch(query: string) {
   const q = query.trim();
   const filters = useFilters();
@@ -188,6 +199,7 @@ export function useSearch(query: string) {
     queryKey: ['search', q.toLowerCase(), filters, location],
     queryFn: ({ signal }) => search(q, filters, location, signal),
     enabled: q.length >= MIN_QUERY_LENGTH,
-    placeholderData: keepPreviousData,
+    // A fallback response should not block the next try at route search.
+    staleTime: (result) => result.state.data?.areasOnly ? 0 : DAY,
   });
 }

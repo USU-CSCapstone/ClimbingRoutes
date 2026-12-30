@@ -6,9 +6,10 @@ import { StyleSheet, View } from 'react-native';
 import { Difficulty, Spacing, TapTarget } from '@/constants/theme';
 import { cleanUsername, USERNAME_HINT, usernameProblem } from '@/core/username';
 import { useSignIn, useSignUp, useUsernameAvailable } from '@/data/auth';
+import { useCoverPhoto } from '@/data/guide-prefs';
 import { useTheme } from '@/hooks/use-theme';
 import { BackButton, Button } from '@/ui/components';
-import { PhotoError, usePhoto } from '@/ui/guide/media';
+import { PhotoError } from '@/ui/guide/media';
 import { SHEET_OVERLAP } from '@/ui/home/hero';
 import { CLIP, Display, Fade } from '@/ui/home/kit';
 import { MotionPressable, usePointerHover } from '@/ui/motion';
@@ -42,13 +43,13 @@ function Welcome({ name, setName, onCreate, onSignIn }: {
   onSignIn: () => void;
 }) {
   const theme = useTheme();
-  const photo = usePhoto('guest');
+  const photo = useCoverPhoto('profile');
   const [editing, setEditing] = useState(false);
   const editor = editing ? (
     <View style={styles.edit}>
       <Field icon="person-outline" value={name} onChangeText={setName} maxLength={26} placeholder="Display name" />
       <Button icon="camera-outline" variant="secondary" label="Change cover" onPress={photo.choose} />
-      {photo.custom ? <Button label="Restore original cover" variant="secondary" onPress={photo.reset} /> : null}
+      {photo.uri ? <Button label="Restore original cover" variant="secondary" onPress={photo.reset} /> : null}
       {photo.error ? <PhotoError /> : null}
     </View>
   ) : null;
@@ -108,7 +109,7 @@ function CreateAccount({ width, wide, onBack, onSignIn }: { width: number; wide:
       <Field
         icon="person-outline"
         value={username}
-        onChangeText={typed((text: string) => setUsername(text.toLowerCase()))}
+        onChangeText={typed(setUsername)}
         placeholder="Username"
         autoComplete="username-new"
         textContentType="username"

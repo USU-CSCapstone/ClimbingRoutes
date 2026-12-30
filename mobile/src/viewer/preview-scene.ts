@@ -97,7 +97,6 @@ export function mountPreview(host: HTMLDivElement, pictures: HTMLImageElement[])
   const lines = preview.routes.map((route, i) => ({
     points: route.path.map((xyz) => new Vector3(...xyz)),
     paths: host.querySelectorAll('g')[i].querySelectorAll('polyline'),
-    end: host.querySelectorAll('circle')[i],
     tag: host.querySelectorAll('button')[i],
   }));
   let frame = 0;
@@ -106,12 +105,17 @@ export function mountPreview(host: HTMLDivElement, pictures: HTMLImageElement[])
   let drag: number[] | null = null;
   const point = new Vector3();
 
+  // Home's camera and route markers share the same absolute scroll position.
+  let followsScroll = false;
+  let scrollProgress = 0;
+
   function draw(pose: number[], progress = 1) {
     const w = host.clientWidth;
     const h = host.clientHeight;
     if (!w || !h) return;
     current = pose;
-    const [yaw, tilt, span, x, y, z] = pose;
+    const [baseYaw, tilt, span, x, y, z] = pose;
+    const yaw = clamp(baseYaw + (followsScroll ? scrollProgress * 0.52 - 0.18 : 0), -0.64, 0.52);
     const distance = span * 1.31 * Math.max(1, 0.71 * h / w);
     camera.position.setFromSphericalCoords(distance, Math.PI / 2 - tilt, yaw).add(point.set(x, y, z));
     camera.lookAt(x, y, z);
@@ -119,8 +123,8 @@ export function mountPreview(host: HTMLDivElement, pictures: HTMLImageElement[])
     camera.updateProjectionMatrix();
     renderer.render(scene, camera);
 
-    const tags: number[][] = [];
-    lines.forEach(({ points, paths, end, tag }, i) => {
+    const markers: { tag: HTMLButtonElement; x: number; y: number }[] = [];
+    lines.forEach(({ points, paths, tag }, i) => {
       const t = clamp(progress * 1.28 - i * 0.135, 0, 1);
       const count = Math.round((points.length - 1) * t) + 1;
       const coords = points.slice(0, count).map((p) => {
@@ -129,35 +133,57 @@ export function mountPreview(host: HTMLDivElement, pictures: HTMLImageElement[])
       });
       const path = coords.map(([x, y]) => x.toFixed(1) + ',' + y.toFixed(1)).join(' ');
       paths.forEach((line) => line.setAttribute('points', path));
-      end.setAttribute('cx', String(coords[count - 1][0]));
-      end.setAttribute('cy', String(coords[count - 1][1]));
-      const anchor = coords[Math.round(points.length * [0.14, 0.36, 0.24][i])];
-      tag.style.visibility = anchor ? 'visible' : 'hidden';
-      if (!anchor) return;
-      const left = clamp(anchor[0], 22, w - 22);
-      let top = clamp(anchor[1], 22, h - 22);
-      for (const [px, py] of tags) {
-        if (Math.abs(px - left) < 40 && Math.abs(py - top) < 38) top = py > 60 ? py - 38 : py + 38;
-      }
-      tags.push([left, top]);
-      tag.style.transform = 'translate(' + left + 'px,' + top + 'px) translate(-50%, -50%)';
+
+      // The paths run from the ground to the anchors. Keep the last point
+      // selectable when the page reaches the end of the turn.
+      const fraction = followsScroll ? scrollProgress : [0.16, 0.43, 0.22][i];
+      const pos = fraction * (points.length - 1);
+      const lo = Math.floor(pos);
+      const next = coords[Math.ceil(pos)];
+      tag.style.visibility = next ? 'visible' : 'hidden';
+      if (!next) return;
+      const [x, y] = mix(coords[lo], next, pos - lo);
+      markers.push({ tag, x, y: clamp(y, 14, h - 14) });
     });
+
+    // Two starts are very close together on phones. Separate the circles
+    // just enough to read both numbers while each still covers its line.
+    for (let i = markers.length - 1; i > 0; i--) {
+      const left = markers[i - 1];
+      const right = markers[i];
+      const gap = Math.sqrt(Math.max(0, 27 ** 2 - (right.y - left.y) ** 2));
+      const shift = Math.max(0, gap - Math.abs(right.x - left.x)) / 2;
+      const dx = right.x < left.x ? -shift : shift;
+      left.x -= dx;
+      right.x += dx;
+    }
+    for (const { tag, x, y } of markers) {
+      tag.style.transform = 'translate(' + x + 'px,' + y + 'px) translate(-50%, -50%)';
+    }
   }
 
-  // Request frames only for the entrance, a selection or direct manipulation.
-  function aim(index: number, reduced: boolean) {
+  function aim(index: number, reduced: boolean, animated: boolean) {
+    followsScroll = animated && !reduced;
     cancelAnimationFrame(frame);
-    const target = views[index] ? mix(whole, views[index], 0.69) : whole;
-    const from = intro ? target.map((v, i) => v + ([-0.265, -0.075, 4][i] ?? 0)) : current;
-    const entering = intro;
+    const target = views[index] ? mix(whole, views[index], 0.69) : [...whole];
+    const entering = intro && !followsScroll;
+    const from = entering ? target.map((v, i) => v + ([-0.265, -0.075, 4][i] ?? 0)) : current;
+    const immediate = reduced || (intro && followsScroll);
     intro = false;
     const start = performance.now();
     function step(now: number) {
-      const t = reduced ? 1 : clamp((now - start) / (entering ? 2100 : 550), 0, 1);
+      const t = immediate ? 1 : clamp((now - start) / (entering ? 2100 : 550), 0, 1);
       draw(mix(from, target, t * t * (3 - 2 * t)), entering ? Math.min(1, t * 1.23) : 1);
       if (t < 1) frame = requestAnimationFrame(step);
     }
     step(start);
+  }
+
+  // Preserve the chosen line's framing and manual drag as the page turns.
+  function scroll(fraction: number) {
+    if (!followsScroll) return;
+    scrollProgress = clamp(fraction, 0, 1);
+    draw(current);
   }
 
   function turn(yaw: number, tilt: number) {
@@ -187,7 +213,7 @@ export function mountPreview(host: HTMLDivElement, pictures: HTMLImageElement[])
   const observer = new ResizeObserver(resize);
   observer.observe(host);
   resize();
-  return { aim, dispose() {
+  return { aim, scroll, dispose() {
     cancelAnimationFrame(frame);
     observer.disconnect();
     host.onpointerdown = host.onpointermove = host.onlostpointercapture = host.onkeydown = null;

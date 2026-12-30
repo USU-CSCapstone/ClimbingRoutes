@@ -1,166 +1,165 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { router, useLocalSearchParams, useNavigation } from 'expo-router';
-import { type ComponentProps, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, StyleSheet, View } from 'react-native';
+import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
+import { type ComponentProps, lazy, Suspense, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { ActivityIndicator, BackHandler, FlatList, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Guide, Spacing, TapTarget } from '@/constants/theme';
 import { type MapView, splitZoom } from '@/core/map';
-import type { BBox, MapArea, MapNode } from '@/core/types';
-import { useArea, useMapDots } from '@/data/queries';
+import { bounds, inView } from '@/core/map-place';
+import type { MapArea, MapNode } from '@/core/types';
+import { useArea, useChildStats, useMapArea, useMapDots } from '@/data/queries';
 import { useGuideLayout } from '@/hooks/use-guide-layout';
 import { useTheme } from '@/hooks/use-theme';
-import { climbCount, count, Message } from '@/ui/components';
+import { count, Loading, Message } from '@/ui/components';
+import { Directions } from '@/ui/directions';
 import { DOM_WEBVIEW } from '@/ui/dom';
 import { FilterButton } from '@/ui/filters';
 import { SectionLink } from '@/ui/guide/controls';
-import { useCanyonWalls } from '@/ui/guide/discover';
 import { GradeChoices } from '@/ui/guide/grades';
 import { CANYON } from '@/ui/guide/media';
 import { gradeRange, GuidePlace } from '@/ui/guide/place';
 import { tap } from '@/ui/haptics';
 import { FEATURED_WALL } from '@/ui/home/featured-wall';
 import { Headline } from '@/ui/kit';
-import { AreaPanel, PanelFrame, SlideIn, WallPanel } from '@/ui/map-panels';
+import { PanelFrame, SlideIn, WallPanel } from '@/ui/map-panels';
 import { MotionPressable } from '@/ui/motion';
-import { EXPLORE, useHrefs } from '@/ui/nav';
+import { EXPLORE, MapSheetVisibility, useHrefs } from '@/ui/nav';
 import { AppText } from '@/ui/text';
-import WallMap, { type MapStart, type WallMapRef } from '@/ui/wall-map';
+import type { MapStart, WallMapRef } from '@/ui/wall-map';
 
-// Start close enough to see the walls, with a single tap back to the national view.
-const USA_BOUNDS: BBox = [-125, 24, -66, 50];
+// Split at the WebView boundary. Expo bundles the embedded map as one file on phones.
+const WallMap = lazy(() => import('@/ui/wall-map'));
+
+// An explicit map link opens a fresh view. Tab changes keep the existing camera.
 const START_VIEW: MapView = { bbox: [-111.797, 41.726, -111.763, 41.755], zoom: 13.5, width: 390, height: 750 };
-const LOGAN = { center: [-111.7814, 41.741], zoom: 14.2 } satisfies MapStart;
 const EDGE = Spacing.three;
-/** On a phone, a panel covers about the bottom half of the map. */
-const PHONE_SHARE = 0.52;
 
-/** The picked dot, and whether the map has shown it since, as a dot or split into its children. */
-interface Selection {
-  node: MapNode;
-  seen: boolean;
+export function MapScreen() {
+  const { focus, visit } = useLocalSearchParams<{ focus?: string; visit?: string }>();
+  const target = focus && focus !== 'logan' ? focus : undefined;
+  const requested = useMapArea(target);
+  if (target && requested.isPending) return <Loading />;
+  if (target && requested.error) {
+    return <Message title="Couldn’t open the map" detail={requested.error.message} onRetry={() => requested.refetch()} />;
+  }
+  return <Navigate key={visit ?? focus} target={requested.data} />;
 }
 
-/**
- * Crags and walls on a map. Picking a wall opens its panel, with its routes and
- * the way to its page; picking an area opens a list of what's in it. The map
- * moves the picked dot into the middle of what the panel leaves showing.
- */
-export function MapScreen() {
-  const { wide, width, height } = useGuideLayout();
+function Navigate({ target }: { target?: MapArea | null }) {
+  const { wide, width, height, navInset } = useGuideLayout();
   const [mapHeight, setMapHeight] = useState(0);
-  const short = (mapHeight || height) < 450;
+  const short = (mapHeight || height) - navInset < 450;
   const side = wide || (short && width >= 550);
   const panelWidth = Math.min(535, Math.max(wide ? 370 : 280, Math.round(width * (wide ? 0.365 : 0.42))));
   const theme = useTheme();
   const hrefs = useHrefs();
-  const { area, walls, stats } = useCanyonWalls();
-  const [expanded, setExpanded] = useState(false);
-  const [initial, setInitial] = useState(true);
-  const [view, setView] = useState<MapView>(START_VIEW);
-  const [selection, setSelection] = useState<Selection | null>(null);
-  const [trayHeight, setTrayHeight] = useState(84);
-  const { focus } = useLocalSearchParams<{ focus?: string }>();
-  const navigation = useNavigation<{ setParams(params: { focus?: string }): void }>();
-  const path = useArea(FEATURED_WALL.uuid).data?.path;
-  const { dots, split, loading, error, retry } = useMapDots(view, path?.map((parent) => parent.uuid));
   const safe = useSafeAreaInsets();
   const mapRef = useRef<WallMapRef>(null);
-
-  const [lng, lat] = LOGAN.center;
-  const loganZoom = wide ? LOGAN.zoom : 13.1;
-  const [west, south, east, north] = view.bbox;
-  const inCanyon = view.zoom >= 11 && (split.includes(CANYON.uuid) ||
-    (west <= lng && east >= lng && south <= lat && north >= lat));
-  const inFrame = dots.filter((dot) => dot.location.lng >= west && dot.location.lng <= east &&
-    dot.location.lat >= south && dot.location.lat <= north);
-  const visible = inFrame.filter((dot) => dot.isLeaf).sort((a, b) => a.location.lng - b.location.lng);
-  const featured = visible.find((dot) => dot.uuid === FEATURED_WALL.uuid);
-  if (initial && inCanyon && featured) {
-    setInitial(false);
-    setSelection({ node: featured, seen: true });
+  const places = useRef<FlatList<MapNode>>(null);
+  const [view, setView] = useState<MapView>(START_VIEW);
+  const [selection, setSelection] = useState<MapNode | null | undefined>(target ? null : undefined);
+  const [sheet, setSheet] = useState<MapNode | null>(null);
+  const [expanded, setExpanded] = useState(false);
+  const [trayHeight, setTrayHeight] = useState(84);
+  const initialBounds = bounds(target);
+  const start: MapStart = initialBounds ? { bounds: initialBounds } : { center: [-111.7814, 41.741], zoom: wide ? 14.2 : 13.1 };
+  const featured = useArea(FEATURED_WALL.uuid);
+  const path = target ? [...target.path, target] : featured.data?.path;
+  const { dots, place, loading, error, retry, loadArea } = useMapDots(view, path?.map((p) => p.uuid));
+  const { area, state, stateBounds } = place;
+  const current = area ?? (target ? undefined : CANYON);
+  const stats = useChildStats(current?.uuid ?? CANYON.uuid, !!current && current.uuid !== state?.uuid);
+  const inFrame = dots.filter((d) => inView(d, view));
+  const initial = inFrame.find((d) => d.uuid === FEATURED_WALL.uuid);
+  // Only auto-select on the first visit. A deliberate deselection stays cleared.
+  if (selection === undefined && initial) setSelection(initial);
+  const selected = selection && dots.find((dot) => dot.uuid === selection.uuid);
+  if (selection && !selected) {
+    setSelection(null);
+    setExpanded(false);
   }
+  const listOpen = !!selected && expanded;
+  const compact = !!selected && !expanded;
+  const phoneHeight = Math.round(Math.max(0, (mapHeight || height) - safe.bottom) * 0.52) + safe.bottom;
+  const bottom = !side && listOpen ? phoneHeight : navInset;
+  const offset: [number, number] = side ? [0, 0] : [0, -bottom / 2 + 24];
+  const request = useRef(0);
+  const focused = useIsFocused();
+  const setMapSheet = useContext(MapSheetVisibility);
+  // Keep the island out of the way until the closing animation finishes.
+  const coversBar = focused && !side && !!sheet && !error;
+  useLayoutEffect(() => {
+    if (!coversBar) return;
+    setMapSheet(true);
+    return () => setMapSheet(false);
+  }, [coversBar, setMapSheet]);
 
-  const [seenFocus, setSeenFocus] = useState(focus);
-  if (focus !== seenFocus) {
-    setSeenFocus(focus);
-    if (focus === 'logan') {
-      setExpanded(false);
-      setSelection(null);
-      setInitial(true);
-    }
-  }
   useEffect(() => {
-    if (focus === 'logan') {
-      mapRef.current?.moveTo(lng, lat, loganZoom, true);
-      navigation.setParams({ focus: undefined });
-    }
-  }, [focus, navigation, lng, lat, loganZoom]);
+    if (!coversBar || !listOpen) return;
+    const back = BackHandler.addEventListener('hardwareBackPress', () => {
+      setExpanded(false);
+      return true;
+    });
+    return () => back.remove();
+  }, [coversBar, listOpen]);
 
-  // The selection can arrive from a list before its parent has split on the map.
-  const selected = selection?.node ?? null;
-  const onMap = selected != null && (dots.some((d) => d.uuid === selected.uuid) || split.includes(selected.uuid));
-  if (selection && onMap && !selection.seen) setSelection({ ...selection, seen: true });
-  if (selection?.seen && !onMap) {
+  useEffect(() => {
+    if (selected?.uuid && !listOpen) places.current?.scrollToOffset({ offset: 0, animated: false });
+  }, [selected?.uuid, listOpen]);
+
+  function clear() {
+    request.current++;
     setSelection(null);
     setExpanded(false);
   }
-  const compact = !!selected?.isLeaf && !expanded;
-  const listOpen = !!selected && !compact;
-  const [shown, setShown] = useState<MapNode | null>(null);
-  if (selected && selected !== shown && listOpen) setShown(selected);
 
-  if (error) return <Message icon="cloud-offline-outline" title="Couldn't load the map" detail={error.message} onRetry={retry} />;
-
-  const phoneHeight = Math.round(mapHeight * PHONE_SHARE);
-  const offset: [number, number] = side ? [0, 0] : [0, -phoneHeight / 2 + 24];
-  function close() {
-    setInitial(false);
-    setExpanded(false);
-    setSelection(null);
-  }
-  function center() {
-    close();
-    setInitial(true);
-    mapRef.current?.moveTo(lng, lat, loganZoom, true);
-  }
   function switchArea() {
-    if (!inCanyon) return center();
-    close();
-    mapRef.current?.overview(USA_BOUNDS);
-  }
-  function choose(node: MapNode, parent?: MapArea) {
-    tap();
-    if (node.uuid === selected?.uuid && node.isLeaf) return setExpanded(true);
-    setInitial(false);
-    setExpanded(false);
-    setSelection({ node, seen: !parent });
-    const zoom = Math.max(node.isLeaf ? view.zoom : view.zoom + 2, parent ? splitZoom(parent, view) : 0);
-    mapRef.current?.moveTo(node.location.lng, node.location.lat, zoom, node.isLeaf);
-  }
-  function step(dir: number) {
-    const i = visible.findIndex((dot) => dot.uuid === selected?.uuid);
-    choose(visible[(i + dir + visible.length) % visible.length]);
+    clear();
+    if (stateBounds) mapRef.current?.overview?.(stateBounds);
+    else if (view.center) mapRef.current?.moveTo?.(view.center.lng, view.center.lat, 6, false);
   }
 
-  const list = () => router.push(inCanyon ? hrefs.area(CANYON.uuid) : EXPLORE);
-  const areaName = inCanyon ? CANYON.name : 'USA';
-  const changeArea = inCanyon ? 'Show the United States' : 'Return to Logan Canyon';
-  const ordered = [...inFrame].sort((a, b) =>
-    Number(b.uuid === FEATURED_WALL.uuid) - Number(a.uuid === FEATURED_WALL.uuid) || a.name.localeCompare(b.name));
-  const panel = shown && !compact ? (
-    <PanelFrame wide={side}>
-      {shown.isLeaf ? (
-        <WallPanel key={shown.uuid} node={shown} onClose={close} />
-      ) : (
-        <AreaPanel key={shown.uuid} node={shown} onPick={choose} onClose={close} />
-      )}
+  function showRoutes() {
+    if (!selected) return;
+    setSheet(selected);
+    setExpanded(true);
+  }
+
+  async function choose(node: MapNode | null, pin = false) {
+    if (!node) return clear();
+    tap();
+    if (node.uuid === selected?.uuid) return pin ? clear() : showRoutes();
+    clear();
+    const { lng, lat } = node.location;
+    if (node.isLeaf) {
+      setSelection(node);
+      mapRef.current?.moveTo?.(lng, lat, view.zoom, true);
+      return;
+    }
+    // A cluster should open far enough to reveal its children on the first tap.
+    const visit = request.current;
+    const cluster = await loadArea(node.uuid);
+    if (visit !== request.current) return;
+    const zoom = cluster ? splitZoom(cluster, view) : view.zoom + 2;
+    mapRef.current?.moveTo?.(lng, lat, Math.max(view.zoom + 2, zoom), false);
+  }
+
+  const list = () => router.push(current ? hrefs.area(current.uuid) : EXPLORE);
+  const areaName = current?.name ?? 'Climbing areas';
+  const changeArea = 'Show ' + (state?.name ?? 'state') + ' from ' + areaName;
+  const ordered = inFrame.filter((d) => d.uuid !== selected?.uuid).sort((a, b) => a.name.localeCompare(b.name));
+  if (selected) ordered.unshift(selected);
+  const panel = sheet && (!side || listOpen) ? (
+    <PanelFrame wide={side} onClose={() => setExpanded(false)}>
+      <WallPanel key={sheet.uuid} node={sheet} />
     </PanelFrame>
   ) : null;
+  if (error) return <Message icon="cloud-offline-outline" title="Couldn't load the map" detail={error.message} onRetry={retry} />;
   return (
     <View style={styles.screen} onLayout={(e) => setMapHeight(e.nativeEvent.layout.height)}>
       {side ? (
-        <View style={{ width: panelWidth, paddingTop: wide ? 0 : safe.top, paddingLeft: safe.left, backgroundColor: theme.background }}>
+        <View style={{ width: panelWidth, paddingTop: wide ? 0 : safe.top, paddingLeft: safe.left, paddingBottom: navInset, backgroundColor: theme.background }}>
           {listOpen ? panel : (
             <>
               <View style={[styles.head, short && { paddingTop: 0 }]}>
@@ -172,36 +171,34 @@ export function MapScreen() {
                   <FilterButton />
                 </View>
                 {short ? null : <AppText color="textSecondary" type="small">
-                  {inCanyon && area.data ? ['Utah', count(walls.length, 'wall'), climbCount(area.data.totalClimbs)].join(' · ') : count(inFrame.length, 'place') + ' in view'}
+                  {[state?.name !== areaName && state?.name, count(inFrame.length, 'place') + ' in view'].filter(Boolean).join(' · ')}
                 </AppText>}
                 <GradeChoices />
               </View>
-              <FlatList data={ordered} keyExtractor={(d) => d.uuid} contentContainerStyle={styles.places}
+              <FlatList<MapNode> ref={places} data={ordered} keyExtractor={(d) => d.uuid} contentContainerStyle={styles.places}
                 renderItem={({ item }) => (
                   <GuidePlace place={item} large={wide} detail={gradeRange(stats?.[item.uuid])}
                     selected={item.uuid === selected?.uuid} onPress={() => choose(item)} />
                 )}
                 ListEmptyComponent={<AppText color="textSecondary" type="small">{loading ? 'Loading places…' : 'No places in view. Zoom out or change filters.'}</AppText>}
                 ListFooterComponent={<View style={{ alignItems: 'flex-end' }}>
-                  <SectionLink label={inCanyon && walls.length ? 'All ' + count(walls.length, 'wall') : 'Browse areas'} onPress={list} />
+                  <SectionLink label={current ? 'Explore ' + current.name : 'Browse areas'} onPress={list} />
                 </View>} />
             </>
           )}
         </View>
       ) : null}
       <View style={styles.map}>
-        <WallMap
-          ref={mapRef} start={{ ...LOGAN, zoom: loganZoom }} dots={dots} selected={selected?.uuid ?? null}
-          onSelect={async (node) => {
-            setInitial(false);
-            setExpanded(false);
-            setSelection(node && { node, seen: false });
-          }}
-          onViewChange={async (v) => setView(v)}
-          panelHeight={listOpen && !side ? phoneHeight : 0}
-          panelOffsets={{ wall: expanded || side ? offset : [0, -34], area: offset }}
-          dom={{ ...DOM_WEBVIEW, style: styles.map, scrollEnabled: false, bounces: false }}
-        />
+        <Suspense fallback={<Loading />}>
+          <WallMap
+            ref={mapRef} start={start} dots={dots} selected={selected?.uuid ?? null}
+            onSelect={async (node) => choose(node, true)}
+            onViewChange={async (v) => setView(v)}
+            panelHeight={bottom}
+            panelOffsets={{ wall: expanded || side ? offset : [0, -34 - navInset / 2], area: [0, -navInset / 2] }}
+            dom={{ ...DOM_WEBVIEW, style: styles.map, scrollEnabled: false, bounces: false }}
+          />
+        </Suspense>
         {loading && !selected && !inFrame.length ? (
           <View pointerEvents="none" style={[styles.loading, { backgroundColor: theme.raised }]}>
             <ActivityIndicator accessibilityLabel="Loading walls" color={theme.accent} />
@@ -223,34 +220,30 @@ export function MapScreen() {
         ) : null}
         {side || !short ? (
           <View pointerEvents="box-none" style={[styles.tools, {
-            bottom: side ? 26 : compact ? trayHeight + 34 : listOpen ? phoneHeight + 36 : 28,
+            bottom: bottom + (side ? 26 : compact ? trayHeight + 42 : listOpen ? 36 : 32),
             right: safe.right + EDGE, left: EDGE,
           }]}>
             {compact ? (
               <View style={[styles.float, { backgroundColor: theme.background }]}>
-                <MapAction label="Routes" icon="git-compare-outline" onPress={() => setExpanded(true)} />
+                <MapAction label="Routes" icon="git-compare-outline" onPress={showRoutes} />
               </View>
             ) : !side && listOpen ? <FilterButton /> : null}
             <View style={[styles.zoom, side && { flexDirection: 'column' }]}>
               <View style={[styles.float, { backgroundColor: theme.background, flexDirection: side ? 'column' : 'row' }]}>
-                <MapAction icon="add" label="Zoom in" hideText onPress={() => mapRef.current?.zoomBy(1)} />
-                <MapAction icon="remove" label="Zoom out" hideText onPress={() => mapRef.current?.zoomBy(-1)} />
+                <MapAction icon="add" label="Zoom in" hideText onPress={() => mapRef.current?.zoomBy?.(1)} />
+                <MapAction icon="remove" label="Zoom out" hideText onPress={() => mapRef.current?.zoomBy?.(-1)} />
               </View>
-              <View style={[styles.float, { backgroundColor: theme.background }]}>
-                <MapAction icon="navigate-outline" label="Center Logan Canyon" hideText onPress={center} />
-              </View>
+              {selected ? <Directions wall={selected} /> : null}
             </View>
           </View>
         ) : null}
         {!side && compact && selected ? (
-          <View style={[styles.tray, { backgroundColor: theme.background }]} onLayout={(e) => setTrayHeight(e.nativeEvent.layout.height)}>
-            <MapAction icon="chevron-back" label="Previous wall" hideText disabled={visible.length < 2} onPress={() => step(-1)} />
+          <View style={[styles.tray, { bottom: navInset + 32, backgroundColor: theme.background }]} onLayout={(e) => setTrayHeight(e.nativeEvent.layout.height)}>
             <View style={styles.map}><GuidePlace tray place={selected} detail={gradeRange(stats?.[selected.uuid])} /></View>
-            <MapAction icon="chevron-forward" label="Next wall" hideText disabled={visible.length < 2} onPress={() => step(1)} />
           </View>
         ) : null}
         {!side && panel ? (
-          <SlideIn open={listOpen} from="bottom" distance={phoneHeight + EDGE} onClosed={() => setShown(null)}
+          <SlideIn open={listOpen} from="bottom" distance={phoneHeight + EDGE} onClosed={() => setSheet(null)}
             style={[styles.phonePanel, { height: phoneHeight }]}>
             {panel}
           </SlideIn>
@@ -290,7 +283,7 @@ const styles = StyleSheet.create({
   float: { borderRadius: 13, boxShadow: Guide.shadow },
   action: { flexDirection: 'row', minWidth: 42, minHeight: TapTarget, alignItems: 'center', justifyContent: 'center', gap: Spacing.two },
   label: { fontWeight: '600', fontSize: 14 },
-  tray: { position: 'absolute', bottom: 27, width: '93%', alignSelf: 'center', maxWidth: 490, flexDirection: 'row',
-    paddingVertical: Spacing.two, alignItems: 'center', borderRadius: 16, boxShadow: Guide.shadow },
+  tray: { position: 'absolute', width: '93%', alignSelf: 'center', maxWidth: 490, flexDirection: 'row',
+    paddingVertical: Spacing.one, paddingHorizontal: Spacing.three, alignItems: 'center', borderRadius: 16, boxShadow: Guide.shadow },
   phonePanel: { position: 'absolute', left: 0, right: 0, bottom: 0 },
 });

@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { CloseButton, PageTitle } from '@/ui/components';
+import { Headline } from '@/ui/kit';
 import { TopBar, usePageScroll } from '@/ui/top-bar';
 
 /**
@@ -23,6 +24,7 @@ export function Page({
   onClose,
   width = MaxContentWidth,
   gap = Spacing.three,
+  serif = false,
   children,
 }: {
   title: string;
@@ -35,6 +37,7 @@ export function Page({
   width?: number;
   /** The space between the page's parts. */
   gap?: number;
+  serif?: boolean;
   children: ReactNode;
 }) {
   const theme = useTheme();
@@ -55,7 +58,7 @@ export function Page({
         scrollEventThrottle={scrollEventThrottle}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[styles.content, { maxWidth: width, gap, paddingBottom: Spacing.five + safe.bottom }]}>
-        <PageTitle>{title}</PageTitle>
+        {serif ? <Headline>{title}</Headline> : <PageTitle>{title}</PageTitle>}
         {children}
       </Animated.ScrollView>
     </KeyboardAvoidingView>

@@ -101,7 +101,7 @@ export function DeleteAccount({ onClose }: { onClose: () => void }) {
   const [typed, setTyped] = useState('');
   // An account from before usernames has none to type.
   const word = profile?.username ?? 'delete';
-  const ready = typed.trim().toLowerCase() === word && !deleteAccount.isPending;
+  const ready = typed.trim().toLowerCase() === word.toLowerCase() && !deleteAccount.isPending;
   const count = (n: number, one: string, many: string) => (n === 1 ? `1 ${one}` : `${n} ${many}`);
 
   function confirm() {

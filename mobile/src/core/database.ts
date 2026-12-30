@@ -14,6 +14,7 @@ export type Database = {
           id: string;
           is_moderator: boolean;
           created_at: string;
+          /** Spelling is preserved. Availability ignores case. */
           username: string | null;
           /** The profile photo's path in the avatars bucket, inside the account's own folder. */
           avatar_path: string | null;

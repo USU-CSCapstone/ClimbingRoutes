@@ -20,7 +20,7 @@ export function SettingsScreen({ title, up = '/settings' as Href, children }: { 
   if (loading) return <Loading />;
   if (!session) return <Redirect href="/(tabs)/profile" />;
   return (
-    <Page title={title} up={up} width={SETTINGS_WIDTH} gap={Spacing.four}>
+    <Page serif title={title} up={up} width={SETTINGS_WIDTH} gap={Spacing.four}>
       {children}
     </Page>
   );

@@ -1,11 +1,17 @@
 'use dom';
 
-import type { DOMProps } from 'expo/dom';
-import { useEffect, useEffectEvent, useRef } from 'react';
+import { type DOMImperativeFactory, type DOMProps, useDOMImperativeHandle } from 'expo/dom';
+import { type Ref, useEffect, useEffectEvent, useRef } from 'react';
 
-import type { mountPreview } from './preview-scene';
+import { loadPictures, mountPreview } from './preview-scene';
+
+export interface PreviewRef extends DOMImperativeFactory {
+  scroll: DOMImperativeFactory[string];
+}
 
 interface Props {
+  animated: boolean;
+  ref?: Ref<PreviewRef>;
   selected: number;
   reduced: boolean;
   colors: readonly string[];
@@ -17,17 +23,18 @@ interface Props {
   dom?: DOMProps;
 }
 
-export default function RoutePreview({ selected, reduced, colors, labels, ink, onPick, onFailure, onReady }: Props) {
+export default function RoutePreview({ ref, animated, selected, reduced, colors, labels, ink, onPick, onFailure, onReady }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const scene = useRef<ReturnType<typeof mountPreview> | null>(null);
-  const aim = useEffectEvent(() => scene.current?.aim(selected, reduced));
+  useDOMImperativeHandle(ref ?? null, () => ({
+    scroll(...args) { scene.current?.scroll(Number(args[0])); },
+  }), []);
+  const aim = useEffectEvent(() => scene.current?.aim(selected, reduced, animated));
   const fail = useEffectEvent(onFailure);
   const ready = useEffectEvent(onReady);
   useEffect(() => {
     let disposed = false;
-    // Let the guide render before the browser downloads the preview mesh.
-    import('./preview-scene').then(async ({ mountPreview, loadPictures }) => {
-      const images = await loadPictures();
+    loadPictures().then((images) => {
       if (disposed || !host.current) return;
       scene.current = mountPreview(host.current, images);
       aim();
@@ -43,7 +50,7 @@ export default function RoutePreview({ selected, reduced, colors, labels, ink, o
       scene.current = null;
     };
   }, []);
-  useEffect(() => { aim(); }, [selected, reduced]);
+  useEffect(() => { aim(); }, [selected, reduced, animated]);
 
   const fill = { position: 'absolute', inset: 0, width: '100%', height: '100%' } as const;
   return (
@@ -52,10 +59,9 @@ export default function RoutePreview({ selected, reduced, colors, labels, ink, o
       <canvas aria-hidden style={fill} />
       <svg aria-hidden style={fill}>
         {labels.map((name, i) => (
-          <g key={name} opacity={selected < 0 || i === selected ? 1 : 0.38} strokeLinejoin="round" fill="none">
-            <polyline stroke={ink} strokeWidth={selected === i ? 9 : 6} />
-            <polyline stroke={colors[i]} strokeWidth={selected === i ? 5 : 3} />
-            <circle r={4.5} stroke={ink} strokeWidth={1.8} fill={colors[i]} />
+          <g key={name} opacity={selected < 0 || i === selected ? 1 : 0.38} strokeLinejoin="round" strokeLinecap="round" fill="none">
+            <polyline stroke={colors[i]} strokeOpacity={0.24} strokeWidth={selected === i ? 8 : 5} />
+            <polyline stroke={colors[i]} strokeWidth={selected === i ? 3.4 : 2.1} />
           </g>
         ))}
       </svg>
@@ -65,7 +71,7 @@ export default function RoutePreview({ selected, reduced, colors, labels, ink, o
             display: 'grid', placeItems: 'center', border: 0, background: 'none', color: ink, cursor: 'pointer',
             opacity: selected < 0 || selected === i ? 1 : 0.68 }}>
           <span style={{ display: 'grid', placeItems: 'center', background: colors[i], width: 23, height: 23,
-            borderRadius: '50%', font: 'bold 12px sans-serif', border: '2px solid ' + ink,
+            borderRadius: '50%', font: 'bold 12px sans-serif', boxShadow: '0 1px 4px #14201d70',
             outline: i === selected ? '2px solid white' : undefined }}>{i + 4}</span>
         </button>
       ))}

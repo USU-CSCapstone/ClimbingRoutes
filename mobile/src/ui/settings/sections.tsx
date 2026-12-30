@@ -3,39 +3,35 @@
 import Constants from 'expo-constants';
 import { type Href, router } from 'expo-router';
 import { useState } from 'react';
-import { Linking, Platform, Share, StyleSheet, View } from 'react-native';
+import { Platform, Share, StyleSheet, View } from 'react-native';
 
 import { Spacing, TapTarget } from '@/constants/theme';
-import { APP_LINK, REPORT_LINK } from '@/core/config';
+import { APP_LINK } from '@/core/config';
 import { monthAndYear } from '@/core/days';
 import { useProfile, useSession, useSignOut } from '@/data/auth';
+import { useLibrary } from '@/data/guide-prefs';
 import { setPreference, usePreferences } from '@/data/preferences';
 import { allowsCellular, setAllowsCellular } from '@/data/uploads';
-import { CLIP, Display, Fade, INK, NO_CLICK_FOCUS } from '@/ui/home/kit';
+import { useTheme } from '@/hooks/use-theme';
+import { Headline, NO_CLICK_FOCUS } from '@/ui/kit';
 import { HoverShift, MotionPressable } from '@/ui/motion';
 import { Avatar } from '@/ui/profile/avatar';
 import { Help } from '@/ui/profile/kit';
 import { ActionButton } from '@/ui/scan/controls';
 import { Choice, Group, Row, Toggle } from '@/ui/settings/kit';
 import { AppText } from '@/ui/text';
-import { WallCut } from '@/ui/tips/art';
-import { VIEWER_BACKGROUND } from '@/ui/wall/model-layer';
-import { OnModel } from '@/ui/wall/parts';
 
 /** The pages under /settings. */
-export type SettingsPage = 'profile' | 'email' | 'password' | 'downloads' | 'privacy' | 'scan-data' | 'route-data';
+export type SettingsPage = 'profile' | 'email' | 'password' | 'downloads' | 'privacy' | 'scan-data' | 'route-data' | 'report' | 'favorite';
 
 export function openSettings(page: SettingsPage) {
   router.push(`/settings/${page}` as Href);
 }
 
-const CARD_HEIGHT = 96;
-
-/** Who's signed in, on a dark card like the Profile tab's top, with the way to edit it. */
 export function ProfileCard({ onEdit }: { onEdit: () => void }) {
   const { session } = useSession();
   const { profile } = useProfile();
-  const [width, setWidth] = useState(0);
+  const theme = useTheme();
   const name = profile?.username ?? session?.user.email?.split('@')[0] ?? 'You';
   const joined = profile ? monthAndYear(profile.created_at) : null;
   return (
@@ -44,26 +40,17 @@ export function ProfileCard({ onEdit }: { onEdit: () => void }) {
       role="link"
       accessibilityLabel={`${name}. Edit your profile`}
       onPress={onEdit}
-      onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
       {...NO_CLICK_FOCUS}
-      style={styles.card}>
-      {width ? <WallCut width={width} height={CARD_HEIGHT} picWidth={Math.max(width, 760)} focusX={0.3} focusY={0.4} style={styles.cardPicture} /> : null}
-      <Fade
-        color={VIEWER_BACKGROUND}
-        stops={[
-          [0, 0.75],
-          [1, 0.75],
-        ]}
-      />
+      style={[styles.card, { backgroundColor: theme.sage }]}>
       <Avatar profile={profile} name={name} size={60} />
       <View style={styles.flex}>
-        <Display numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={styles.cardName}>
+        <Headline numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={styles.cardName}>
           {name}
-        </Display>
-        {joined ? <AppText style={styles.cardJoined}>Joined {joined}</AppText> : null}
+        </Headline>
+        {joined ? <AppText color="textSecondary" style={styles.cardJoined}>Joined {joined}</AppText> : null}
       </View>
-      <HoverShift x={4} style={styles.edit}>
-        <AppText style={styles.editText}>Edit</AppText>
+      <HoverShift x={4} style={[styles.edit, { backgroundColor: theme.raised }]}>
+        <AppText color="pine" style={styles.editText}>Edit</AppText>
       </HoverShift>
     </MotionPressable>
   );
@@ -82,6 +69,7 @@ export function AccountRows() {
 /** How the app shows things on this device. Nothing here is sent anywhere. */
 export function PreferencesRows({ label = 'Preferences', roomy }: { label?: string; roomy?: boolean }) {
   const preferences = usePreferences();
+  const { favorite } = useLibrary();
   const appearance = (
     <Choice
       label="Appearance"
@@ -96,19 +84,21 @@ export function PreferencesRows({ label = 'Preferences', roomy }: { label?: stri
   );
   return (
     <Group label={label}>
+      <Row first icon="location-outline" title="Favorite climbing area"
+        detail={favorite ? favorite.name + ', ' + favorite.path[1] : 'Choose an area for Explore'}
+        onPress={() => openSettings('favorite')} />
       <Row
-        first
         icon="resize-outline"
         title="Units"
         detail={roomy ? 'Route lengths, wall sizes and the distance filter' : 'Lengths and distances'}
-        end={
+        below={
           <Choice
             label="Units"
             value={preferences.units}
             onChange={(units) => setPreference('units', units)}
             options={[
-              { value: 'feet', label: roomy ? 'Feet and miles' : 'Feet' },
-              { value: 'meters', label: roomy ? 'Meters and kilometers' : 'Meters' },
+              { value: 'feet', label: 'Feet / mi' },
+              { value: 'meters', label: 'Meters / km' },
             ]}
           />
         }
@@ -118,8 +108,7 @@ export function PreferencesRows({ label = 'Preferences', roomy }: { label?: stri
         icon="contrast-outline"
         title="Appearance"
         detail={roomy ? 'Auto follows your device' : 'Auto follows your phone'}
-        end={roomy ? appearance : undefined}
-        below={roomy ? undefined : appearance}
+        below={appearance}
       />
       {/* A browser can't give them, so there's nothing to turn off there. */}
       {Platform.OS === 'web' ? null : (
@@ -219,7 +208,7 @@ export function MoreRows({ label = 'More' }: { label?: string }) {
       <Group label={label}>
         {link ? <Row first icon="share-outline" title="Share with friends" detail="Send a link to the app" onPress={() => share(link)} /> : null}
         <Row first={!link} icon="camera-outline" title="Photo tips" onPress={() => router.push('/photo-tips' as Href)} />
-        <Row icon="bug-outline" title="Report a problem" detail="Opens the project’s page on GitHub" onPress={() => Linking.openURL(REPORT_LINK)} />
+        <Row icon="bug-outline" title="Report a problem" onPress={() => openSettings('report')} />
         <Row icon="information-circle-outline" title="Route data" value="OpenBeta" onPress={() => openSettings('route-data')} />
       </Group>
       {note ? <Help tone="good">{note}</Help> : null}
@@ -262,20 +251,18 @@ const styles = StyleSheet.create({
   bold: { fontWeight: '700' },
   block: { gap: Spacing.two },
   card: {
-    height: CARD_HEIGHT,
-    borderRadius: 24,
-    overflow: CLIP,
-    backgroundColor: VIEWER_BACKGROUND,
+    minHeight: 96,
+    borderRadius: 15,
+    paddingVertical: Spacing.three,
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.three - Spacing.half,
     paddingHorizontal: Spacing.three + Spacing.half,
   },
-  cardPicture: { position: 'absolute', top: 0, left: 0, opacity: 0.5 },
-  cardName: { color: OnModel.text, fontSize: 26, lineHeight: 30, letterSpacing: -0.8 },
-  cardJoined: { color: OnModel.muted, fontSize: 15, lineHeight: 20 },
-  edit: { height: 38, paddingHorizontal: Spacing.three - Spacing.half, borderRadius: 19, backgroundColor: '#FFFFFF', justifyContent: 'center' },
-  editText: { color: INK, fontSize: 15, lineHeight: 20, fontWeight: '700' },
+  cardName: { fontSize: 23, lineHeight: 30, letterSpacing: -0.8 },
+  cardJoined: { fontSize: 13, lineHeight: 20 },
+  edit: { height: 38, paddingHorizontal: Spacing.three - Spacing.half, borderRadius: 10, justifyContent: 'center' },
+  editText: { fontSize: 14, lineHeight: 20, fontWeight: '700' },
   ending: { gap: Spacing.three, marginTop: Spacing.two },
   delete: { alignSelf: 'center', minHeight: TapTarget, justifyContent: 'center' },
   version: { fontSize: 13, lineHeight: 17, textAlign: 'center' },

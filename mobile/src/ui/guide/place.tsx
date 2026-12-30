@@ -49,15 +49,15 @@ export function GuidePlace({ place, detail, selected, search, large, onPress, on
   const theme = useTheme();
   const hrefs = useHrefs();
   const hasModel = usePublishedWalls().data?.has(place.uuid);
-  const routes = climbCount(place.totalClimbs);
-  const caption = (place.uuid === CANYON.uuid ? [detail, routes] : [routes, detail]).filter(Boolean);
+  const routes = place.totalClimbs ? climbCount(place.totalClimbs) : undefined;
+  const caption = (!place.isLeaf ? [detail, routes] : [routes, detail]).filter(Boolean);
   return (
     <MotionPressable role={onPress ? 'button' : 'link'} kind="row" accessibilityLabel={[place.name, ...caption, hasModel && '3D'].filter(Boolean).join(', ')}
       accessibilityState={selected === undefined ? undefined : { selected }}
       onPress={onPress ?? (() => router.push(hrefs.area(place.uuid, place.isLeaf)))} onHoverIn={onPreview} onFocus={onPreview}
       style={({ hovered }) => [
         styles.row, { borderColor: theme.border }, !tray && { borderBottomWidth: 1 }, large && styles.large, onPress && styles.interactive,
-        (selected || hovered) && !tray && { backgroundColor: search ? theme.sage : theme.selected },
+        (selected || hovered) && !tray && { backgroundColor: selected ? search ? theme.sage : theme.selected : theme.backgroundElement },
       ]}>
       <View style={[styles.art, large && styles.largeArt, search && styles.smallArt]} aria-hidden>
         {place.uuid === CANYON.uuid ? <Cover kind="area" /> : <WallArt uuid={place.uuid} location={place.location} />}

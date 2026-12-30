@@ -124,4 +124,6 @@ export interface SearchResults {
   best: 'areas' | 'climbs';
   /** A grade filter checked only the best name matches, so some routes that match may be missing. */
   partial?: boolean;
+  /** OpenBeta's fallback can look up places but cannot look up routes. */
+  areasOnly?: boolean;
 }

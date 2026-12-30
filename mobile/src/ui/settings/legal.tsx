@@ -32,6 +32,7 @@ export const PRIVACY_POLICY: Doc = {
     {
       heading: 'What we keep',
       body: [
+        'Your favorite climbing area, area and wall bookmarks, and banner pictures stay on this device.',
         'With an account: your email, your username, and your profile photo if you add one. The routes you save and the routes you mark climbed, with the day.',
         'When you send a scan: the photos, when each was taken, how the phone was held, and where you stood if you allow location. Photos you pick from your library are sent as they are, with whatever details they already hold.',
         'Your settings, like units and light or dark, stay on your device and are never sent.',
@@ -48,7 +49,7 @@ export const PRIVACY_POLICY: Doc = {
       heading: 'Where it’s kept',
       body: [
         'Accounts, profiles and scans are kept with Supabase, the service the app’s backend runs on.',
-        'Route information comes from OpenBeta and the map from OpenFreeMap. Your device asks them for it directly, so they see that request, but nothing about your account.',
+        'Route information comes from OpenBeta and the map from OpenFreeMap and AWS Terrain Tiles. These services receive map and route requests without your account details. If you ask for directions, the maps app you choose receives the wall’s coordinates.',
       ],
     },
     {
@@ -66,7 +67,7 @@ export const PRIVACY_POLICY: Doc = {
     },
     {
       heading: 'Questions',
-      body: ['Report a problem, under Settings, reaches the team.'],
+      body: ['Problem reporting in Settings is coming soon.'],
     },
   ],
 };

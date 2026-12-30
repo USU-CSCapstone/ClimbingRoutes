@@ -17,7 +17,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { climbCount, Message, SkeletonRows } from '@/ui/components';
 import { FilterBar } from '@/ui/filters';
 import { GuideTitle, SectionLink } from '@/ui/guide/controls';
-import { CanyonCard, CanyonList } from '@/ui/guide/discover';
+import { FavoriteCard, FavoriteList } from '@/ui/guide/discover';
 import { GuidePlace } from '@/ui/guide/place';
 import { SearchField } from '@/ui/guide/search-field';
 import { Headline } from '@/ui/kit';
@@ -40,7 +40,7 @@ export function Explore() {
   const safe = useSafeAreaInsets();
   const theme = useTheme();
   const hrefs = useHrefs();
-  const { wide, gutter, gap } = useGuideLayout();
+  const { wide, gutter, gap, navInset } = useGuideLayout();
   const [text, setText] = useState('');
   const [all, setAll] = useState(false);
   const root = useArea(ROOT_AREA.uuid);
@@ -94,18 +94,18 @@ export function Explore() {
   return (
     <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
       refreshControl={<RefreshControl refreshing={root.isRefetching} onRefresh={() => { root.refetch(); }} />}
-      contentContainerStyle={{ paddingHorizontal: gutter, paddingTop: wide ? 44 : safe.top + 12, paddingBottom: 44 }}>
+      contentContainerStyle={{ paddingHorizontal: gutter, paddingTop: wide ? 44 : safe.top + 12, paddingBottom: 44 + navInset }}>
       {wide ? (
         <View style={{ flexDirection: 'row', gap }}>
           <View style={styles.column}>{heading}{list}</View>
-          <View style={styles.column}><CanyonCard /><CanyonList /></View>
+          <View style={styles.column}><FavoriteCard /><FavoriteList /></View>
         </View>
       ) : (
         <View style={{ gap: Spacing.two }}>
           {heading}
-          {!query ? <CanyonCard /> : null}
+          {!query ? <FavoriteCard /> : null}
           {list}
-          {!query ? <CanyonList /> : null}
+          {!query ? <FavoriteList /> : null}
         </View>
       )}
     </ScrollView>

@@ -62,6 +62,17 @@ export function Busy() {
   );
 }
 
+export function EmptyAction({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
+  const theme = useTheme();
+  return (
+    <MotionPressable role="button" kind="button" onPress={onPress}
+      style={({ hovered }) => [styles.emptyButton, { backgroundColor: hovered ? theme.backgroundElement : theme.sage }]}>
+      <Ionicons name={icon} size={18} color={theme.pine} />
+      <AppText color="pine" style={{ fontSize: 15, fontWeight: '700' }}>{label}</AppText>
+    </MotionPressable>
+  );
+}
+
 /** What a tab shows before there's anything in it, or when it couldn't load. */
 export function Empty({ icon, title, detail, children }: { icon: IconName; title: string; detail: string; children?: ReactNode }) {
   const theme = useTheme();
@@ -157,6 +168,7 @@ const styles = StyleSheet.create({
   busy: { paddingVertical: Spacing.five + Spacing.four, alignItems: 'center' },
   empty: { alignItems: 'center', gap: Spacing.two, paddingHorizontal: Spacing.four, paddingTop: Spacing.five, paddingBottom: Spacing.four },
   emptyIcon: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', marginBottom: Spacing.one },
+  emptyButton: { borderRadius: 10, flexDirection: 'row', minHeight: TapTarget, gap: Spacing.two, alignItems: 'center', justifyContent: 'center' },
   emptyAction: { width: '100%', maxWidth: 250, marginTop: Spacing.two },
   center: { textAlign: 'center' },
   reveal: { minHeight: TapTarget, width: TapTarget, marginRight: -Spacing.three, alignItems: 'center', justifyContent: 'center' },

@@ -9,7 +9,7 @@ import { useSession, useSignOut } from '@/data/auth';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
 import { Loading } from '@/ui/components';
-import { Display, NO_CLICK_FOCUS } from '@/ui/home/kit';
+import { Headline, NO_CLICK_FOCUS } from '@/ui/kit';
 import { MotionPressable, PRESS } from '@/ui/motion';
 import type { IconName } from '@/ui/profile/kit';
 import { EmailForm, PasswordForm } from '@/ui/settings/account-forms';
@@ -130,7 +130,7 @@ function WideSettings() {
       <TopBar up="/(tabs)/profile" width={FULL_WIDTH} />
       <View style={styles.wide}>
         <ScrollView style={[styles.side, { borderRightColor: theme.border }]} contentContainerStyle={styles.sideContent}>
-          <Display style={styles.sideTitle}>Settings</Display>
+          <Headline style={styles.sideTitle}>Settings</Headline>
           <View role="tablist" style={styles.items}>
             {sections.map(({ key, icon, label }) => (
               <Item key={key} icon={icon} label={label} on={key === picked} onPress={() => setChosen(key)} />
@@ -152,9 +152,9 @@ function WideSettings() {
             ) : null}
           </View>
         </ScrollView>
-        <ScrollView style={styles.flex} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.pane}>
+        <ScrollView key={picked} style={styles.flex} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.pane}>
           <View>
-            <Display style={styles.paneTitle}>{section.label}</Display>
+            <Headline style={styles.paneTitle}>{section.label}</Headline>
             <AppText color="textSecondary">{section.lead}</AppText>
           </View>
           {panes[picked]}
@@ -165,7 +165,7 @@ function WideSettings() {
 }
 
 function Heading({ children }: { children: string }) {
-  return <Display style={styles.heading}>{children}</Display>;
+  return <Headline style={styles.heading}>{children}</Headline>;
 }
 
 /**
@@ -206,11 +206,11 @@ function Item({
       radius={ITEM_RADIUS}
       style={({ hovered, pressed }) => [
         styles.item,
-        (on || pressed) && { backgroundColor: theme.backgroundElement },
+        (on || pressed) && { backgroundColor: theme.sage },
         moves && hovered && !pressed && { backgroundColor: leaving ? red.bg : `${theme.backgroundElement}99` },
       ]}>
       {({ hovered, by }) => {
-        const color = moves && hovered && leaving ? red.text : theme.text;
+        const color = moves && hovered && leaving ? red.text : on ? theme.pine : theme.text;
         const nudge = moves ? (leaving ? [{ translateX: by(5) }] : [{ scale: by(1.1, 1) }]) : [];
         return (
           <>
@@ -230,17 +230,17 @@ function Item({
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   wide: { flex: 1, flexDirection: 'row' },
-  side: { flexGrow: 0, width: 290, borderRightWidth: StyleSheet.hairlineWidth },
+  side: { flexGrow: 0, width: 294, borderRightWidth: StyleSheet.hairlineWidth },
   sideContent: { paddingHorizontal: Spacing.three, paddingTop: Spacing.two, paddingBottom: Spacing.four },
   sideTitle: { fontSize: 30, lineHeight: 34, letterSpacing: -1, paddingHorizontal: Spacing.two + Spacing.half, marginBottom: Spacing.three },
   items: { gap: Spacing.one },
   sideEnd: { marginTop: Spacing.four, gap: Spacing.one },
   item: { minHeight: TapTarget, borderRadius: ITEM_RADIUS, flexDirection: 'row', alignItems: 'center', gap: Spacing.three - Spacing.one, paddingHorizontal: Spacing.three - Spacing.one },
-  itemText: { flex: 1, fontWeight: '600' },
+  itemText: { flex: 1, fontSize: 15, fontWeight: '700' },
   version: { fontSize: 13, lineHeight: 17, paddingHorizontal: Spacing.three - Spacing.one, paddingTop: Spacing.two },
-  pane: { width: '100%', maxWidth: 820, paddingHorizontal: Spacing.five + Spacing.two, paddingTop: Spacing.two, paddingBottom: Spacing.four + Spacing.one, gap: Spacing.four },
-  paneTitle: { fontSize: 26, lineHeight: 30, letterSpacing: -0.8 },
+  pane: { width: '100%', maxWidth: 780, alignSelf: 'center', paddingHorizontal: Spacing.five + Spacing.two, paddingTop: Spacing.two, paddingBottom: Spacing.four + Spacing.one, gap: Spacing.four },
+  paneTitle: { fontSize: 34, lineHeight: 44, letterSpacing: -1.1 },
   // Forms read better at the width they have on a phone.
-  narrow: { width: '100%', maxWidth: 460, gap: Spacing.three },
+  narrow: { width: '100%', maxWidth: 560, gap: Spacing.three },
   heading: { fontSize: 19, lineHeight: 24, letterSpacing: -0.4, marginTop: Spacing.two, marginBottom: -Spacing.one },
 });

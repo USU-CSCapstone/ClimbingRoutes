@@ -1,28 +1,23 @@
 import { router } from 'expo-router';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { Animated, FlatList, type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native';
+import { Animated, FlatList, PanResponder, Pressable, type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Spacing } from '@/constants/theme';
-import type { MapArea, MapNode } from '@/core/types';
+import { Spacing, TapTarget } from '@/constants/theme';
+import type { MapNode } from '@/core/types';
 import { useLatestModel } from '@/data/models';
-import { type MapDot, useMapArea } from '@/data/queries';
 import { useTheme } from '@/hooks/use-theme';
 import {
   Button,
-  climbCount,
-  CloseButton,
-  count,
   disciplineText,
-  Facts,
-  Message,
   SectionHeader,
   SkeletonRows,
 } from '@/ui/components';
 import { Display, NATIVE_DRIVER, useReduceMotion } from '@/ui/kit';
 import { useHrefs } from '@/ui/nav';
-import { PlaceRow, WallRouteRow } from '@/ui/rows';
+import { WallRouteRow } from '@/ui/rows';
 import { AppText } from '@/ui/text';
-import { GradeBar, placeName, WallFacts } from '@/ui/wall/parts';
+import { GradeBar, WallFacts } from '@/ui/wall/parts';
 import { useWall } from '@/ui/wall/use-wall';
 
 /**
@@ -30,8 +25,9 @@ import { useWall } from '@/ui/wall/use-wall';
  * page, and its routes, left to right. The wall's page is where its 3D model
  * is, or the offer to scan it, so the panel has the one button for either.
  */
-export function WallPanel({ node, onClose }: { node: MapNode; onClose: () => void }) {
+export function WallPanel({ node }: { node: MapNode }) {
   const hrefs = useHrefs();
+  const safe = useSafeAreaInsets();
   const model = useLatestModel(node.uuid);
   const { area, routes, linesKnown, facts, place, routesMessage } = useWall(node.uuid, model.data?.id ?? undefined, null);
   return (
@@ -40,7 +36,7 @@ export function WallPanel({ node, onClose }: { node: MapNode; onClose: () => voi
       keyExtractor={(r) => r.uuid}
       ListHeaderComponent={
         <View style={styles.header}>
-          <PanelTitle place={place} title={node.name} onClose={onClose} />
+          <PanelTitle place={place} title={node.name} />
           <WallFacts facts={facts} routes={routes} />
           <GradeBar routes={routes} />
           <View style={styles.actions}>
@@ -70,81 +66,12 @@ export function WallPanel({ node, onClose }: { node: MapNode; onClose: () => voi
           href={hrefs.climb(item.uuid)}
         />
       )}
-      contentContainerStyle={styles.list}
+      contentContainerStyle={{ paddingBottom: Spacing.four + safe.bottom }}
     />
   );
 }
 
-/**
- * An area picked on the map: its walls and sub-areas, by name. Picking one
- * moves the map to it and opens its own panel.
- */
-export function AreaPanel({
-  node,
-  onPick,
-  onClose,
-}: {
-  node: MapNode;
-  onPick: (node: MapNode, parent: MapArea) => void;
-  onClose: () => void;
-}) {
-  const hrefs = useHrefs();
-  const { area, children, isPending, error, refetch, isRefetching } = useMapArea(node.uuid);
-  return (
-    <FlatList
-      data={children}
-      keyExtractor={(c) => c.uuid}
-      ListHeaderComponent={
-        <View style={styles.header}>
-          <PanelTitle place={placeName(area)} title={node.name} onClose={onClose} />
-          <Facts facts={areaFacts(node.totalClimbs, children)} />
-          <View style={styles.actions}>
-            <Button label="Area page" trailingIcon="chevron-forward" size="small" onPress={() => router.push(hrefs.area(node.uuid))} />
-          </View>
-          <SectionHeader title="Walls and areas" style={styles.section} />
-          {isPending ? (
-            <View style={styles.bleed}>
-              <SkeletonRows count={3} />
-            </View>
-          ) : null}
-          {error && !area ? (
-            <Message icon="cloud-offline-outline" title="Couldn't load this area" detail={error.message} onRetry={() => refetch()} retrying={isRefetching} />
-          ) : null}
-          {!isPending && !error && children.length === 0 ? (
-            <AppText color="textSecondary" style={styles.message}>
-              OpenBeta has nothing here to show on the map.
-            </AppText>
-          ) : null}
-        </View>
-      }
-      renderItem={({ item }) => (
-        <PlaceRow
-          uuid={item.uuid}
-          name={item.name}
-          totalClimbs={item.totalClimbs}
-          isLeaf={item.isLeaf}
-          onPress={() => area && onPick(item, area)}
-        />
-      )}
-      contentContainerStyle={styles.list}
-    />
-  );
-}
-
-/** Short facts for an area's panel, like "1,204 routes", "12 walls" and "1 in 3D". */
-function areaFacts(totalClimbs: number, children: MapDot[]): string[] {
-  const walls = children.filter((c) => c.isLeaf).length;
-  const areas = children.length - walls;
-  const modeled = children.filter((c) => c.hasModel).length;
-  return [
-    climbCount(totalClimbs),
-    walls ? count(walls, 'wall') : null,
-    areas ? count(areas, 'area') : null,
-    modeled ? `${modeled} in 3D` : null,
-  ].filter((f): f is string => f != null);
-}
-
-function PanelTitle({ place, title, onClose }: { place: string | null; title: string; onClose: () => void }) {
+function PanelTitle({ place, title }: { place: string | null; title: string }) {
   return (
     <View style={styles.titleRow}>
       <View style={styles.flex}>
@@ -157,22 +84,37 @@ function PanelTitle({ place, title, onClose }: { place: string | null; title: st
           {title}
         </Display>
       </View>
-      <CloseButton onPress={onClose} />
     </View>
   );
 }
 
-/**
- * The card a panel sits in: down the left on a wide screen, and on a phone a
- * sheet over the bottom of the map with a grabber at its top.
- */
-export function PanelFrame({ wide, children }: { wide: boolean; children: ReactNode }) {
+/** Drag the handle or tap it with a keyboard or screen reader. Keep the list scrollable. */
+export function PanelFrame({ wide, children, onClose }: { wide: boolean; children: ReactNode; onClose: () => void }) {
   const theme = useTheme();
+  const reduce = useReduceMotion();
+  const [drag] = useState(() => new Animated.Value(0));
+  const reset = () => Animated.spring(drag, { toValue: 0, bounciness: 0, useNativeDriver: NATIVE_DRIVER }).start();
+  const pan = PanResponder.create({
+    onMoveShouldSetPanResponderCapture: (_, g) => g.dy > 4 && g.dy > Math.abs(g.dx),
+    onPanResponderMove: (_, g) => { if (reduce === false) drag.setValue(Math.max(0, g.dy)); },
+    onPanResponderRelease: (_, g) => {
+      if (g.dy > 55 || (g.dy > 14 && g.vy > 0.6)) onClose();
+      else reset();
+    },
+    onPanResponderTerminate: reset,
+  });
   return (
-    <View style={[styles.frame, wide ? styles.frameWide : styles.framePhone, { backgroundColor: theme.background }]}>
-      {wide ? null : <View style={[styles.grabber, { backgroundColor: theme.border }]} />}
+    <Animated.View style={[styles.frame, wide ? styles.frameWide : styles.framePhone,
+      { backgroundColor: theme.background, transform: [{ translateY: drag }] }]}>
+      <View {...(wide ? {} : pan.panHandlers)} style={styles.handle}>
+        <Pressable accessibilityLabel={wide ? 'Back to places' : 'Collapse routes'} role="button"
+          onPress={onClose} style={[styles.handle, { width: '100%' }]}>
+          {wide ? <AppText color="accent" type="small">‹  Back to places</AppText> :
+            <View style={[styles.grabber, { backgroundColor: theme.textSecondary }]} />}
+        </Pressable>
+      </View>
       {children}
-    </View>
+    </Animated.View>
   );
 }
 
@@ -222,8 +164,7 @@ export function SlideIn({
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  list: { paddingBottom: Spacing.four },
-  header: { paddingHorizontal: Spacing.three, paddingTop: Spacing.three, gap: Spacing.three - Spacing.one },
+  header: { paddingHorizontal: Spacing.three, paddingTop: 0, gap: Spacing.three - Spacing.one },
   titleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.three - Spacing.one },
   place: { fontSize: 14.5, lineHeight: 19 },
   title: { fontSize: 26, lineHeight: 31, letterSpacing: -0.7 },
@@ -235,5 +176,6 @@ const styles = StyleSheet.create({
   frame: { flex: 1, overflow: 'hidden', boxShadow: '0 6px 28px rgba(0, 0, 0, 0.22)' },
   frameWide: { boxShadow: 'none' },
   framePhone: { borderTopLeftRadius: 24, borderTopRightRadius: 24 },
-  grabber: { alignSelf: 'center', width: 40, height: 5, borderRadius: 3, marginTop: Spacing.two },
+  handle: { minHeight: TapTarget, justifyContent: 'center', alignItems: 'center', touchAction: 'none' },
+  grabber: { alignSelf: 'center', width: 40, height: 5, borderRadius: 3 },
 });

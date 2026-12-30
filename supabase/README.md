@@ -21,7 +21,7 @@ The backend for accounts and wall models: profiles, saved and climbed routes, th
 | Captures, their photos and `scan.json` | – | own: start, upload while uploading, mark uploaded, cancel while uploading | read and delete any | all |
 | Claim an uploaded capture (`claim_capture()`) | – | – | – | yes |
 | Models made from your own captures, in any status, with the review note | – | read | read | all |
-| Profiles | – | read own; set own username, photo and color | read all; set their own likewise | all |
+| Profiles | – | read own; set own mixed-case username, photo and color | read all; set their own likewise | all |
 | Profile photos (`avatars` bucket) | – | own folder: add, read, remove | own folder only, like anyone | all |
 | Delete your own account (`delete_account()`) | – | yes | yes | – |
 | Ask whether a username is free (`username_available()`) | yes | yes | yes | yes |
@@ -34,7 +34,7 @@ Also enforced in the database:
 - A model can't be published until its file is in `models`
 - `is_moderator` can only be changed in SQL
 - A wall's details record who last changed them and when, never move to another wall, and always fill in a name or a description: a name of 1 to 200 characters, a description of up to 4000. A field left null means OpenBeta's is shown
-- A username is 3 to 20 lowercase letters, numbers or underscores, and no two accounts share one. Sign-up sends it with the email and password; one that's taken or malformed still makes the account, without a username
+- A username is 3 to 20 letters, numbers or underscores. Capitalization is preserved. Names that differ only by case belong to the same account. Sign-up sends it with the email and password; one that's taken or malformed still makes the account, without a username
 - A climbed route's day can't be in the future, and nothing else about a saved or climbed route can be edited
 - A profile's photo path has to be inside the account's own folder of `avatars`, and its color a hex color
 - Deleting an account removes its profile, saved and climbed routes and captures with it. Models already made from its captures stay. The app removes the profile photo first, through the Storage API, because files can't be deleted from SQL
@@ -85,7 +85,7 @@ The team's project already exists. These steps are for making a new one; to work
   - Can't change a model's review status, or add, edit or delete route lines
   - Can start their own capture and upload photos and `scan.json` to it, but not into anyone else's capture, and can't overwrite photos
   - Can't set `processing` or a failure reason. Once marked uploaded, can't change the capture, add photos or delete it
-  - Sets their own username, but not one in use, a malformed one, or anyone else's
+  - Sets a mixed-case username and changes only its capitalization. A differently capitalized copy stays unavailable to other accounts. Malformed names and edits to another account are rejected
   - Adds, reads and removes their own saved and climbed routes, changes a climbed route's day but not into the future, can't add one as someone else, and can't see or remove anyone else's
   - Sets their own profile photo and color, with the photo only in their own folder, which nobody else can read
   - Sees the model made from their own capture while it waits for review and after it's rejected, with the reason, but can't change it, download its file or see its route lines

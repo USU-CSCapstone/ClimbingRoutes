@@ -19,7 +19,7 @@ import { CLIP, Headline } from '@/ui/home/kit';
 import { HoverShift, MotionPressable } from '@/ui/motion';
 import { useHrefs } from '@/ui/nav';
 import { routeOnWall } from '@/ui/profile/climbed';
-import { Busy, Empty } from '@/ui/profile/kit';
+import { Busy, Empty, EmptyAction } from '@/ui/profile/kit';
 import { ActionButton } from '@/ui/scan/controls';
 import { AppText } from '@/ui/text';
 import { placeName } from '@/ui/wall/parts';
@@ -39,7 +39,7 @@ export function SavedTab() {
   if (!saved.data.length) {
     return (
       <Empty icon="bookmark-outline" title="No saved routes yet" detail="Tap the bookmark on a route to keep it here.">
-        <ActionButton icon="compass-outline" label="Find a wall" onPress={() => router.navigate('/(tabs)/(explore)/explore')} primary />
+        <EmptyAction icon="compass-outline" label="Find a wall" onPress={() => router.navigate('/(tabs)/(explore)/explore')} />
       </Empty>
     );
   }

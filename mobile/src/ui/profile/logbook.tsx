@@ -9,6 +9,7 @@ import type { Profile } from '@/core/database';
 import { monthAndYear } from '@/core/days';
 import { gradeFromText } from '@/core/grades';
 import { useMyScans } from '@/data/captures';
+import { useCoverPhoto } from '@/data/guide-prefs';
 import { useClimbedRoutes, useSavedRoutes } from '@/data/logbook';
 import { useGuideLayout } from '@/hooks/use-guide-layout';
 import { useTheme } from '@/hooks/use-theme';
@@ -35,6 +36,7 @@ interface Props {
 /** A climber's identity and stats sit beside their lists on a laptop and above them on a phone. */
 export function Logbook({ userId, profile, name, action, onEdit, editor, children }: Props) {
   const theme = useTheme();
+  const cover = useCoverPhoto('profile');
   const { wide, width, height, gutter, gap } = useGuideLayout();
   const { list } = useLocalSearchParams<{ list?: string }>();
   const navigation = useNavigation<{ setParams(params: { list?: string }): void }>();
@@ -59,7 +61,7 @@ export function Logbook({ userId, profile, name, action, onEdit, editor, childre
       wide && { flexDirection: 'row', gap: gap * 1.4 }]}>
       <View style={wide && { flex: 0.59 }}>
         <View style={[styles.image, { height: wide ? Math.max(155, Math.min(205, height * 0.2)) : Math.min(150, width * 0.26) }]}>
-          <Cover kind={profile ? 'profile' : 'guest'} />
+          <Cover kind={profile ? 'profile' : 'guest'} photo={cover.uri} />
         </View>
         <View style={[styles.avatar, { width: size + 8, height: size + 8, marginTop: -size / 2 - 4, backgroundColor: theme.selected, borderColor: theme.background }]}>
           {profile ? <Avatar profile={profile} name={name} size={size} /> :
@@ -79,7 +81,7 @@ export function Logbook({ userId, profile, name, action, onEdit, editor, childre
           {profile.username ? 'Member since ' + monthAndYear(profile.created_at, false) : 'Pick a username in Settings'}
         </AppText> : null}
         {editor}
-        <View style={[styles.stats, { borderColor: theme.border, paddingVertical: wide ? Spacing.four : 10 }]}>
+        <View style={[styles.stats, { borderColor: theme.border, paddingVertical: wide ? Spacing.five : Spacing.four, marginVertical: Spacing.two }]}>
           {stats.map(([title, value]) => (
             <View key={title} style={styles.stat}>
               <AppText serif style={[styles.value, wide && { fontSize: 30 }]} numberOfLines={1} adjustsFontSizeToFit>{value ?? '–'}</AppText>
@@ -89,9 +91,11 @@ export function Logbook({ userId, profile, name, action, onEdit, editor, childre
         </View>
         {children}
       </View>
-      <View style={wide ? { flex: 1 } : { marginTop: Spacing.two }}>
+      <View style={wide ? { flex: 1 } : { marginTop: Spacing.four }}>
         <Headline style={wide && { fontSize: 44, lineHeight: 52, marginBottom: Spacing.three }}>My logbook</Headline>
-        <ProfileTabs value={tab} counts={counts} onChange={(next) => navigation.setParams({ list: next })} guest={!userId} />
+        <View style={{ marginVertical: Spacing.two }}>
+          <ProfileTabs value={tab} counts={counts} onChange={(next) => navigation.setParams({ list: next })} guest={!userId} />
+        </View>
         {tab === 'climbed' ? <ClimbedTab wide={width > 1340} /> : tab === 'saved' ? <SavedTab /> : <ScansTab />}
       </View>
     </View>
@@ -101,7 +105,7 @@ export function Logbook({ userId, profile, name, action, onEdit, editor, childre
 const styles = StyleSheet.create({
   image: { borderRadius: 16, overflow: CLIP },
   avatar: { marginLeft: Spacing.three, borderRadius: 50, borderWidth: 4, alignItems: 'center', justifyContent: 'center' },
-  identity: { flexDirection: 'row', alignItems: 'center', marginTop: -Spacing.three },
+  identity: { flexDirection: 'row', alignItems: 'center', marginTop: 0 },
   name: { flex: 1, fontSize: 26, lineHeight: 34, letterSpacing: -1 },
   edit: { flexDirection: 'row', gap: 5, minHeight: TapTarget, alignItems: 'center' },
   action: { fontWeight: '700', fontSize: 13 },

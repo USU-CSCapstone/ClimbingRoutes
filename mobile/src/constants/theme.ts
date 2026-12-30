@@ -7,7 +7,6 @@ export const Guide = {
   ink: '#202a26', forest: '#293530', lime: '#eddbc0', white: '#ffffff',
   glass: 'rgba(19, 29, 25, 0.70)', shadow: '0 3px 12px rgba(28, 31, 25, 0.12)',
   grades: ['#e0e9d6', '#d4e3df', '#f0dfca'],
-  lines: ['#a2dff4', '#ffbe64', '#cdec8e'],
   backdrop: '#293530',
 } as const;
 
@@ -73,10 +72,10 @@ export const MaxContentWidth = Platform.OS === 'web' ? 1200 : 800;
  * tints are for grade pills, which have words on them.
  */
 export const Difficulty = [
-  { name: 'easy', line: '#7dff5a', mark: '#639922', light: { bg: '#EAF3DE', text: '#27500A' }, dark: { bg: '#27500A', text: '#C0DD97' } },
-  { name: 'moderate', line: '#3fd0ff', mark: '#378ADD', light: { bg: '#E6F1FB', text: '#0C447C' }, dark: { bg: '#0C447C', text: '#B5D4F4' } },
-  { name: 'hard', line: '#ffb02e', mark: '#BA7517', light: { bg: '#FAEEDA', text: '#633806' }, dark: { bg: '#633806', text: '#FAC775' } },
-  { name: 'harder', line: '#ff5a5a', mark: '#E24B4A', light: { bg: '#FCEBEB', text: '#791F1F' }, dark: { bg: '#791F1F', text: '#F7C1C1' } },
+  { name: 'easy', line: '#83c965', mark: '#639922', light: { bg: '#EAF3DE', text: '#27500A' }, dark: { bg: '#27500A', text: '#C0DD97' } },
+  { name: 'moderate', line: '#59b4d2', mark: '#378ADD', light: { bg: '#E6F1FB', text: '#0C447C' }, dark: { bg: '#0C447C', text: '#B5D4F4' } },
+  { name: 'hard', line: '#eaa34a', mark: '#BA7517', light: { bg: '#FAEEDA', text: '#633806' }, dark: { bg: '#633806', text: '#FAC775' } },
+  { name: 'harder', line: '#e56d60', mark: '#E24B4A', light: { bg: '#FCEBEB', text: '#791F1F' }, dark: { bg: '#791F1F', text: '#F7C1C1' } },
 ] as const;
 
 /** Line color for a route whose grade has no band. */

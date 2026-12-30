@@ -1,11 +1,12 @@
 // Which dots the map shows. Areas start as one dot and split into their
 // children once zooming in gives each child room on screen, so zooming out
 // of Logan Canyon folds its walls back into one dot.
-import type { BBox, MapArea, MapNode, Uuid } from './types';
+import type { BBox, LatLng, MapArea, MapNode, Uuid } from './types';
 
 export interface MapView {
   bbox: BBox;
   zoom: number;
+  center?: LatLng;
   /** Size of the map on screen, in pixels. */
   width: number;
   height: number;
@@ -105,7 +106,7 @@ function roomNeeded(area: MapArea): number {
   return DOT_ROOM * Math.sqrt(area.children.length);
 }
 
-function extentOf(nodes: MapNode[]): BBox | null {
+export function extentOf(nodes: MapNode[]): BBox | null {
   if (nodes.length === 0) return null;
   const lngs = nodes.map((n) => n.location.lng);
   const lats = nodes.map((n) => n.location.lat);

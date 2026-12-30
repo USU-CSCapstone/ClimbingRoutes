@@ -23,7 +23,7 @@ export function SearchField({ inputRef, value, onChange, onFocus, onSubmit, area
   value: string;
   onChange: (value: string) => void;
   onFocus?: () => void;
-  onSubmit?: () => void;
+  onSubmit?: (value: string) => void;
   area?: boolean;
   pill?: boolean;
 }) {
@@ -41,7 +41,8 @@ export function SearchField({ inputRef, value, onChange, onFocus, onSubmit, area
       <Ionicons name="search-outline" size={18} color={theme.textSecondary} />
       <TextInput ref={inputRef} value={value} onChangeText={onChange} placeholder={label} accessibilityLabel={label}
         onFocus={() => { setFocused(true); onFocus?.(); }} onBlur={() => setFocused(false)}
-        autoCapitalize="none" autoCorrect={false} returnKeyType="search" onSubmitEditing={onSubmit}
+        autoCapitalize="none" autoCorrect={false} returnKeyType="search"
+        onSubmitEditing={(e) => onSubmit?.(e.nativeEvent.text)}
         placeholderTextColor={theme.textSecondary} style={[styles.input, font, { color: theme.text }]} />
       {value ? (
         <MotionPressable kind="icon" role="button" accessibilityLabel="Clear search" onPress={() => onChange('')} style={styles.end}>

@@ -52,7 +52,7 @@ export default function ProfileScreen() {
           scrollEventThrottle={16}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.grow}>
+          contentContainerStyle={[styles.grow, { paddingBottom: screen.navInset }]}>
           {session ? (
             <SignedIn session={session} width={screen.width} wide={wide} scrollY={scrollY} />
           ) : (
